@@ -35,6 +35,8 @@ const PIECE_NAMES: Record<PieceType, string> = {
   NI: 'Nigromante',
 };
 
+const CANONICAL_PIECE_ORDER: PieceType[] = ['SO', 'EX', 'CZ', 'BS', 'GI', 'HE', 'NI'];
+
 export const HandTray: React.FC<HandTrayProps> = ({
   house,
   pieces,
@@ -146,44 +148,51 @@ export const HandTray: React.FC<HandTrayProps> = ({
         </div>
       )}
 
-      {/* Hand piece slots */}
-      <div className="flex flex-wrap gap-2 justify-center sm:justify-start">
-        {Object.entries(grouped).map(([type, pieceList]) => {
-          const piece = pieceList[0]!;
-          const isSelected = selectedPiece?.location === 'hand' && selectedPiece?.type === piece.type && selectedPiece?.house === house;
-          // Only disabled if it's not the active player's turn, OR if 4th turn was reached without Sovereign and trying to pick non-SO
-          const isDisabled = !isActive || (sovereignMustBePlaced && type !== 'SO');
+      {/* Hand piece slots - Always display all 7 piece types so the tray never contracts or hides pieces */}
+      <div className="flex flex-wrap gap-2 justify-center sm:justify-start items-center">
+        {CANONICAL_PIECE_ORDER.map((type) => {
+          const pieceList = grouped[type] ?? [];
+          const count = pieceList.length;
+          const piece = pieceList[0];
+          const isSelected = selectedPiece?.location === 'hand' && selectedPiece?.type === type && selectedPiece?.house === house;
+          const isExhausted = count === 0;
+          // Only disabled if exhausted, or not active turn, or if 4th turn was reached without Sovereign and trying to pick non-SO
+          const isDisabled = isExhausted || !isActive || (sovereignMustBePlaced && type !== 'SO');
 
           return (
             <button
               key={type}
               disabled={isDisabled}
-              onClick={() => onSelectPiece(piece)}
-              className={`relative flex items-center gap-2 px-3 py-2 rounded-xl border text-left transition-all ${
+              onClick={() => {
+                if (piece) onSelectPiece(piece);
+              }}
+              className={`relative flex items-center gap-2 px-3 py-2 rounded-xl border text-left transition-all flex-shrink-0 min-w-[72px] sm:min-w-[80px] ${
                 isSelected
                   ? 'bg-white text-slate-900 border-white font-bold shadow-lg scale-105'
+                  : isExhausted
+                  ? 'bg-slate-900/30 border-slate-800/40 text-slate-600 cursor-not-allowed opacity-35'
                   : isDisabled
                   ? 'bg-slate-900/60 border-slate-800 text-slate-500 cursor-not-allowed opacity-40'
-                  : 'bg-slate-900/80 border-slate-700 text-slate-200 hover:border-slate-400 hover:bg-slate-800 active:scale-95'
+                  : 'bg-slate-900/80 border-slate-700 text-slate-200 hover:border-slate-400 hover:bg-slate-800 active:scale-95 cursor-pointer shadow-sm'
               }`}
-              title={`${PIECE_NAMES[type as PieceType]} (${pieceList.length} disponibles)`}
+              title={`${PIECE_NAMES[type]} (${count} disponibles)`}
             >
-              <PieceIcon type={type as PieceType} size={22} white={!isSelected} />
-              <span className="text-xs font-medium">{type}</span>
+              <PieceIcon type={type} size={22} white={!isSelected && !isExhausted} />
+              <span className={`text-xs font-semibold ${isExhausted ? 'text-slate-600 line-through' : ''}`}>{type}</span>
               <span
                 className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
-                  isSelected ? 'bg-slate-900 text-white' : 'bg-slate-800 text-slate-400'
+                  isSelected
+                    ? 'bg-slate-900 text-white'
+                    : isExhausted
+                    ? 'bg-slate-900/60 text-slate-600'
+                    : 'bg-slate-800 text-slate-300'
                 }`}
               >
-                {pieceList.length}
+                {count}
               </span>
             </button>
           );
         })}
-
-        {handPieces.length === 0 && (
-          <div className="text-xs text-slate-500 italic py-1">Sin fichas en reserva</div>
-        )}
       </div>
     </div>
   );

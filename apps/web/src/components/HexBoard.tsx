@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { GameState, Action, CellKey, Piece, getNeighbors, coordToKey, keyToCoord } from '@lcch/engine';
+import { GameState, Action, CellKey, Piece, AxialCoord, getNeighbors, coordToKey, keyToCoord } from '@lcch/engine';
 import { BoardHex } from './BoardHex';
 import { hexToPixel, HEX_SIZE } from '../utils/hexMath';
 import { ComicClashOverlay, ComicClashEvent } from './ComicClashOverlay';
@@ -58,41 +58,65 @@ export const HexBoard: React.FC<HexBoardProps> = ({
   >(new Map());
 
   useEffect(() => {
-    // 1. Identify which enemy sovereigns were touched/invaded by the last action
-    const sovereignsToAwaken: Array<{ cellKey: CellKey; level: number }> = [];
+    // 1. Identify which sovereigns were touched/invaded or besieged by the last action
+    const sovereignsMap = new Map<CellKey, number>();
 
+    // A. From clash event (covers all touched enemy sovereigns during combat/move animations)
     if (clashEvent?.besiegedSovereigns && clashEvent.besiegedSovereigns.length > 0) {
       for (const sov of clashEvent.besiegedSovereigns) {
-        sovereignsToAwaken.push({
-          cellKey: sov.cellKey,
-          level: sov.siegeCount,
-        });
+        sovereignsMap.set(sov.cellKey, sov.siegeCount);
       }
-    } else if (lastMove?.action && 'to' in lastMove.action && lastMove.action.to) {
-      const destCoord = lastMove.action.to;
-      const actingHouse = lastMove.house;
+    }
+
+    // B. Direct state analysis (covers standard moves, placements, and especially Nigromante SwapPiece exchanges)
+    if (lastMove?.action) {
+      const action = lastMove.action;
+      const destinationCoords: AxialCoord[] = [];
+      if ('to' in action && action.to) destinationCoords.push(action.to);
+      if (action.type === 'SwapPiece' && 'from' in action && action.from) destinationCoords.push(action.from);
 
       for (const p of Object.values(state.pieces)) {
         if (
           p.type === 'SO' &&
           p.location === 'board' &&
           p.cellKey &&
-          p.house !== actingHouse // Enemy sovereign touched by another color
+          state.aliveHouses.includes(p.house)
         ) {
           const soCoord = keyToCoord(p.cellKey);
-          const isNeighbor = getNeighbors(soCoord).some(
-            (nb) => nb.q === destCoord.q && nb.r === destCoord.r
-          );
-          if (isNeighbor) {
-            const count = sovereignSiegeCounts.get(p.cellKey) ?? 1;
-            sovereignsToAwaken.push({
-              cellKey: p.cellKey,
-              level: count,
-            });
+          const soNeighbors = getNeighbors(soCoord);
+
+          // Check if touched by any piece arriving at a destination (at 'to' or 'from' in SwapPiece)
+          const isTouchedByMove = destinationCoords.some((dest) => {
+            const isAdjacent = soNeighbors.some((nb) => nb.q === dest.q && nb.r === dest.r);
+            if (!isAdjacent) return false;
+            const destKey = coordToKey(dest);
+            const topPieceId = state.board[destKey]?.[state.board[destKey]!.length - 1];
+            const topPiece = topPieceId ? state.pieces[topPieceId] : null;
+            return topPiece ? topPiece.house !== p.house : lastMove.house !== p.house;
+          });
+
+          // Or did this Sovereign itself move/swap into enemy contact?
+          const isSovereignMoved = destinationCoords.some((dest) => dest.q === soCoord.q && dest.r === soCoord.r);
+          const hasEnemyNeighbor = soNeighbors.some((nb) => {
+            const nbKey = coordToKey(nb);
+            const topPieceId = state.board[nbKey]?.[state.board[nbKey]!.length - 1];
+            return topPieceId && state.pieces[topPieceId]?.house !== p.house;
+          });
+
+          const currentSiege = sovereignSiegeCounts.get(p.cellKey) ?? 1;
+
+          if (isTouchedByMove || (isSovereignMoved && hasEnemyNeighbor) || currentSiege >= 4) {
+            if (!sovereignsMap.has(p.cellKey) || sovereignsMap.get(p.cellKey)! < currentSiege) {
+              sovereignsMap.set(p.cellKey, currentSiege);
+            }
           }
         }
       }
     }
+
+    const sovereignsToAwaken: Array<{ cellKey: CellKey; level: number }> = Array.from(
+      sovereignsMap.entries()
+    ).map(([cellKey, level]) => ({ cellKey, level }));
 
     if (sovereignsToAwaken.length === 0) return;
 

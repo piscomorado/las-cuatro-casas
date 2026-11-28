@@ -131,7 +131,7 @@ export const App: React.FC = () => {
       action.type === 'DescendStack' ? 'descend' :
       undefined;
 
-    // 2. Check if destCoord touches (is adjacent to) ANY ENEMY SOVEREIGN on the board
+    // 2. Check all living Sovereigns on the board for enemy contact or siege
     const touchedEnemySovereigns: Array<{
       house: House;
       cellKey: CellKey;
@@ -140,33 +140,65 @@ export const App: React.FC = () => {
       siegeCount: number;
     }> = [];
 
+    // The cells that were modified by this action:
+    // In SwapPiece: both 'to' (Nigromante) and 'from' (swapped piece) received a piece!
+    const destinationCoords: AxialCoord[] = [];
+    if ('to' in action && action.to) destinationCoords.push(action.to);
+    if (action.type === 'SwapPiece' && 'from' in action && action.from) destinationCoords.push(action.from);
+    if (action.type === 'ExilePiece' && prevState.pieces[action.targetPieceId]?.cellKey) {
+      destinationCoords.push(keyToCoord(prevState.pieces[action.targetPieceId]!.cellKey!));
+    }
+
     for (const p of Object.values(nextState.pieces)) {
       if (
         p.type === 'SO' &&
         p.location === 'board' &&
         p.cellKey &&
-        p.house !== action.house && // Enemy Sovereign of different color
-        prevState.aliveHouses.includes(p.house) // Was alive before this action
+        nextState.aliveHouses.includes(p.house)
       ) {
         const soCoord = keyToCoord(p.cellKey);
-        const isNeighbor = getNeighbors(soCoord).some((nb) => nb.q === destCoord.q && nb.r === destCoord.r);
+        const soNeighbors = getNeighbors(soCoord);
 
-        if (isNeighbor) {
-          // Count occupied neighbor cells around this besieged Sovereign
-          let siegeCount = 0;
-          for (const nb of getNeighbors(soCoord)) {
-            const key = coordToKey(nb);
-            const stack = nextState.board[key];
-            if (stack && stack.length > 0) {
-              siegeCount++;
-            }
+        // Check if any occupied neighbor of soCoord was a destination of this action,
+        // and contains a piece of another house (touching/invading this Sovereign):
+        const isTouchedByMove = destinationCoords.some((dest) => {
+          const isAdjacent = soNeighbors.some((nb) => nb.q === dest.q && nb.r === dest.r);
+          if (!isAdjacent) return false;
+          const destKey = coordToKey(dest);
+          const topPieceId = nextState.board[destKey]?.[nextState.board[destKey]!.length - 1];
+          const topPiece = topPieceId ? nextState.pieces[topPieceId] : null;
+          return topPiece ? topPiece.house !== p.house : action.house !== p.house;
+        });
+
+        // Or was this Sovereign itself moved/swapped and now in contact with an enemy?
+        const isSovereignItselfMoved = destinationCoords.some((dest) => dest.q === soCoord.q && dest.r === soCoord.r);
+        const hasEnemyNeighbor = soNeighbors.some((nb) => {
+          const nbKey = coordToKey(nb);
+          const topPieceId = nextState.board[nbKey]?.[nextState.board[nbKey]!.length - 1];
+          return topPieceId && nextState.pieces[topPieceId]?.house !== p.house;
+        });
+
+        // Count occupied neighbor cells around this Sovereign in nextState
+        let siegeCount = 0;
+        for (const nb of soNeighbors) {
+          const key = coordToKey(nb);
+          const stack = nextState.board[key];
+          if (stack && stack.length > 0) {
+            siegeCount++;
           }
+        }
+
+        // Awaken face if:
+        // A. Touched by an enemy piece that moved, placed, or swapped (including Nigromante swaps at 'to' and 'from')
+        // B. Sovereign itself moved/swapped into enemy contact
+        // C. Sovereign is under critical siege (level >= 4)
+        if (isTouchedByMove || (isSovereignItselfMoved && hasEnemyNeighbor) || siegeCount >= 4) {
           touchedEnemySovereigns.push({
             house: p.house,
             cellKey: p.cellKey,
             coord: soCoord,
             pixel: hexToPixel(soCoord, HEX_SIZE),
-            siegeCount,
+            siegeCount: Math.max(1, siegeCount),
           });
         }
       }
@@ -301,12 +333,7 @@ export const App: React.FC = () => {
         }
         if (comicAnimationsEnabled) {
           const clash = checkSovereignClash(action, gameState, nextState);
-          setClashEvent(null);
-          if (clash) {
-            requestAnimationFrame(() => {
-              setClashEvent(clash);
-            });
-          }
+          setClashEvent(clash);
         }
       },
       onPlayerConnected: (player) => {
@@ -511,12 +538,7 @@ export const App: React.FC = () => {
       // Check for Comic Clash Animation against Sovereigns or Hunter jumps
       if (comicAnimationsEnabled) {
         const clash = checkSovereignClash(action, gameState, res.state);
-        setClashEvent(null);
-        if (clash) {
-          requestAnimationFrame(() => {
-            setClashEvent(clash);
-          });
-        }
+        setClashEvent(clash);
       }
 
       // 5-second undo grace window (for testing moves & animations before passing turn)
@@ -882,7 +904,7 @@ export const App: React.FC = () => {
       </div>
 
       {/* Floating Bottom Active Hand Tray & Action Bar */}
-      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 max-w-xl w-[92vw] pointer-events-auto">
+      <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 max-w-3xl w-[95vw] pointer-events-auto">
         <HandTray
           house={undoGrace ? undoGrace.actingHouse : currentHouse}
           pieces={Object.values(gameState.pieces)}

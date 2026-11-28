@@ -147,7 +147,7 @@ export const BoardHex: React.FC<BoardHexProps> = ({
             const themeKey = topPiece.location === 'ruin' ? 'ruin' : topPiece.house;
             const theme = HOUSE_THEMES[themeKey];
             const isSovereign = topPiece.type === 'SO';
-            const showSovereignScreen = isSovereign && isSovereignReactionActive;
+            const showSovereignScreen = isSovereign && (isSovereignReactionActive || (siegeDangerCount !== undefined && siegeDangerCount >= 4));
             const level = sovereignReactionLevel ?? siegeDangerCount ?? 1;
 
             const houseKey = topPiece.house as House;
