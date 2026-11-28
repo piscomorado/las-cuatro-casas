@@ -85,8 +85,8 @@ const HECHICERO_RENDER_HEIGHT = 168;
 const HECHICERO_HALF_WIDTH = HECHICERO_RENDER_WIDTH / 2;
 const HECHICERO_HALF_HEIGHT = HECHICERO_RENDER_HEIGHT / 2;
 const NIGROMANTE_FRAMES = 30;
-const NIGROMANTE_RENDER_WIDTH = 298; // Calibrated 16:9 ratio covering piece and reaching into adjacent hexes
-const NIGROMANTE_RENDER_HEIGHT = 168;
+const NIGROMANTE_RENDER_WIDTH = 412; // Enlarged by ~38% so combat details, Oni mask, tentacles and demon eruptions are prominently visible
+const NIGROMANTE_RENDER_HEIGHT = 232;
 const NIGROMANTE_HALF_WIDTH = NIGROMANTE_RENDER_WIDTH / 2;
 const NIGROMANTE_HALF_HEIGHT = NIGROMANTE_RENDER_HEIGHT / 2;
 
@@ -126,7 +126,18 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
       : isHechicero
       ? Array(30).fill(38) // Silky-smooth 26fps continuous video timing for Ultra-Modern Hechicero (38ms per frame, 100% fluid)
       : isNigromante
-      ? Array(30).fill(38) // Silky-smooth 26fps continuous video timing for Japanese Martial Nigromante (38ms per frame, 100% fluid)
+      ? [
+          // Frames 0-7: Windup & mirror awakening (deliberate, clear preparation)
+          50, 50, 52, 52, 54, 54, 56, 56,
+          // Frames 8-12: Surge of eldritch power (building momentum)
+          46, 44, 44, 42, 42,
+          // Frames 13-17: Climax impact & demon eruption (theatrical slow-mo hold to admire mask & demon details)
+          65, 85, 120, 100, 75,
+          // Frames 18-24: Spectral slash release & dissipation
+          50, 50, 48, 48, 52, 52, 54,
+          // Frames 25-29: Re-absorb into obsidian mirror & combat recovery
+          56, 58, 60, 65, 70,
+        ]
       : [40, 45, 50, 50, 55, 60, 180, 260, 140, 65, 60, 55];
     let cur = 0;
     let timerId: any;
@@ -308,11 +319,18 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
         <clipPath id="nigromante-frame-clip">
           <rect
             x={-NIGROMANTE_HALF_WIDTH}
-            y={-NIGROMANTE_HALF_HEIGHT - 20}
+            y={-NIGROMANTE_HALF_HEIGHT - 25}
             width={NIGROMANTE_RENDER_WIDTH}
-            height={NIGROMANTE_RENDER_HEIGHT + 40}
+            height={NIGROMANTE_RENDER_HEIGHT + 50}
           />
         </clipPath>
+        <radialGradient id="nigromante-backdrop-aura" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#020617" stopOpacity="0.88" />
+          <stop offset="40%" stopColor="#0f172a" stopOpacity="0.75" />
+          <stop offset="70%" stopColor="#10b981" stopOpacity="0.25" />
+          <stop offset="88%" stopColor="#a855f7" stopOpacity="0.15" />
+          <stop offset="100%" stopColor="#000000" stopOpacity="0" />
+        </radialGradient>
       </defs>
 
       {/* 1. Kinetic Streaks between Origin and Destination (Frames 0-7) */}
@@ -732,32 +750,70 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
       {/* 8. Japanese Kimono, Octopus Tentacle Arm, Oni Half-Mask & Obsidian Mirror for Nigromante (NI) */}
       {attackerType === 'NI' && (
         <g transform={`translate(${midX}, ${midY})`}>
-          {/* Luminous Eldritch Soulfire & Void Ground Shockwave on Climax Impact (Frames 14-18) */}
-          {frameIndex >= 14 && frameIndex <= 18 && (
+          {/* A. Theatrical Dark Eclipse Backdrop: clears background clutter so character and demons stand out with 100% clarity */}
+          <ellipse
+            cx="0"
+            cy="0"
+            rx="185"
+            ry="115"
+            fill="url(#nigromante-backdrop-aura)"
+            opacity={frameIndex < 3 ? 0.5 + frameIndex * 0.15 : frameIndex > 25 ? (29 - frameIndex) * 0.2 : 0.95}
+          />
+
+          {/* B. Mystical Eldritch Floor Rune Ring: anchors the enlarged character physically to the board hex */}
+          <g opacity={frameIndex < 3 ? frameIndex * 0.3 : frameIndex > 25 ? (29 - frameIndex) * 0.2 : 0.85}>
+            <ellipse
+              cx="0"
+              cy="84"
+              rx="120"
+              ry="34"
+              fill="none"
+              stroke="#10b981"
+              strokeWidth="2.2"
+              strokeDasharray="10 6"
+              filter="drop-shadow(0 0 12px rgba(16, 185, 129, 0.9))"
+            />
+            <ellipse
+              cx="0"
+              cy="84"
+              rx="80"
+              ry="22"
+              fill="none"
+              stroke="#a855f7"
+              strokeWidth="1.8"
+              opacity="0.8"
+              filter="drop-shadow(0 0 8px rgba(168, 85, 247, 0.85))"
+            />
+          </g>
+
+          {/* C. Luminous Eldritch Soulfire & Void Ground Shockwave on Climax Impact (Frames 13-17) */}
+          {frameIndex >= 13 && frameIndex <= 17 && (
             <g>
               <ellipse
                 cx="0"
-                cy="62"
-                rx={frameIndex === 15 ? 90 : 68}
-                ry={frameIndex === 15 ? 34 : 26}
+                cy="84"
+                rx={frameIndex === 15 ? 130 : 96}
+                ry={frameIndex === 15 ? 46 : 32}
                 fill="none"
                 stroke="#10b981"
-                strokeWidth={frameIndex === 15 ? '3.5' : '2'}
-                opacity={frameIndex === 15 ? 0.95 : 0.6}
-                filter="drop-shadow(0 0 16px rgba(16, 185, 129, 0.95))"
+                strokeWidth={frameIndex === 15 ? '3.8' : '2.2'}
+                opacity={frameIndex === 15 ? 0.98 : 0.65}
+                filter="drop-shadow(0 0 18px rgba(16, 185, 129, 0.95))"
               />
               <circle
                 cx="0"
-                cy="62"
-                r={frameIndex === 15 ? 52 : 36}
+                cy="84"
+                r={frameIndex === 15 ? 74 : 50}
                 fill="none"
                 stroke="#a855f7"
-                strokeWidth="2.5"
-                opacity={frameIndex === 15 ? 0.9 : 0.5}
-                filter="drop-shadow(0 0 12px rgba(168, 85, 247, 0.9))"
+                strokeWidth="2.8"
+                opacity={frameIndex === 15 ? 0.92 : 0.55}
+                filter="drop-shadow(0 0 14px rgba(168, 85, 247, 0.9))"
               />
             </g>
           )}
+
+          {/* D. Enlarged Nigromante Spritesheet with Luminous Rim Light */}
           <g transform={nigromanteShouldFlip ? 'scale(-1, 1)' : undefined}>
             <g clipPath="url(#nigromante-frame-clip)">
               <image
@@ -770,6 +826,8 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
                 style={{
                   opacity: 1,
                   imageRendering: 'auto',
+                  filter:
+                    'drop-shadow(0 0 10px rgba(16, 185, 129, 0.75)) drop-shadow(0 0 24px rgba(168, 85, 247, 0.5)) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.95)) contrast(1.08) brightness(1.06)',
                 }}
               />
             </g>
