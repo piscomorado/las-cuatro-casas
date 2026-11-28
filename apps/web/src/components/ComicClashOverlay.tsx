@@ -25,7 +25,12 @@ import {
   HECHICERO_VAR2_B64,
   HECHICERO_VAR3_B64,
 } from '../assets/vfx/hechicero_b64';
-import { NIGROMANTE_SPRITESHEET_B64 } from '../assets/vfx/nigromante_b64';
+import {
+  NIGROMANTE_VAR1_B64,
+  NIGROMANTE_VAR2_B64,
+  NIGROMANTE_VAR3_B64,
+  NIGROMANTE_VAR4_B64,
+} from '../assets/vfx/nigromante_b64';
 
 export interface BesiegedSovereignInfo {
   house: House;
@@ -43,7 +48,7 @@ export interface ComicClashEvent {
   sovereignPixel?: { x: number; y: number };
   siegeCount?: number;
   moveDistance?: number;
-  variation?: 1 | 2 | 3;
+  variation?: 1 | 2 | 3 | 4;
   stackAction?: 'climb' | 'descend';
   besiegedSovereigns?: BesiegedSovereignInfo[];
 }
@@ -79,8 +84,11 @@ const HECHICERO_RENDER_WIDTH = 298; // Calibrated 16:9 ratio covering piece and 
 const HECHICERO_RENDER_HEIGHT = 168;
 const HECHICERO_HALF_WIDTH = HECHICERO_RENDER_WIDTH / 2;
 const HECHICERO_HALF_HEIGHT = HECHICERO_RENDER_HEIGHT / 2;
-const NIGROMANTE_RENDER_SIZE = 280; // Ceremonial Jade Skull & Soulfire Vortex presence
-const NIGROMANTE_HALF_SIZE = NIGROMANTE_RENDER_SIZE / 2;
+const NIGROMANTE_FRAMES = 30;
+const NIGROMANTE_RENDER_WIDTH = 298; // Calibrated 16:9 ratio covering piece and reaching into adjacent hexes
+const NIGROMANTE_RENDER_HEIGHT = 168;
+const NIGROMANTE_HALF_WIDTH = NIGROMANTE_RENDER_WIDTH / 2;
+const NIGROMANTE_HALF_HEIGHT = NIGROMANTE_RENDER_HEIGHT / 2;
 
 /**
  * 100% Reliable Embedded Spritesheet VFX Overlay.
@@ -118,13 +126,25 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
       : isHechicero
       ? Array(30).fill(38) // Silky-smooth 26fps continuous video timing for Ultra-Modern Hechicero (38ms per frame, 100% fluid)
       : isNigromante
-      ? [70, 80, 85, 95, 100, 120, 500, 140, 120, 90, 75, 65] // Frame 7 (idx 6) peak vortex & spiked star seal hold
+      ? Array(30).fill(38) // Silky-smooth 26fps continuous video timing for Japanese Martial Nigromante (38ms per frame, 100% fluid)
       : [40, 45, 50, 50, 55, 60, 180, 260, 140, 65, 60, 55];
     let cur = 0;
     let timerId: any;
 
     const advance = () => {
-      const maxFrames = isCazador ? CAZADOR_FRAMES : isBestia ? BESTIA_FRAMES : isExplorador ? EXPLORADOR_FRAMES : isGigante ? GIGANTE_FRAMES : isHechicero ? HECHICERO_FRAMES : TOTAL_FRAMES;
+      const maxFrames = isCazador
+        ? CAZADOR_FRAMES
+        : isBestia
+        ? BESTIA_FRAMES
+        : isExplorador
+        ? EXPLORADOR_FRAMES
+        : isGigante
+        ? GIGANTE_FRAMES
+        : isHechicero
+        ? HECHICERO_FRAMES
+        : isNigromante
+        ? NIGROMANTE_FRAMES
+        : TOTAL_FRAMES;
       if (cur < maxFrames - 1) {
         cur++;
         setFrameIndex(cur);
@@ -156,7 +176,7 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
 
   // Dynamic 3-Move rotation per turn for Cazador (CZ): 1 -> 2 -> 3 -> 1 -> 2 -> 3
   const cazadorVariation: 1 | 2 | 3 =
-    clash.variation ??
+    (clash.variation && clash.variation <= 3 ? (clash.variation as 1 | 2 | 3) : undefined) ??
     ((((Math.abs(Math.round(clash.toPixel.x * 7 + clash.toPixel.y * 13))) % 3) + 1) as 1 | 2 | 3);
 
   const cazadorSheet =
@@ -170,7 +190,7 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
 
   // Dynamic 3-Move rotation per turn for Bestia (BS): 1 -> 2 -> 3 -> 1 -> 2 -> 3
   const bestiaVariation: 1 | 2 | 3 =
-    clash.variation ??
+    (clash.variation && clash.variation <= 3 ? (clash.variation as 1 | 2 | 3) : undefined) ??
     ((((Math.abs(Math.round(clash.toPixel.x * 7 + clash.toPixel.y * 13))) % 3) + 1) as 1 | 2 | 3);
 
   const bestiaSheet =
@@ -184,7 +204,7 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
 
   // Dynamic 3-Move rotation per turn for Explorador (EX): 1 -> 2 -> 3 -> 1 -> 2 -> 3
   const exploradorVariation: 1 | 2 | 3 =
-    clash.variation ??
+    (clash.variation && clash.variation <= 3 ? (clash.variation as 1 | 2 | 3) : undefined) ??
     ((((Math.abs(Math.round(clash.toPixel.x * 7 + clash.toPixel.y * 13))) % 3) + 1) as 1 | 2 | 3);
 
   const exploradorSheet =
@@ -198,7 +218,7 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
 
   // Dynamic 3-Move rotation per turn for Gigante (GI): 1 -> 2 -> 3 -> 1 -> 2 -> 3
   const giganteVariation: 1 | 2 | 3 =
-    clash.variation ??
+    (clash.variation && clash.variation <= 3 ? (clash.variation as 1 | 2 | 3) : undefined) ??
     ((((Math.abs(Math.round(clash.toPixel.x * 7 + clash.toPixel.y * 13))) % 3) + 1) as 1 | 2 | 3);
 
   const giganteSheet =
@@ -212,7 +232,7 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
 
   // Dynamic 3-Move rotation per turn for Hechicero (HE): 1 -> 2 -> 3 -> 1 -> 2 -> 3
   const hechiceroVariation: 1 | 2 | 3 =
-    clash.variation ??
+    (clash.variation && clash.variation <= 3 ? (clash.variation as 1 | 2 | 3) : undefined) ??
     ((((Math.abs(Math.round(clash.toPixel.x * 7 + clash.toPixel.y * 13))) % 3) + 1) as 1 | 2 | 3);
 
   const hechiceroSheet =
@@ -221,6 +241,24 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
     HECHICERO_VAR3_B64;
 
   const hechiceroShouldFlip =
+    (sovereignPixel && sovereignPixel.x < toPixel.x) ||
+    (fromPixel && fromPixel.x > toPixel.x);
+
+  // Dynamic 4-Move rotation per turn for Nigromante (NI): 1 -> 2 -> 3 -> 4 -> 1 -> 2...
+  const nigromanteVariation: 1 | 2 | 3 | 4 =
+    (clash.variation as 1 | 2 | 3 | 4) ??
+    ((((Math.abs(Math.round(clash.toPixel.x * 7 + clash.toPixel.y * 13))) % 4) + 1) as 1 | 2 | 3 | 4);
+
+  const nigromanteSheet =
+    nigromanteVariation === 1
+      ? NIGROMANTE_VAR1_B64
+      : nigromanteVariation === 2
+      ? NIGROMANTE_VAR2_B64
+      : nigromanteVariation === 3
+      ? NIGROMANTE_VAR3_B64
+      : NIGROMANTE_VAR4_B64;
+
+  const nigromanteShouldFlip =
     (sovereignPixel && sovereignPixel.x < toPixel.x) ||
     (fromPixel && fromPixel.x > toPixel.x);
 
@@ -269,10 +307,10 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
         </clipPath>
         <clipPath id="nigromante-frame-clip">
           <rect
-            x={-NIGROMANTE_HALF_SIZE}
-            y={-NIGROMANTE_HALF_SIZE}
-            width={NIGROMANTE_RENDER_SIZE}
-            height={NIGROMANTE_RENDER_SIZE}
+            x={-NIGROMANTE_HALF_WIDTH}
+            y={-NIGROMANTE_HALF_HEIGHT - 20}
+            width={NIGROMANTE_RENDER_WIDTH}
+            height={NIGROMANTE_RENDER_HEIGHT + 40}
           />
         </clipPath>
       </defs>
@@ -394,6 +432,31 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
             strokeDasharray="6 6"
             strokeLinecap="round"
             opacity={0.7}
+          />
+        </g>
+      )}
+      {attackerType === 'NI' && fromPixel && frameIndex < 8 && (
+        <g>
+          <line
+            x1={fromPixel.x}
+            y1={fromPixel.y}
+            x2={midX}
+            y2={midY}
+            stroke="#10b981"
+            strokeWidth="3.5"
+            strokeDasharray="16 8"
+            strokeLinecap="round"
+            opacity={frameIndex < 3 ? 0.9 : 0.45}
+            filter="drop-shadow(0 0 8px rgba(16, 185, 129, 0.8))"
+          />
+          <line
+            x1={fromPixel.x}
+            y1={fromPixel.y}
+            x2={midX}
+            y2={midY}
+            stroke="#a855f7"
+            strokeWidth="2"
+            opacity={frameIndex < 4 ? 0.8 : 0.3}
           />
         </g>
       )}
@@ -666,51 +729,50 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
         </g>
       )}
 
-      {/* 8. Ceremonial Runic Jade Skull & Soulfire Vortex for Nigromante (NI) */}
+      {/* 8. Japanese Kimono, Octopus Tentacle Arm, Oni Half-Mask & Obsidian Mirror for Nigromante (NI) */}
       {attackerType === 'NI' && (
         <g transform={`translate(${midX}, ${midY})`}>
-          {/* Luminous Soulfire Runic Star Ring during Frame 7 Climax */}
-          {frameIndex === 6 && (
+          {/* Luminous Eldritch Soulfire & Void Ground Shockwave on Climax Impact (Frames 14-18) */}
+          {frameIndex >= 14 && frameIndex <= 18 && (
             <g>
               <ellipse
                 cx="0"
-                cy="68"
-                rx="84"
-                ry="34"
+                cy="62"
+                rx={frameIndex === 15 ? 90 : 68}
+                ry={frameIndex === 15 ? 34 : 26}
                 fill="none"
                 stroke="#10b981"
-                strokeWidth="2.5"
-                opacity="0.9"
-                filter="drop-shadow(0 0 18px rgba(16, 185, 129, 0.95))"
+                strokeWidth={frameIndex === 15 ? '3.5' : '2'}
+                opacity={frameIndex === 15 ? 0.95 : 0.6}
+                filter="drop-shadow(0 0 16px rgba(16, 185, 129, 0.95))"
               />
               <circle
                 cx="0"
-                cy="68"
-                r="50"
+                cy="62"
+                r={frameIndex === 15 ? 52 : 36}
                 fill="none"
-                stroke="#06b6d4"
-                strokeWidth="1.8"
-                strokeDasharray="10 6"
-                opacity="0.8"
-                filter="drop-shadow(0 0 14px rgba(6, 182, 212, 0.9))"
+                stroke="#a855f7"
+                strokeWidth="2.5"
+                opacity={frameIndex === 15 ? 0.9 : 0.5}
+                filter="drop-shadow(0 0 12px rgba(168, 85, 247, 0.9))"
               />
             </g>
           )}
-          <g clipPath="url(#nigromante-frame-clip)">
-            <image
-              href={NIGROMANTE_SPRITESHEET_B64}
-              xlinkHref={NIGROMANTE_SPRITESHEET_B64}
-              x={-NIGROMANTE_HALF_SIZE - frameIndex * NIGROMANTE_RENDER_SIZE}
-              y={-NIGROMANTE_HALF_SIZE}
-              width={NIGROMANTE_RENDER_SIZE * TOTAL_FRAMES}
-              height={NIGROMANTE_RENDER_SIZE}
-              style={{
-                opacity: 1,
-                imageRendering: 'auto',
-                filter:
-                  'drop-shadow(0 0 20px rgba(16, 185, 129, 0.95)) drop-shadow(0 0 42px rgba(6, 182, 212, 0.7)) contrast(1.18) brightness(1.12)',
-              }}
-            />
+          <g transform={nigromanteShouldFlip ? 'scale(-1, 1)' : undefined}>
+            <g clipPath="url(#nigromante-frame-clip)">
+              <image
+                href={nigromanteSheet}
+                xlinkHref={nigromanteSheet}
+                x={-NIGROMANTE_HALF_WIDTH - frameIndex * NIGROMANTE_RENDER_WIDTH}
+                y={-NIGROMANTE_HALF_HEIGHT}
+                width={NIGROMANTE_RENDER_WIDTH * NIGROMANTE_FRAMES}
+                height={NIGROMANTE_RENDER_HEIGHT}
+                style={{
+                  opacity: 1,
+                  imageRendering: 'auto',
+                }}
+              />
+            </g>
           </g>
         </g>
       )}

@@ -58,6 +58,7 @@ export const App: React.FC = () => {
   const exploradorMoveCounter = useRef(0);
   const giganteMoveCounter = useRef(0);
   const hechiceroMoveCounter = useRef(0);
+  const nigromanteMoveCounter = useRef(0);
 
   const checkSovereignClash = (action: Action, prevState: GameState, nextState: GameState): ComicClashEvent | null => {
     if (
@@ -65,20 +66,29 @@ export const App: React.FC = () => {
       action.type !== 'PlacePiece' &&
       action.type !== 'ClimbStack' &&
       action.type !== 'DescendStack' &&
-      action.type !== 'SwapPiece'
+      action.type !== 'SwapPiece' &&
+      action.type !== 'ExilePiece'
     ) {
       return null;
     }
-    if (!('to' in action) || !action.to) return null;
 
-    const destCoord = action.to;
+    const destCoord =
+      'to' in action && action.to
+        ? action.to
+        : action.type === 'ExilePiece' && prevState.pieces[action.targetPieceId]?.cellKey
+        ? keyToCoord(prevState.pieces[action.targetPieceId]!.cellKey!)
+        : null;
+    if (!destCoord) return null;
+
     let actingPieceType: PieceType = 'SO';
     if ('pieceId' in action && prevState.pieces[action.pieceId]) {
       actingPieceType = prevState.pieces[action.pieceId]!.type;
     }
 
-    // Turn-by-turn rotation for multi-move pieces (1 -> 2 -> 3 -> 1 -> 2 -> 3)
-    let variation: 1 | 2 | 3 | undefined;
+    // Turn-by-turn rotation for multi-move pieces:
+    // 3-move pieces: 1 -> 2 -> 3 -> 1...
+    // 4-move pieces (Nigromante): 1 -> 2 -> 3 -> 4 -> 1...
+    let variation: 1 | 2 | 3 | 4 | undefined;
     if (actingPieceType === 'CZ') {
       cazadorMoveCounter.current += 1;
       variation = (((cazadorMoveCounter.current - 1) % 3) + 1) as 1 | 2 | 3;
@@ -94,15 +104,25 @@ export const App: React.FC = () => {
     } else if (actingPieceType === 'HE') {
       hechiceroMoveCounter.current += 1;
       variation = (((hechiceroMoveCounter.current - 1) % 3) + 1) as 1 | 2 | 3;
+    } else if (actingPieceType === 'NI') {
+      nigromanteMoveCounter.current += 1;
+      variation = (((nigromanteMoveCounter.current - 1) % 4) + 1) as 1 | 2 | 3 | 4;
     }
 
     const destPixel = hexToPixel(destCoord, HEX_SIZE);
+    const fromCoord =
+      'from' in action && action.from
+        ? action.from
+        : action.type === 'ExilePiece' && prevState.pieces[action.pieceId]?.cellKey
+        ? keyToCoord(prevState.pieces[action.pieceId]!.cellKey!)
+        : undefined;
+
     let moveDistance: number | undefined;
-    if ('from' in action && action.from && action.to) {
+    if (fromCoord && destCoord) {
       moveDistance = Math.max(
-        Math.abs(action.from.q - action.to.q),
-        Math.abs(action.from.r - action.to.r),
-        Math.abs((-action.from.q - action.from.r) - (-action.to.q - action.to.r))
+        Math.abs(fromCoord.q - destCoord.q),
+        Math.abs(fromCoord.r - destCoord.r),
+        Math.abs((-fromCoord.q - fromCoord.r) - (-destCoord.q - destCoord.r))
       );
     }
 
@@ -200,11 +220,13 @@ export const App: React.FC = () => {
     // - Gigante (GI): climbing onto a stack (ClimbStack), descending (DescendStack), or moving (MovePiece)
     // - Explorador (EX): rapid scout glide (MovePiece)
     // - Hechicero (HE): modern light grimoire deployment (MovePiece, ClimbStack, DescendStack)
+    // - Nigromante (NI): Japanese Oni martial tentacle arts & obsidian mirror (MovePiece, SwapPiece, ExilePiece)
     const isSpecializedMove =
       (action.type === 'MovePiece' && (action.moveKind === 'cz' || action.moveKind === 'bs')) ||
       (actingPieceType === 'GI' && (action.type === 'ClimbStack' || action.type === 'DescendStack' || action.type === 'MovePiece')) ||
       (actingPieceType === 'EX' && action.type === 'MovePiece') ||
-      (actingPieceType === 'HE' && (action.type === 'MovePiece' || action.type === 'ClimbStack' || action.type === 'DescendStack'));
+      (actingPieceType === 'HE' && (action.type === 'MovePiece' || action.type === 'ClimbStack' || action.type === 'DescendStack')) ||
+      (actingPieceType === 'NI' && (action.type === 'MovePiece' || action.type === 'SwapPiece' || action.type === 'ExilePiece'));
 
     if (isSpecializedMove) {
       if (actingPieceType === 'CZ') sounds.playSwordSlash();
@@ -212,12 +234,13 @@ export const App: React.FC = () => {
       else if (actingPieceType === 'EX') sounds.playWindCyclone();
       else if (actingPieceType === 'GI') sounds.playGiantStomp();
       else if (actingPieceType === 'HE') sounds.playMystic();
+      else if (actingPieceType === 'NI') sounds.playMystic();
 
       return {
         id: `${Date.now()}-${destCoord.q},${destCoord.r}`,
         attackerType: actingPieceType,
         attackerHouse: action.house,
-        fromPixel: ('from' in action && action.from) ? hexToPixel(action.from, HEX_SIZE) : undefined,
+        fromPixel: fromCoord ? hexToPixel(fromCoord, HEX_SIZE) : undefined,
         toPixel: destPixel,
         moveDistance,
         variation,
@@ -259,7 +282,7 @@ export const App: React.FC = () => {
             sounds.playGiantStomp();
           } else if (remoteType === 'EX') {
             sounds.playWindCyclone();
-          } else if (remoteType === 'HE') {
+          } else if (remoteType === 'HE' || remoteType === 'NI') {
             sounds.playMystic();
           } else {
             sounds.playSlide();
@@ -443,7 +466,7 @@ export const App: React.FC = () => {
           sounds.playGiantStomp();
         } else if (actingType === 'EX') {
           sounds.playWindCyclone();
-        } else if (actingType === 'HE') {
+        } else if (actingType === 'HE' || actingType === 'NI') {
           sounds.playMystic();
         } else {
           sounds.playSlide();
