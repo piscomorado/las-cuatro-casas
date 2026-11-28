@@ -226,15 +226,19 @@ export const App: React.FC = () => {
       }
 
       const firstTarget = touchedEnemySovereigns[0];
+      const isFatal = maxSiege >= 6;
+      const dyingTarget = touchedEnemySovereigns.find((s) => s.siegeCount >= 6) ?? firstTarget;
+
       return {
         id: `${Date.now()}-${destCoord.q},${destCoord.r}`,
         attackerType: actingPieceType,
         attackerHouse: action.house,
-        targetHouse: firstTarget.house,
+        targetHouse: dyingTarget.house,
         fromPixel: ('from' in action && action.from) ? hexToPixel(action.from, HEX_SIZE) : undefined,
         toPixel: destPixel,
-        sovereignPixel: touchedEnemySovereigns.length === 1 ? firstTarget.pixel : undefined,
+        sovereignPixel: isFatal ? dyingTarget.pixel : (touchedEnemySovereigns.length === 1 ? firstTarget.pixel : undefined),
         siegeCount: maxSiege,
+        isFatal,
         moveDistance,
         variation,
         stackAction,

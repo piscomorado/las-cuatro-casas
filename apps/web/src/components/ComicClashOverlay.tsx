@@ -31,6 +31,11 @@ import {
   NIGROMANTE_VAR3_B64,
   NIGROMANTE_VAR4_B64,
 } from '../assets/vfx/nigromante_b64';
+import { FATALITY_NIGROMANTE_B64 } from '../assets/vfx/fatality_nigromante_b64';
+import {
+  SOVEREIGN_THEMES,
+  getSovereignPortrait,
+} from '../assets/vfx/sovereign_portraits_b64';
 
 export interface BesiegedSovereignInfo {
   house: House;
@@ -47,6 +52,7 @@ export interface ComicClashEvent {
   toPixel: { x: number; y: number };
   sovereignPixel?: { x: number; y: number };
   siegeCount?: number;
+  isFatal?: boolean;
   moveDistance?: number;
   variation?: 1 | 2 | 3 | 4;
   stackAction?: 'climb' | 'descend';
@@ -115,6 +121,8 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
     const isGigante = clash.attackerType === 'GI';
     const isHechicero = clash.attackerType === 'HE';
     const isNigromante = clash.attackerType === 'NI';
+    const isFatal = clash.isFatal || clash.siegeCount === 6;
+
     const standardCombatHoldDurations = [
       // Frames 0-7: Windup & posture preparation (deliberate, clear preparation)
       50, 50, 52, 52, 54, 54, 56, 56,
@@ -126,6 +134,19 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
       50, 50, 48, 48, 52, 52, 54,
       // Frames 25-29: Combat recovery & return to stance
       56, 58, 60, 65, 70,
+    ];
+
+    const fatalityHoldDurations = [
+      // Frames 0-7: Executioner approaches victim / Sovereign turns in terror
+      60, 60, 62, 62, 64, 64, 66, 68,
+      // Frames 8-12: Lethal strike descends / Demonic possession surge
+      52, 50, 48, 46, 46,
+      // Frames 13-17: The Fatal Blow & Sovereign portrait shattering hold (~480ms cinematic impact!)
+      90, 140, 180, 140, 100,
+      // Frames 18-24: Sovereign soul is consumed into the obsidian void
+      60, 60, 58, 58, 62, 65, 68,
+      // Frames 25-29: Executioner poses over the vanquished remains / Dark victory
+      70, 75, 80, 90, 110,
     ];
 
     const giganteCombatHoldDurations = [
@@ -141,7 +162,9 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
       60, 62, 65, 70, 75,
     ];
 
-    const frameDurations = isCazador
+    const frameDurations = isFatal
+      ? fatalityHoldDurations
+      : isCazador
       ? standardCombatHoldDurations
       : isBestia
       ? standardCombatHoldDurations
@@ -193,6 +216,7 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
   if (!clash || !visible) return null;
 
   const { attackerType, fromPixel, toPixel, sovereignPixel } = clash;
+  const isFatal = clash.isFatal || clash.siegeCount === 6;
 
   // Position calculation
   const targetX = sovereignPixel ? sovereignPixel.x : toPixel.x;
@@ -381,6 +405,16 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
           <stop offset="88%" stopColor="#a855f7" stopOpacity="0.15" />
           <stop offset="100%" stopColor="#000000" stopOpacity="0" />
         </radialGradient>
+        <radialGradient id="fatality-backdrop-aura" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#000000" stopOpacity="0.95" />
+          <stop offset="35%" stopColor="#090514" stopOpacity="0.90" />
+          <stop offset="65%" stopColor="#3b0764" stopOpacity="0.60" />
+          <stop offset="85%" stopColor="#10b981" stopOpacity="0.30" />
+          <stop offset="100%" stopColor="#000000" stopOpacity="0" />
+        </radialGradient>
+        <clipPath id="fatality-sovereign-hex-clip">
+          <polygon points="0,-48 41.5,-24 41.5,24 0,48 -41.5,24 -41.5,-24" />
+        </clipPath>
       </defs>
 
       {/* 1. Kinetic Streaks between Origin and Destination (Frames 0-7) */}
@@ -1005,7 +1039,7 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
       )}
 
       {/* 8. Japanese Kimono, Octopus Tentacle Arm, Oni Half-Mask & Obsidian Mirror for Nigromante (NI) */}
-      {attackerType === 'NI' && (
+      {attackerType === 'NI' && !isFatal && (
         <g transform={`translate(${midX}, ${midY})`}>
           {/* A. Theatrical Dark Eclipse Backdrop: clears background clutter so character and demons stand out with 100% clarity */}
           <ellipse
@@ -1085,6 +1119,161 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
                   imageRendering: 'auto',
                   filter:
                     'drop-shadow(0 0 10px rgba(16, 185, 129, 0.75)) drop-shadow(0 0 24px rgba(168, 85, 247, 0.5)) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.95)) contrast(1.08) brightness(1.06)',
+                }}
+              />
+            </g>
+          </g>
+        </g>
+      )}
+
+      {/* 8B. CINEMATIC EXECUTION FATALITY: NIGROMANTE FATAL FINISHER OVER FALLEN SOVEREIGN */}
+      {attackerType === 'NI' && isFatal && (
+        <g transform={`translate(${sovereignPixel ? sovereignPixel.x : targetX}, ${sovereignPixel ? sovereignPixel.y : targetY})`}>
+          {/* A. Apocalyptic Fatality Void Portal: clears entire board backdrop around the doomed Sovereign */}
+          <ellipse
+            cx="0"
+            cy="0"
+            rx="210"
+            ry="135"
+            fill="url(#fatality-backdrop-aura)"
+            opacity={frameIndex < 4 ? 0.6 + frameIndex * 0.1 : frameIndex > 25 ? (29 - frameIndex) * 0.2 : 0.98}
+          />
+
+          {/* B. The Doomed Sovereign's Hex & Portrait: Physically shattered and devoured on strike impact (Frames 14-24) */}
+          {clash.targetHouse && (
+            <g>
+              {/* Sovereign Hex base & glowing house boundary */}
+              <g
+                opacity={frameIndex < 14 ? 1 : Math.max(0, 1 - (frameIndex - 13) * 0.18)}
+                transform={
+                  frameIndex >= 14
+                    ? `translate(0, ${(frameIndex - 13) * 3}) scale(${Math.max(0.2, 1 - (frameIndex - 13) * 0.08)})`
+                    : undefined
+                }
+              >
+                {/* House elemental shadow aura */}
+                <circle
+                  cx="0"
+                  cy="0"
+                  r="52"
+                  fill="none"
+                  stroke={SOVEREIGN_THEMES[clash.targetHouse]?.primary ?? '#ef4444'}
+                  strokeWidth={frameIndex >= 12 && frameIndex <= 16 ? '5' : '2.5'}
+                  opacity={frameIndex >= 14 ? 0.4 : 0.85}
+                  filter={`drop-shadow(0 0 14px ${SOVEREIGN_THEMES[clash.targetHouse]?.glow ?? 'rgba(239,68,68,0.8)'})`}
+                />
+
+                {/* Sovereign Portrait under execution (screaming / manic defiance) */}
+                <g clipPath="url(#fatality-sovereign-hex-clip)">
+                  <image
+                    href={getSovereignPortrait(clash.targetHouse, 5)}
+                    xlinkHref={getSovereignPortrait(clash.targetHouse, 5)}
+                    x="-48"
+                    y="-48"
+                    width="96"
+                    height="96"
+                    style={{
+                      filter:
+                        frameIndex >= 14
+                          ? 'grayscale(0.8) brightness(1.4) contrast(1.2)'
+                          : 'contrast(1.1) brightness(1.05)',
+                    }}
+                  />
+                </g>
+              </g>
+
+              {/* Shattered Crystal/Soul Shards erupting from the Sovereign on impact (Frames 14-22) */}
+              {frameIndex >= 14 && frameIndex <= 24 && (
+                <g>
+                  {[0, 60, 120, 180, 240, 300].map((angle, sIdx) => {
+                    const dist = (frameIndex - 13) * 9;
+                    const rad = (angle * Math.PI) / 180;
+                    const sx = Math.cos(rad) * dist;
+                    const sy = Math.sin(rad) * dist * 0.6;
+                    const shardSize = Math.max(2, 12 - (frameIndex - 13));
+                    return (
+                      <polygon
+                        key={sIdx}
+                        points={`${sx},${sy - shardSize} ${sx + shardSize},${sy + shardSize} ${sx - shardSize},${sy + shardSize}`}
+                        fill={SOVEREIGN_THEMES[clash.targetHouse!]?.accent ?? '#f59e0b'}
+                        opacity={Math.max(0, 1 - (frameIndex - 13) * 0.1)}
+                        filter={`drop-shadow(0 0 8px ${SOVEREIGN_THEMES[clash.targetHouse!]?.glow ?? 'rgba(239,68,68,0.9)'})`}
+                      />
+                    );
+                  })}
+                </g>
+              )}
+            </g>
+          )}
+
+          {/* C. Eldritch Underworld Summoning Circle on ground */}
+          <g opacity={frameIndex < 4 ? frameIndex * 0.25 : frameIndex > 26 ? (29 - frameIndex) * 0.3 : 0.95}>
+            <ellipse
+              cx="0"
+              cy="76"
+              rx="135"
+              ry="40"
+              fill="none"
+              stroke="#10b981"
+              strokeWidth="2.8"
+              strokeDasharray="12 8"
+              filter="drop-shadow(0 0 16px rgba(16, 185, 129, 0.95))"
+            />
+            <ellipse
+              cx="0"
+              cy="76"
+              rx="90"
+              ry="26"
+              fill="none"
+              stroke="#a855f7"
+              strokeWidth="2.2"
+              opacity="0.85"
+              filter="drop-shadow(0 0 10px rgba(168, 85, 247, 0.9))"
+            />
+          </g>
+
+          {/* D. Lethal Climax Flash & Hellfire Shockwaves (Frames 13-18) */}
+          {frameIndex >= 13 && frameIndex <= 18 && (
+            <g>
+              <ellipse
+                cx="0"
+                cy="76"
+                rx={frameIndex === 15 ? 155 : 120}
+                ry={frameIndex === 15 ? 54 : 38}
+                fill="none"
+                stroke="#10b981"
+                strokeWidth={frameIndex === 15 ? '5' : '3'}
+                opacity={frameIndex === 15 ? 1 : 0.75}
+                filter="drop-shadow(0 0 24px rgba(16, 185, 129, 1))"
+              />
+              <circle
+                cx="0"
+                cy="76"
+                r={frameIndex === 15 ? 88 : 64}
+                fill="none"
+                stroke="#a855f7"
+                strokeWidth="3.5"
+                opacity={frameIndex === 15 ? 0.95 : 0.65}
+                filter="drop-shadow(0 0 18px rgba(168, 85, 247, 0.95))"
+              />
+            </g>
+          )}
+
+          {/* E. High-Definition Lossless Nigromante Execution Spritesheet (540x304 standard, rendered at scale 432x243) */}
+          <g transform={nigromanteShouldFlip ? 'scale(-1, 1)' : undefined}>
+            <g clipPath="url(#nigromante-frame-clip)">
+              <image
+                href={FATALITY_NIGROMANTE_B64}
+                xlinkHref={FATALITY_NIGROMANTE_B64}
+                x={-NIGROMANTE_HALF_WIDTH - frameIndex * NIGROMANTE_RENDER_WIDTH}
+                y={-NIGROMANTE_HALF_HEIGHT}
+                width={NIGROMANTE_RENDER_WIDTH * NIGROMANTE_FRAMES}
+                height={NIGROMANTE_RENDER_HEIGHT}
+                style={{
+                  opacity: 1,
+                  imageRendering: 'auto',
+                  filter:
+                    'drop-shadow(0 0 14px rgba(16, 185, 129, 0.85)) drop-shadow(0 0 28px rgba(168, 85, 247, 0.6)) drop-shadow(0 8px 18px rgba(0, 0, 0, 0.98)) contrast(1.1) brightness(1.08)',
                 }}
               />
             </g>
