@@ -1139,15 +1139,15 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
             opacity={frameIndex < 4 ? 0.6 + frameIndex * 0.1 : frameIndex > 25 ? (29 - frameIndex) * 0.2 : 0.98}
           />
 
-          {/* B. The Doomed Sovereign's Hex & Portrait: Physically shattered and devoured on strike impact (Frames 14-24) */}
+          {/* B. The Doomed Sovereign's Figure & Portrait: Placed in the fatal strike zone, shattering on impact */}
           {clash.targetHouse && (
-            <g>
-              {/* Sovereign Hex base & glowing house boundary */}
+            <g transform={nigromanteShouldFlip ? 'translate(75, 10)' : 'translate(-75, 10)'}>
+              {/* Sovereign Hex pedestal & glowing house boundary */}
               <g
-                opacity={frameIndex < 14 ? 1 : Math.max(0, 1 - (frameIndex - 13) * 0.18)}
+                opacity={frameIndex < 14 ? 1 : Math.max(0, 1 - (frameIndex - 13) * 0.16)}
                 transform={
                   frameIndex >= 14
-                    ? `translate(0, ${(frameIndex - 13) * 3}) scale(${Math.max(0.2, 1 - (frameIndex - 13) * 0.08)})`
+                    ? `translate(0, ${(frameIndex - 13) * 3}) scale(${Math.max(0.1, 1 - (frameIndex - 13) * 0.08)})`
                     : undefined
                 }
               >
@@ -1155,12 +1155,12 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
                 <circle
                   cx="0"
                   cy="0"
-                  r="52"
+                  r="56"
                   fill="none"
                   stroke={SOVEREIGN_THEMES[clash.targetHouse]?.primary ?? '#ef4444'}
-                  strokeWidth={frameIndex >= 12 && frameIndex <= 16 ? '5' : '2.5'}
-                  opacity={frameIndex >= 14 ? 0.4 : 0.85}
-                  filter={`drop-shadow(0 0 14px ${SOVEREIGN_THEMES[clash.targetHouse]?.glow ?? 'rgba(239,68,68,0.8)'})`}
+                  strokeWidth={frameIndex >= 12 && frameIndex <= 16 ? '5.5' : '3'}
+                  opacity={frameIndex >= 14 ? 0.35 : 0.9}
+                  filter={`drop-shadow(0 0 16px ${SOVEREIGN_THEMES[clash.targetHouse]?.glow ?? 'rgba(239,68,68,0.85)'})`}
                 />
 
                 {/* Sovereign Portrait under execution (screaming / manic defiance) */}
@@ -1175,29 +1175,41 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
                     style={{
                       filter:
                         frameIndex >= 14
-                          ? 'grayscale(0.8) brightness(1.4) contrast(1.2)'
-                          : 'contrast(1.1) brightness(1.05)',
+                          ? 'grayscale(0.85) brightness(1.4) contrast(1.2)'
+                          : 'contrast(1.15) brightness(1.08)',
                     }}
                   />
                 </g>
+
+                {/* Doom Rune overlay on portrait */}
+                <circle
+                  cx="0"
+                  cy="0"
+                  r="48"
+                  fill="none"
+                  stroke={SOVEREIGN_THEMES[clash.targetHouse]?.accent ?? '#f59e0b'}
+                  strokeWidth="2"
+                  strokeDasharray="6 4"
+                  opacity={frameIndex < 14 ? 0.8 : 0}
+                />
               </g>
 
-              {/* Shattered Crystal/Soul Shards erupting from the Sovereign on impact (Frames 14-22) */}
+              {/* Shattered Crystal/Soul Shards erupting from the Sovereign on impact (Frames 14-24) */}
               {frameIndex >= 14 && frameIndex <= 24 && (
                 <g>
-                  {[0, 60, 120, 180, 240, 300].map((angle, sIdx) => {
-                    const dist = (frameIndex - 13) * 9;
+                  {[0, 45, 90, 135, 180, 225, 270, 315].map((angle, sIdx) => {
+                    const dist = (frameIndex - 13) * 11;
                     const rad = (angle * Math.PI) / 180;
                     const sx = Math.cos(rad) * dist;
-                    const sy = Math.sin(rad) * dist * 0.6;
-                    const shardSize = Math.max(2, 12 - (frameIndex - 13));
+                    const sy = Math.sin(rad) * dist * 0.7;
+                    const shardSize = Math.max(3, 14 - (frameIndex - 13));
                     return (
                       <polygon
                         key={sIdx}
                         points={`${sx},${sy - shardSize} ${sx + shardSize},${sy + shardSize} ${sx - shardSize},${sy + shardSize}`}
                         fill={SOVEREIGN_THEMES[clash.targetHouse!]?.accent ?? '#f59e0b'}
-                        opacity={Math.max(0, 1 - (frameIndex - 13) * 0.1)}
-                        filter={`drop-shadow(0 0 8px ${SOVEREIGN_THEMES[clash.targetHouse!]?.glow ?? 'rgba(239,68,68,0.9)'})`}
+                        opacity={Math.max(0, 1 - (frameIndex - 13) * 0.09)}
+                        filter={`drop-shadow(0 0 10px ${SOVEREIGN_THEMES[clash.targetHouse!]?.glow ?? 'rgba(239,68,68,0.95)'})`}
                       />
                     );
                   })}

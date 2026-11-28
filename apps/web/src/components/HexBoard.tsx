@@ -17,6 +17,7 @@ export interface HexBoardProps {
   selectedPiece: Piece | null;
   lastMove?: LastMoveInfo | null;
   clashEvent?: ComicClashEvent | null;
+  onClashAnimationEnd?: () => void;
   comicAnimationsEnabled?: boolean;
   onSelectPiece: (piece: Piece | null) => void;
   onExecuteAction: (action: Action) => void;
@@ -28,6 +29,7 @@ export const HexBoard: React.FC<HexBoardProps> = ({
   selectedPiece,
   lastMove,
   clashEvent,
+  onClashAnimationEnd,
   comicAnimationsEnabled = true,
   onSelectPiece,
   onExecuteAction,
@@ -419,7 +421,10 @@ export const HexBoard: React.FC<HexBoardProps> = ({
           })()}
 
           {/* Comic Action Clash Overlay */}
-          <ComicClashOverlay clash={comicAnimationsEnabled ? (clashEvent ?? null) : null} />
+          <ComicClashOverlay
+            clash={comicAnimationsEnabled ? (clashEvent ?? null) : null}
+            onAnimationEnd={onClashAnimationEnd}
+          />
         </g>
       </svg>
 

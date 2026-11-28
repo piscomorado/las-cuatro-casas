@@ -51,6 +51,7 @@ export const App: React.FC = () => {
 
   // Comic Clash Animation State
   const [clashEvent, setClashEvent] = useState<ComicClashEvent | null>(null);
+  const [isFatalityPlaying, setIsFatalityPlaying] = useState(false);
   const [comicAnimationsEnabled, setComicAnimationsEnabled] = useState(true);
   const [logoExpanded, setLogoExpanded] = useState(false);
   const cazadorMoveCounter = useRef(0);
@@ -149,12 +150,11 @@ export const App: React.FC = () => {
       destinationCoords.push(keyToCoord(prevState.pieces[action.targetPieceId]!.cellKey!));
     }
 
-    for (const p of Object.values(nextState.pieces)) {
+    for (const p of Object.values(prevState.pieces)) {
       if (
         p.type === 'SO' &&
-        p.location === 'board' &&
         p.cellKey &&
-        nextState.aliveHouses.includes(p.house)
+        prevState.aliveHouses.includes(p.house)
       ) {
         const soCoord = keyToCoord(p.cellKey);
         const soNeighbors = getNeighbors(soCoord);
@@ -338,6 +338,9 @@ export const App: React.FC = () => {
         if (comicAnimationsEnabled) {
           const clash = checkSovereignClash(action, gameState, nextState);
           setClashEvent(clash);
+          if (clash?.isFatal || (clash?.siegeCount ?? 0) >= 6) {
+            setIsFatalityPlaying(true);
+          }
         }
       },
       onPlayerConnected: (player) => {
@@ -543,6 +546,9 @@ export const App: React.FC = () => {
       if (comicAnimationsEnabled) {
         const clash = checkSovereignClash(action, gameState, res.state);
         setClashEvent(clash);
+        if (clash?.isFatal || (clash?.siegeCount ?? 0) >= 6) {
+          setIsFatalityPlaying(true);
+        }
       }
 
       // 5-second undo grace window (for testing moves & animations before passing turn)
@@ -574,6 +580,7 @@ export const App: React.FC = () => {
     setLastMove(null);
     setUndoGrace(null);
     setClashEvent(null);
+    setIsFatalityPlaying(false);
     isBotThinking.current = false;
 
     if (isOnlineSession && onlineRole === 'host') {
@@ -843,6 +850,9 @@ export const App: React.FC = () => {
           comicAnimationsEnabled={comicAnimationsEnabled}
           onSelectPiece={handleSelectPiece}
           onExecuteAction={handleExecuteAction}
+          onClashAnimationEnd={() => {
+            setIsFatalityPlaying(false);
+          }}
         />
 
         {/* Bot Thinking Banner Indicator */}
@@ -865,8 +875,8 @@ export const App: React.FC = () => {
           </div>
         )}
 
-        {/* Game Finished Overlay Modal */}
-        {gameState.status === 'finished' && (
+        {/* Game Finished Overlay Modal (suppressed while a fatality animation is playing) */}
+        {gameState.status === 'finished' && !isFatalityPlaying && (
           <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/80 backdrop-blur-sm animate-fade-in">
             <div className="bg-slate-900 border border-slate-700 rounded-2xl p-8 max-w-md w-full text-center shadow-2xl">
               {gameState.winner ? (
