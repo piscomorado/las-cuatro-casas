@@ -122,10 +122,6 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
     }
   };
 
-  // Determine if ready to enter battle:
-  // User must explicitly have chosen a starting character
-  const isReadyToBattle = selectedStartingHouse !== null && isHouseActive(selectedStartingHouse);
-
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-black text-white select-none overflow-hidden font-sans">
       {/* 4 BATTLE PANELS: Responsive Layout */}
@@ -192,22 +188,19 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
                   {house.sub}
                 </p>
 
-                {/* Character selection indicator button */}
-                {active && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleHouseClick(house.id);
-                    }}
-                    className={`mt-2 w-full py-1.5 px-2 rounded-lg text-[11px] font-bold tracking-wider uppercase transition-all flex items-center justify-center gap-1.5 ${
-                      isSelected
-                        ? 'bg-amber-400 text-slate-950 shadow-md font-black'
-                        : 'bg-black/60 border border-white/20 text-slate-300 hover:bg-black/90 hover:border-white/50'
-                    }`}
-                  >
-                    <span>{isSelected ? '✓' : '👉'}</span>
-                    <span>{isSelected ? 'Comienzas con este Soberano' : 'Elegir para empezar'}</span>
-                  </button>
+                {/* Quick select indicator in bot mode */}
+                {gameMode === 'bot' && active && (
+                  <div className="mt-1.5 flex items-center gap-1.5">
+                    <span
+                      className={`inline-block w-2.5 h-2.5 rounded-full transition-transform ${
+                        isSelected ? 'scale-125' : 'opacity-40'
+                      }`}
+                      style={{ backgroundColor: house.themeColor }}
+                    />
+                    <span className="text-[10px] text-slate-400 font-semibold">
+                      {isSelected ? 'Juegas con este Soberano' : 'Clic para jugar'}
+                    </span>
+                  </div>
                 )}
               </div>
             </div>
@@ -328,27 +321,16 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
             </div>
           </div>
 
-          {/* 3. Action Launch Button (Placing it after choosing Casas, Mode & Sovereign) */}
+          {/* 3. Action Launch Button */}
           <div className="w-full md:w-auto flex items-center justify-end">
             <button
               onClick={() => {
-                if (isReadyToBattle) {
-                  onStartGame(selectedStartingHouse);
-                }
+                onStartGame(selectedStartingHouse || undefined);
               }}
-              disabled={!isReadyToBattle}
-              className={`w-full md:w-auto px-8 py-2.5 rounded-xl text-xs md:text-sm uppercase tracking-wider font-black transition-all transform flex items-center justify-center gap-2 whitespace-nowrap ${
-                isReadyToBattle
-                  ? 'bg-gradient-to-r from-amber-500 via-amber-400 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 shadow-[0_0_25px_rgba(245,158,11,0.6)] cursor-pointer active:scale-95'
-                  : 'bg-slate-800 text-slate-500 border border-slate-700/60 cursor-not-allowed opacity-60'
-              }`}
+              className="w-full md:w-auto px-8 py-2.5 rounded-xl text-xs md:text-sm uppercase tracking-wider font-black transition-all transform flex items-center justify-center gap-2 whitespace-nowrap bg-gradient-to-r from-amber-500 via-amber-400 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 shadow-[0_0_25px_rgba(245,158,11,0.6)] cursor-pointer active:scale-95"
             >
               <span>⚔️</span>
-              <span>
-                {isReadyToBattle
-                  ? `¡ENTRAR A LA BATALLA!`
-                  : `ELIGE TU SOBERANO PARA ENTRAR`}
-              </span>
+              <span>¡ENTRAR A LA BATALLA!</span>
             </button>
           </div>
 

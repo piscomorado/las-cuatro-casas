@@ -23,11 +23,15 @@ import { ManualModal } from './components/ManualModal';
 import { OnlineLobbyModal } from './components/OnlineLobbyModal';
 import { ComicClashEvent } from './components/ComicClashOverlay';
 import { ComicStartScreen } from './components/ComicStartScreen';
+import { LoadingScreen } from './components/LoadingScreen';
 import { hexToPixel, HEX_SIZE } from './utils/hexMath';
 import { sounds } from './utils/soundEffects';
 import { OnlineMultiplayerManager, OnlineRole, PlayerInfo } from './utils/onlineMultiplayer';
 
 export const App: React.FC = () => {
+  // Initial App loading screen
+  const [isLoadingApp, setIsLoadingApp] = useState(true);
+
   // Game setup configuration
   const [hasStartedGame, setHasStartedGame] = useState(false);
   const [numHouses, setNumHouses] = useState<2 | 3 | 4>(4);
@@ -950,6 +954,11 @@ export const App: React.FC = () => {
           onSkipUndo={() => setUndoGrace(null)}
         />
       </div>
+
+      {/* Savage Gods Full Logo & Incandescent V Flame Loading Screen */}
+      {isLoadingApp && (
+        <LoadingScreen onLoaded={() => setIsLoadingApp(false)} minDurationMs={2600} />
+      )}
 
       {/* Initial Start Screen / Comic Setup Screen */}
       {(!hasStartedGame || isSetupOpen) && (

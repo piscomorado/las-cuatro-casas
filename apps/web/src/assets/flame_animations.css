@@ -1,0 +1,50 @@
+/* Savage Gods Flame and Glow Keyframes */
+
+@keyframes flameBreathing {
+  0%, 100% {
+    filter: drop-shadow(0 0 15px rgba(245, 158, 11, 0.6)) drop-shadow(0 0 35px rgba(239, 68, 68, 0.4)) brightness(1);
+    transform: scale(1);
+  }
+  50% {
+    filter: drop-shadow(0 0 30px rgba(245, 158, 11, 0.95)) drop-shadow(0 0 60px rgba(239, 68, 68, 0.8)) drop-shadow(0 0 100px rgba(251, 146, 60, 0.7)) brightness(1.35);
+    transform: scale(1.04);
+  }
+}
+
+@keyframes flameFlicker {
+  0%, 100% {
+    opacity: 0.92;
+    transform: translateY(0) scaleY(1);
+  }
+  25% {
+    opacity: 0.80;
+    transform: translateY(-2px) scaleY(1.03) skewX(-1deg);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(1px) scaleY(0.98);
+  }
+  75% {
+    opacity: 0.85;
+    transform: translateY(-3px) scaleY(1.05) skewX(1deg);
+  }
+}
+
+.animate-flame-breathing {
+  animation: flameBreathing 2.2s ease-in-out infinite, flameFlicker 0.45s ease-in-out infinite alternate;
+}
+
+@keyframes textPulseGlow {
+  0%, 100% {
+    opacity: 0.75;
+    text-shadow: 0 0 10px rgba(245, 158, 11, 0.3);
+  }
+  50% {
+    opacity: 1;
+    text-shadow: 0 0 20px rgba(245, 158, 11, 0.8), 0 0 40px rgba(239, 68, 68, 0.5);
+  }
+}
+
+.animate-text-glow {
+  animation: textPulseGlow 2s ease-in-out infinite;
+}
