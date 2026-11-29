@@ -321,17 +321,36 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
             </div>
           </div>
 
-          {/* 3. Action Launch Button */}
-          <div className="w-full md:w-auto flex items-center justify-end">
-            <button
-              onClick={() => {
-                onStartGame(selectedStartingHouse || undefined);
-              }}
-              className="w-full md:w-auto px-8 py-2.5 rounded-xl text-xs md:text-sm uppercase tracking-wider font-black transition-all transform flex items-center justify-center gap-2 whitespace-nowrap bg-gradient-to-r from-amber-500 via-amber-400 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 shadow-[0_0_25px_rgba(245,158,11,0.6)] cursor-pointer active:scale-95"
-            >
-              <span>⚔️</span>
-              <span>¡ENTRAR A LA BATALLA!</span>
-            </button>
+          {/* 3. Action Launch Area: Shows flaming V seal when not chosen yet, turns into button when chosen */}
+          <div className="w-full md:w-auto flex items-center justify-end min-h-[44px]">
+            {selectedStartingHouse ? (
+              <button
+                onClick={() => {
+                  onStartGame(selectedStartingHouse);
+                }}
+                className="w-full md:w-auto px-8 py-2.5 rounded-xl text-xs md:text-sm uppercase tracking-wider font-black transition-all transform flex items-center justify-center gap-2 whitespace-nowrap bg-gradient-to-r from-amber-500 via-amber-400 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 shadow-[0_0_30px_rgba(245,158,11,0.8)] cursor-pointer active:scale-95 animate-fade-in"
+              >
+                <span>⚔️</span>
+                <span>¡ENTRAR A LA BATALLA!</span>
+              </button>
+            ) : (
+              <div
+                className="flex items-center gap-2.5 px-4 py-1.5 rounded-xl bg-slate-900/80 border border-amber-500/30 text-amber-300 shadow-inner group transition-all"
+                title="Toca cualquiera de las 4 ilustraciones para elegir con qué Soberano empezar"
+              >
+                <div className="relative w-8 h-8 flex items-center justify-center">
+                  <div className="absolute inset-0 rounded-full bg-amber-500/20 blur-md animate-pulse" />
+                  <img
+                    src="/assets/savage_gods_v_flame.png"
+                    alt="Sello Savage Gods"
+                    className="w-7 h-7 object-contain animate-flame-breathing filter drop-shadow-[0_0_8px_rgba(245,158,11,0.7)]"
+                  />
+                </div>
+                <span className="text-[11px] font-bold tracking-wider uppercase text-slate-300 whitespace-nowrap">
+                  Elige tu Soberano
+                </span>
+              </div>
+            )}
           </div>
 
         </div>
