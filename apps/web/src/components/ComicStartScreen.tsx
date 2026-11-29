@@ -208,44 +208,42 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
       </div>
 
       {/* FLOATING COMIC CONTROL CONSOLE (Bottom Dock) */}
-      <div className="relative z-20 w-full bg-slate-950/95 border-t-2 border-slate-800 backdrop-blur-xl px-4 py-4 md:py-5 shadow-[0_-10px_40px_rgba(0,0,0,0.8)]">
-        <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+      <div className="relative z-20 w-full bg-slate-950/95 border-t-2 border-slate-800 backdrop-blur-xl px-4 py-3 md:py-4 shadow-[0_-10px_40px_rgba(0,0,0,0.8)]">
+        <div className="max-w-7xl mx-auto flex flex-wrap lg:flex-nowrap items-center justify-between gap-3">
           {/* Logo & Header / Close Button */}
-          <div className="flex items-center gap-3 w-full md:w-auto justify-between md:justify-start">
-            <div className="flex items-center gap-2">
-              <span className="text-2xl">⚔️</span>
-              <div>
-                <h1 className="font-black text-sm md:text-base tracking-wider text-white uppercase leading-none">
-                  SAVAGE GODS
-                </h1>
-                <p className="text-[10px] text-slate-400 font-medium tracking-widest uppercase">
-                  Las Cuatro Casas
-                </p>
-              </div>
+          <div className="flex items-center gap-2.5 w-auto justify-between">
+            <span className="text-xl md:text-2xl">⚔️</span>
+            <div>
+              <h1 className="font-black text-xs md:text-sm tracking-wider text-white uppercase leading-none">
+                SAVAGE GODS
+              </h1>
+              <p className="text-[9px] md:text-[10px] text-slate-400 font-medium tracking-widest uppercase">
+                Las Cuatro Casas
+              </p>
             </div>
 
             {!isInitialScreen && onClose && (
               <button
                 onClick={onClose}
-                className="md:hidden text-slate-400 hover:text-white p-1 text-sm rounded bg-slate-800"
+                className="md:hidden text-slate-400 hover:text-white p-1 text-xs rounded bg-slate-800 ml-2"
               >
-                ✕ Volver
+                ✕
               </button>
             )}
           </div>
 
           {/* Config Controls Grid */}
-          <div className="flex flex-wrap items-center justify-center gap-3 w-full md:w-auto">
+          <div className="flex flex-wrap items-center justify-center gap-2">
             {/* Number of Houses */}
             <div className="flex items-center bg-slate-900 border border-slate-700/80 rounded-xl p-1 shadow-inner">
-              <span className="text-[10px] font-bold text-slate-400 uppercase px-2 hidden sm:inline">
+              <span className="text-[10px] font-bold text-slate-400 uppercase px-1.5 hidden sm:inline">
                 Casas:
               </span>
               {([2, 3, 4] as const).map((count) => (
                 <button
                   key={count}
                   onClick={() => setNumHouses(count)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
                     numHouses === count
                       ? 'bg-amber-500 text-slate-950 font-black shadow-lg scale-105'
                       : 'text-slate-400 hover:text-white'
@@ -260,7 +258,7 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
             <div className="flex items-center bg-slate-900 border border-slate-700/80 rounded-xl p-1 shadow-inner">
               <button
                 onClick={() => setGameMode('pvp')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
                   gameMode === 'pvp'
                     ? 'bg-indigo-600 text-white font-black shadow-lg'
                     : 'text-slate-400 hover:text-white'
@@ -271,7 +269,7 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
               </button>
               <button
                 onClick={() => setGameMode('bot')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
                   gameMode === 'bot'
                     ? 'bg-indigo-600 text-white font-black shadow-lg'
                     : 'text-slate-400 hover:text-white'
@@ -289,7 +287,7 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
                   <button
                     key={diff}
                     onClick={() => setBotDifficulty(diff)}
-                    className={`px-2.5 py-1.5 rounded-lg text-xs font-bold capitalize transition-all ${
+                    className={`px-2 py-1.5 rounded-lg text-xs font-bold capitalize transition-all ${
                       botDifficulty === diff
                         ? 'bg-emerald-600 text-white font-black shadow-lg'
                         : 'text-slate-400 hover:text-white'
@@ -305,7 +303,7 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
             {onOpenOnlineModal && (
               <button
                 onClick={onOpenOnlineModal}
-                className="px-3 py-2 rounded-xl border border-sky-500/40 bg-sky-950/40 hover:bg-sky-900/60 text-sky-300 text-xs font-bold flex items-center gap-1.5 transition-all"
+                className="px-2.5 py-1.5 rounded-xl border border-sky-500/40 bg-sky-950/40 hover:bg-sky-900/60 text-sky-300 text-xs font-bold flex items-center gap-1.5 transition-all"
               >
                 <span>🌐</span>
                 <span className="hidden sm:inline">Online</span>
@@ -314,11 +312,11 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
           </div>
 
           {/* Action Launch Buttons */}
-          <div className="flex items-center gap-3 w-full md:w-auto">
+          <div className="flex items-center gap-2 w-full lg:w-auto justify-end">
             {!isInitialScreen && onClose && (
               <button
                 onClick={onClose}
-                className="hidden md:block px-4 py-2.5 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-750 text-slate-300 font-bold text-xs uppercase tracking-wider transition-all"
+                className="px-3 py-2 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-750 text-slate-300 font-bold text-xs uppercase tracking-wider transition-all"
               >
                 Cancelar
               </button>
@@ -326,7 +324,7 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
 
             <button
               onClick={onStartGame}
-              className="flex-1 md:flex-none px-8 py-3 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-sm uppercase tracking-wider shadow-[0_0_25px_rgba(245,158,11,0.5)] transition-all transform active:scale-95 flex items-center justify-center gap-2"
+              className="flex-1 lg:flex-none px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs md:text-sm uppercase tracking-wider shadow-[0_0_20px_rgba(245,158,11,0.5)] transition-all transform active:scale-95 flex items-center justify-center gap-2 whitespace-nowrap"
             >
               <span>⚔️</span>
               <span>¡ENTRAR A LA BATALLA!</span>
