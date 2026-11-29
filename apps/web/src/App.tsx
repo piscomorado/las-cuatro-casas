@@ -579,16 +579,21 @@ export const App: React.FC = () => {
   };
 
   const handleRestart = (housesCount: 2 | 3 | 4 = numHouses, chosenStartingHouse?: House) => {
-    const houses = HOUSES.slice(0, housesCount);
-    let startingHouseIndex: number | undefined;
-    if (chosenStartingHouse && houses.includes(chosenStartingHouse)) {
-      startingHouseIndex = houses.indexOf(chosenStartingHouse);
+    // Build active houses including the chosen one:
+    let houses: House[];
+    if (chosenStartingHouse) {
+      const others = HOUSES.filter((h) => h !== chosenStartingHouse);
+      houses = [chosenStartingHouse, ...others.slice(0, housesCount - 1)];
+    } else {
+      houses = [...HOUSES.slice(0, housesCount)];
     }
+
+    const startingHouseIndex = 0; // The chosen player house starts
     const newState = initGame({
       seed: Date.now(),
       houses,
       startingHouseIndex,
-      randomStart: startingHouseIndex === undefined,
+      randomStart: false,
     });
     setGameState(newState);
     setSelectedPiece(null);

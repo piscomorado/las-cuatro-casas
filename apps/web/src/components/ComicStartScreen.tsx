@@ -99,16 +99,11 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
   const [selectedHouseForModal, setSelectedHouseForModal] = useState<House | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
 
-  // Check if a house is active given current numHouses
-  const isHouseActive = (houseId: House) => {
-    if (numHouses === 2) return houseId === 'red' || houseId === 'blue';
-    if (numHouses === 3) return houseId === 'red' || houseId === 'blue' || houseId === 'green';
-    return true;
-  };
+  // All 4 sovereigns are ALWAYS open and available for the player to choose from!
+  const isHouseActive = (_houseId: House) => true;
 
-  // Clicking any active Sovereign directly opens the Battle Confirmation Modal
+  // Clicking any Sovereign opens the Battle Confirmation Modal
   const handleSelectSovereign = (houseId: House) => {
-    if (!isHouseActive(houseId)) return;
     setHumanHouse(houseId);
     setSelectedHouseForModal(houseId);
   };
