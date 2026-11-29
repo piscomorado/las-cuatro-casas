@@ -401,7 +401,16 @@ export const App: React.FC = () => {
     setHumanHouse(hostHouse);
     setNumHouses(housesCount);
 
-    const freshState = initGame({ seed: Date.now(), houses: HOUSES.slice(0, housesCount), randomStart: true });
+    // Build active houses including the host's chosen house
+    const otherHouses = HOUSES.filter((h) => h !== hostHouse);
+    const activeHouses = [hostHouse, ...otherHouses.slice(0, housesCount - 1)];
+
+    const freshState = initGame({
+      seed: Date.now(),
+      houses: activeHouses,
+      startingHouseIndex: 0,
+      randomStart: false,
+    });
     setGameState(freshState);
     setSelectedPiece(null);
     setLastMove(null);

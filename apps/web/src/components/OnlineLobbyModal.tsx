@@ -279,13 +279,13 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
                   </div>
                 </div>
 
-                {/* Choose Your House */}
+                {/* Choose Your House (All 4 houses always available for the host) */}
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-semibold text-slate-300">
                     Tu Casa (Anfitrión):
                   </label>
                   <div className="grid grid-cols-2 gap-2">
-                    {(['red', 'blue', 'green', 'amber'] as const).slice(0, selectedNumHouses).map((h) => {
+                    {(['red', 'blue', 'green', 'amber'] as const).map((h) => {
                       const data = HOUSE_DATA[h];
                       const isSelected = selectedHouse === h;
                       return (
