@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { House } from '@lcch/engine';
 
 import blueImg from '../assets/sovereigns_battle/sovereign_battle_blue.webp';
@@ -94,16 +94,23 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
   isInitialScreen = true,
   onClose,
 }) => {
-
+  const [copiedLink, setCopiedLink] = useState(false);
 
   // Check if a house is active given current numHouses
-  // 2 houses: Red, Blue
-  // 3 houses: Red, Blue, Green
-  // 4 houses: Red, Blue, Green, Amber
   const isHouseActive = (houseId: House) => {
     if (numHouses === 2) return houseId === 'red' || houseId === 'blue';
     if (numHouses === 3) return houseId === 'red' || houseId === 'blue' || houseId === 'green';
     return true;
+  };
+
+  const handleCopyInvite = () => {
+    if (onOpenOnlineModal) {
+      onOpenOnlineModal();
+    } else {
+      navigator.clipboard?.writeText(window.location.origin);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    }
   };
 
   return (
@@ -117,15 +124,13 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
           return (
             <div
               key={house.id}
-              
-              
               onClick={() => {
                 if (gameMode === 'bot' && active) {
                   setHumanHouse(house.id);
                 }
               }}
               className={`relative h-full flex flex-col justify-end overflow-hidden transition-all duration-500 group border-r border-b md:border-b-0 border-slate-900/60 ${
-                active ? 'cursor-pointer opacity-100' : 'opacity-35 grayscale contrast-125'
+                active ? 'cursor-pointer opacity-100' : 'opacity-30 grayscale contrast-125'
               }`}
             >
               {/* Full Bleed Background Image */}
@@ -141,7 +146,7 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
               {/* Dynamic Vignette / Comic Tint */}
               <div
                 className={`absolute inset-0 bg-gradient-to-t ${house.bgGradient} transition-opacity duration-300 ${
-                  active ? 'opacity-80 group-hover:opacity-65' : 'opacity-95'
+                  active ? 'opacity-75 group-hover:opacity-60' : 'opacity-95'
                 }`}
               />
 
@@ -155,28 +160,17 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
                 />
               )}
 
-              {/* Top Status Tag */}
-              <div className="absolute top-4 left-4 right-4 flex items-center justify-between z-10 pointer-events-none">
-                <span
-                  className="px-2.5 py-1 text-[10px] md:text-xs font-black tracking-widest uppercase rounded shadow-lg backdrop-blur-md border"
-                  style={{
-                    backgroundColor: active ? 'rgba(0, 0, 0, 0.75)' : 'rgba(30, 41, 59, 0.75)',
-                    borderColor: active ? house.themeColor : '#475569',
-                    color: active ? house.themeColor : '#94a3b8',
-                  }}
-                >
-                  {house.name}
-                </span>
-
-                {active && (
-                  <span className="text-[10px] tracking-wider uppercase font-bold text-slate-300 bg-black/60 px-2 py-0.5 rounded border border-white/10 backdrop-blur-sm">
-                    {gameMode === 'bot' && isSelectedPlayer ? '⭐ TU ELECCIÓN' : active ? 'EN GUERRA' : 'EN PAZ'}
+              {/* Only show "TU ELECCIÓN" tag in Bot mode if selected */}
+              {gameMode === 'bot' && isSelectedPlayer && active && (
+                <div className="absolute top-4 right-4 z-10 pointer-events-none">
+                  <span className="text-[10px] tracking-wider uppercase font-black text-amber-300 bg-black/80 px-2.5 py-1 rounded-md border border-amber-400/60 shadow-lg backdrop-blur-md">
+                    ⭐ TU ELECCIÓN
                   </span>
-                )}
-              </div>
+                </div>
+              )}
 
               {/* Bottom Character Info */}
-              <div className="relative z-10 p-4 md:p-5 pb-6 bg-gradient-to-t from-black via-black/80 to-transparent">
+              <div className="relative z-10 p-3.5 sm:p-4 md:p-5 pb-5 bg-gradient-to-t from-black via-black/80 to-transparent">
                 <h4
                   className="font-black text-sm md:text-base lg:text-lg tracking-wider uppercase drop-shadow-md leading-tight"
                   style={{ color: active ? house.themeColor : '#94a3b8' }}
@@ -189,7 +183,7 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
 
                 {/* Quick select indicator in bot mode */}
                 {gameMode === 'bot' && active && (
-                  <div className="mt-2 flex items-center gap-1.5">
+                  <div className="mt-1.5 flex items-center gap-1.5">
                     <span
                       className={`inline-block w-2.5 h-2.5 rounded-full transition-transform ${
                         isSelectedPlayer ? 'scale-125' : 'opacity-40'
@@ -208,42 +202,45 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
       </div>
 
       {/* FLOATING COMIC CONTROL CONSOLE (Bottom Dock) */}
-      <div className="relative z-20 w-full bg-slate-950/95 border-t-2 border-slate-800 backdrop-blur-xl px-4 py-3 md:py-4 shadow-[0_-10px_40px_rgba(0,0,0,0.8)]">
-        <div className="max-w-7xl mx-auto flex flex-wrap lg:flex-nowrap items-center justify-between gap-3">
-          {/* Logo & Header / Close Button */}
-          <div className="flex items-center gap-2.5 w-auto justify-between">
-            <span className="text-xl md:text-2xl">⚔️</span>
-            <div>
-              <h1 className="font-black text-xs md:text-sm tracking-wider text-white uppercase leading-none">
-                SAVAGE GODS
-              </h1>
-              <p className="text-[9px] md:text-[10px] text-slate-400 font-medium tracking-widest uppercase">
-                Las Cuatro Casas
-              </p>
+      <div className="relative z-20 w-full bg-slate-950/95 border-t-2 border-slate-800 backdrop-blur-xl px-4 py-3.5 md:py-4 shadow-[0_-10px_40px_rgba(0,0,0,0.8)]">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3.5">
+          
+          {/* Logo & Close Button (if reopening settings during game) */}
+          <div className="flex items-center gap-2.5 w-full md:w-auto justify-between md:justify-start">
+            <div className="flex items-center gap-2">
+              <span className="text-xl md:text-2xl">⚔️</span>
+              <div>
+                <h1 className="font-black text-xs md:text-sm tracking-wider text-white uppercase leading-none">
+                  SAVAGE GODS
+                </h1>
+                <p className="text-[9px] md:text-[10px] text-slate-400 font-medium tracking-widest uppercase">
+                  Las Cuatro Casas
+                </p>
+              </div>
             </div>
 
             {!isInitialScreen && onClose && (
               <button
                 onClick={onClose}
-                className="md:hidden text-slate-400 hover:text-white p-1 text-xs rounded bg-slate-800 ml-2"
+                className="text-slate-400 hover:text-white px-2 py-1 text-xs rounded bg-slate-800 border border-slate-700"
               >
-                ✕
+                ✕ Volver
               </button>
             )}
           </div>
 
-          {/* Config Controls Grid */}
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            {/* Number of Houses */}
+          {/* Sequential Options Container: 1. Casas -> 2. Modo & Invitar */}
+          <div className="flex flex-wrap items-center justify-center gap-3 w-full md:w-auto">
+            {/* 1. Number of Houses */}
             <div className="flex items-center bg-slate-900 border border-slate-700/80 rounded-xl p-1 shadow-inner">
-              <span className="text-[10px] font-bold text-slate-400 uppercase px-1.5 hidden sm:inline">
+              <span className="text-[10px] font-bold text-slate-400 uppercase px-2 hidden sm:inline">
                 Casas:
               </span>
               {([2, 3, 4] as const).map((count) => (
                 <button
                   key={count}
                   onClick={() => setNumHouses(count)}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                     numHouses === count
                       ? 'bg-amber-500 text-slate-950 font-black shadow-lg scale-105'
                       : 'text-slate-400 hover:text-white'
@@ -254,11 +251,11 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
               ))}
             </div>
 
-            {/* Game Mode (Hotseat vs Bot) */}
+            {/* 2. Game Mode & Invitar a tus amigos box */}
             <div className="flex items-center bg-slate-900 border border-slate-700/80 rounded-xl p-1 shadow-inner">
               <button
                 onClick={() => setGameMode('pvp')}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
                   gameMode === 'pvp'
                     ? 'bg-indigo-600 text-white font-black shadow-lg'
                     : 'text-slate-400 hover:text-white'
@@ -267,9 +264,10 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
                 <span>👥</span>
                 <span>PVP Local</span>
               </button>
+
               <button
                 onClick={() => setGameMode('bot')}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
                   gameMode === 'bot'
                     ? 'bg-indigo-600 text-white font-black shadow-lg'
                     : 'text-slate-400 hover:text-white'
@@ -278,58 +276,51 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
                 <span>🤖</span>
                 <span>Vs Bots</span>
               </button>
-            </div>
 
-            {/* Bot Difficulty Selector (Only visible if Bot Mode) */}
-            {gameMode === 'bot' && (
-              <div className="flex items-center bg-slate-900 border border-slate-700/80 rounded-xl p-1 shadow-inner animate-fade-in">
-                {(['easy', 'medium', 'hard'] as const).map((diff) => (
-                  <button
-                    key={diff}
-                    onClick={() => setBotDifficulty(diff)}
-                    className={`px-2 py-1.5 rounded-lg text-xs font-bold capitalize transition-all ${
-                      botDifficulty === diff
-                        ? 'bg-emerald-600 text-white font-black shadow-lg'
-                        : 'text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    {diff === 'easy' ? 'Fácil' : diff === 'medium' ? 'Media' : 'Calibrada'}
-                  </button>
-                ))}
-              </div>
-            )}
+              {/* Bot Difficulty Selector (Inline when Bot mode) */}
+              {gameMode === 'bot' && (
+                <div className="flex items-center ml-1 pl-1 border-l border-slate-800 animate-fade-in">
+                  {(['easy', 'medium', 'hard'] as const).map((diff) => (
+                    <button
+                      key={diff}
+                      onClick={() => setBotDifficulty(diff)}
+                      className={`px-2 py-1 rounded-md text-[11px] font-bold capitalize transition-all ${
+                        botDifficulty === diff
+                          ? 'bg-emerald-600 text-white font-black shadow-md'
+                          : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      {diff === 'easy' ? 'Fácil' : diff === 'medium' ? 'Media' : 'Calibrada'}
+                    </button>
+                  ))}
+                </div>
+              )}
 
-            {/* Online Room Button (Optional Shortcut) */}
-            {onOpenOnlineModal && (
+              {/* Integrated "Invita a tus amigos" with copy/online icon */}
               <button
-                onClick={onOpenOnlineModal}
-                className="px-2.5 py-1.5 rounded-xl border border-sky-500/40 bg-sky-950/40 hover:bg-sky-900/60 text-sky-300 text-xs font-bold flex items-center gap-1.5 transition-all"
+                onClick={handleCopyInvite}
+                title="Invita a tus amigos a jugar Online"
+                className="ml-1 px-3 py-1.5 rounded-lg border border-sky-500/40 bg-sky-950/40 hover:bg-sky-900/60 text-sky-300 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm"
               >
-                <span>🌐</span>
-                <span className="hidden sm:inline">Online</span>
+                <span>📋</span>
+                <span className="whitespace-nowrap">
+                  {copiedLink ? '¡Enlace copiado!' : 'Invita a tus amigos'}
+                </span>
               </button>
-            )}
+            </div>
           </div>
 
-          {/* Action Launch Buttons */}
-          <div className="flex items-center gap-2 w-full lg:w-auto justify-end">
-            {!isInitialScreen && onClose && (
-              <button
-                onClick={onClose}
-                className="px-3 py-2 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-750 text-slate-300 font-bold text-xs uppercase tracking-wider transition-all"
-              >
-                Cancelar
-              </button>
-            )}
-
+          {/* 3. Action Launch Button (Placing it after choosing Casas & Mode) */}
+          <div className="w-full md:w-auto flex items-center justify-end">
             <button
               onClick={onStartGame}
-              className="flex-1 lg:flex-none px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs md:text-sm uppercase tracking-wider shadow-[0_0_20px_rgba(245,158,11,0.5)] transition-all transform active:scale-95 flex items-center justify-center gap-2 whitespace-nowrap"
+              className="w-full md:w-auto px-8 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs md:text-sm uppercase tracking-wider shadow-[0_0_20px_rgba(245,158,11,0.5)] transition-all transform active:scale-95 flex items-center justify-center gap-2 whitespace-nowrap"
             >
               <span>⚔️</span>
               <span>¡ENTRAR A LA BATALLA!</span>
             </button>
           </div>
+
         </div>
       </div>
     </div>
