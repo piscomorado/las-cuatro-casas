@@ -31,7 +31,7 @@ import {
   NIGROMANTE_VAR3_B64,
   NIGROMANTE_VAR4_B64,
 } from '../assets/vfx/nigromante_b64';
-import { FATALITY_NIGROMANTE_B64 } from '../assets/vfx/fatality_nigromante_b64';
+import { getNigromanteFatality } from '../assets/vfx/fatality_nigromante_b64';
 import { SOVEREIGN_THEMES } from '../assets/vfx/sovereign_portraits_b64';
 
 export interface BesiegedSovereignInfo {
@@ -1211,12 +1211,12 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
             </g>
           )}
 
-          {/* E. Dual-Character Fatality Spritesheet (Nigromante vs Soberano Naranja / Ámbar) */}
+          {/* E. Dual-Character Fatality Spritesheet (Dynamic per defeated Sovereign House) */}
           <g transform={nigromanteShouldFlip ? 'scale(-1, 1)' : undefined}>
             <g clipPath="url(#nigromante-frame-clip)">
               <image
-                href={FATALITY_NIGROMANTE_B64}
-                xlinkHref={FATALITY_NIGROMANTE_B64}
+                href={getNigromanteFatality(clash.targetHouse)}
+                xlinkHref={getNigromanteFatality(clash.targetHouse)}
                 x={-NIGROMANTE_HALF_WIDTH - frameIndex * NIGROMANTE_RENDER_WIDTH}
                 y={-NIGROMANTE_HALF_HEIGHT}
                 width={NIGROMANTE_RENDER_WIDTH * NIGROMANTE_FRAMES}
