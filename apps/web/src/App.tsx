@@ -22,12 +22,14 @@ import { HandTray } from './components/HandTray';
 import { ManualModal } from './components/ManualModal';
 import { OnlineLobbyModal } from './components/OnlineLobbyModal';
 import { ComicClashEvent } from './components/ComicClashOverlay';
+import { ComicStartScreen } from './components/ComicStartScreen';
 import { hexToPixel, HEX_SIZE } from './utils/hexMath';
 import { sounds } from './utils/soundEffects';
 import { OnlineMultiplayerManager, OnlineRole, PlayerInfo } from './utils/onlineMultiplayer';
 
 export const App: React.FC = () => {
   // Game setup configuration
+  const [hasStartedGame, setHasStartedGame] = useState(false);
   const [numHouses, setNumHouses] = useState<2 | 3 | 4>(4);
   const [gameMode, setGameMode] = useState<'pvp' | 'bot'>('pvp');
   const [humanHouse, setHumanHouse] = useState<House>('red');
@@ -940,139 +942,26 @@ export const App: React.FC = () => {
         />
       </div>
 
-      {/* Setup / Game Mode Modal */}
-      {isSetupOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-fade-in">
-          <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="font-bold text-base text-white">⚙️ Configuración de Partida</h3>
-              <button
-                onClick={() => setIsSetupOpen(false)}
-                className="text-slate-400 hover:text-white font-bold"
-              >
-                ✕
-              </button>
-            </div>
-
-            {/* Houses count */}
-            <div className="space-y-2">
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-300">
-                Número de Casas / Jugadores:
-              </label>
-              <div className="grid grid-cols-3 gap-2">
-                {([2, 3, 4] as const).map((count) => (
-                  <button
-                    key={count}
-                    onClick={() => setNumHouses(count)}
-                    className={`py-2 rounded-xl border text-xs font-bold transition-all ${
-                      numHouses === count
-                        ? 'bg-indigo-600 border-indigo-400 text-white shadow-md'
-                        : 'bg-slate-800 border-slate-700 text-slate-400 hover:bg-slate-750'
-                    }`}
-                  >
-                    {count} Casas
-                  </button>
-                ))}
-              </div>
-              <p className="text-[11px] text-slate-500">
-                {numHouses === 2 && 'Roja vs Azul'}
-                {numHouses === 3 && 'Roja vs Azul vs Verde'}
-                {numHouses === 4 && 'Roja vs Azul vs Verde vs Ámbar (partida completa)'}
-              </p>
-            </div>
-
-            {/* Game mode */}
-            <div className="space-y-2">
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-300">
-                Modo de Juego:
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  onClick={() => setGameMode('pvp')}
-                  className={`py-2.5 px-3 rounded-xl border text-xs font-bold transition-all ${
-                    gameMode === 'pvp'
-                      ? 'bg-indigo-600 border-indigo-400 text-white shadow-md'
-                      : 'bg-slate-800 border-slate-700 text-slate-400 hover:bg-slate-750'
-                  }`}
-                >
-                  👥 PVP Local (Hotseat)
-                </button>
-                <button
-                  onClick={() => setGameMode('bot')}
-                  className={`py-2.5 px-3 rounded-xl border text-xs font-bold transition-all ${
-                    gameMode === 'bot'
-                      ? 'bg-indigo-600 border-indigo-400 text-white shadow-md'
-                      : 'bg-slate-800 border-slate-700 text-slate-400 hover:bg-slate-750'
-                  }`}
-                >
-                  🤖 Contra Bots
-                </button>
-              </div>
-            </div>
-
-            {/* Human house picker (if bot mode) */}
-            {gameMode === 'bot' && (
-              <div className="space-y-2 animate-fade-in">
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-300">
-                  Tu Casa (Jugador):
-                </label>
-                <div className="grid grid-cols-4 gap-2">
-                  {activeHouses.map((h) => (
-                    <button
-                      key={h}
-                      onClick={() => setHumanHouse(h)}
-                      className={`py-2 rounded-xl border text-xs font-bold capitalize transition-all ${
-                        humanHouse === h
-                          ? 'bg-white text-slate-900 border-white shadow-md'
-                          : 'bg-slate-800 border-slate-700 text-slate-400 hover:bg-slate-750'
-                      }`}
-                    >
-                      {h === 'red' ? 'Roja' : h === 'blue' ? 'Azul' : h === 'green' ? 'Verde' : 'Ámbar'}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Bot difficulty (if bot mode) */}
-            {gameMode === 'bot' && (
-              <div className="space-y-2 animate-fade-in">
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-300">
-                  Dificultad de los Bots:
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {(['easy', 'medium', 'hard'] as const).map((diff) => (
-                    <button
-                      key={diff}
-                      onClick={() => setBotDifficulty(diff)}
-                      className={`py-2 rounded-xl border text-xs font-bold capitalize transition-all ${
-                        botDifficulty === diff
-                          ? 'bg-indigo-600 border-indigo-400 text-white shadow-md'
-                          : 'bg-slate-800 border-slate-700 text-slate-400 hover:bg-slate-750'
-                      }`}
-                    >
-                      {diff === 'easy' && 'Fácil'}
-                      {diff === 'medium' && 'Media'}
-                      {diff === 'hard' && 'Calibrada'}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="pt-2 flex justify-end gap-2">
-              <button
-                onClick={() => {
-                  handleRestart(numHouses);
-                  setIsSetupOpen(false);
-                }}
-                className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase tracking-wider shadow-lg transition-transform active:scale-95"
-              >
-                Aplicar y Nueva Partida
-              </button>
-            </div>
-          </div>
-        </div>
+      {/* Initial Start Screen / Comic Setup Screen */}
+      {(!hasStartedGame || isSetupOpen) && (
+        <ComicStartScreen
+          numHouses={numHouses}
+          setNumHouses={setNumHouses}
+          gameMode={gameMode}
+          setGameMode={setGameMode}
+          humanHouse={humanHouse}
+          setHumanHouse={setHumanHouse}
+          botDifficulty={botDifficulty}
+          setBotDifficulty={setBotDifficulty}
+          isInitialScreen={!hasStartedGame}
+          onClose={() => setIsSetupOpen(false)}
+          onStartGame={() => {
+            handleRestart(numHouses);
+            setHasStartedGame(true);
+            setIsSetupOpen(false);
+          }}
+          onOpenOnlineModal={() => setIsOnlineModalOpen(true)}
+        />
       )}
 
       {/* Manual Modal */}
