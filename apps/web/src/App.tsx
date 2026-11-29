@@ -574,9 +574,18 @@ export const App: React.FC = () => {
     handleExecuteAction(passAction);
   };
 
-  const handleRestart = (housesCount: 2 | 3 | 4 = numHouses) => {
+  const handleRestart = (housesCount: 2 | 3 | 4 = numHouses, chosenStartingHouse?: House) => {
     const houses = HOUSES.slice(0, housesCount);
-    const newState = initGame({ seed: Date.now(), houses, randomStart: true });
+    let startingHouseIndex: number | undefined;
+    if (chosenStartingHouse && houses.includes(chosenStartingHouse)) {
+      startingHouseIndex = houses.indexOf(chosenStartingHouse);
+    }
+    const newState = initGame({
+      seed: Date.now(),
+      houses,
+      startingHouseIndex,
+      randomStart: startingHouseIndex === undefined,
+    });
     setGameState(newState);
     setSelectedPiece(null);
     setLastMove(null);
@@ -955,8 +964,8 @@ export const App: React.FC = () => {
           setBotDifficulty={setBotDifficulty}
           isInitialScreen={!hasStartedGame}
           onClose={() => setIsSetupOpen(false)}
-          onStartGame={() => {
-            handleRestart(numHouses);
+          onStartGame={(chosenHouse) => {
+            handleRestart(numHouses, chosenHouse || humanHouse);
             setHasStartedGame(true);
             setIsSetupOpen(false);
           }}

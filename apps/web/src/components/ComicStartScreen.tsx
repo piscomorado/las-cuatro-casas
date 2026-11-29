@@ -5,6 +5,7 @@ import blueImg from '../assets/sovereigns_battle/sovereign_battle_blue.webp';
 import amberImg from '../assets/sovereigns_battle/sovereign_battle_amber.webp';
 import redImg from '../assets/sovereigns_battle/sovereign_battle_red.webp';
 import greenImg from '../assets/sovereigns_battle/sovereign_battle_green.webp';
+import savageGodsLogo from '../assets/savage_gods_logo.png';
 
 interface ComicStartScreenProps {
   numHouses: 2 | 3 | 4;
@@ -15,7 +16,7 @@ interface ComicStartScreenProps {
   setHumanHouse: (h: House) => void;
   botDifficulty: 'easy' | 'medium' | 'hard';
   setBotDifficulty: (d: 'easy' | 'medium' | 'hard') => void;
-  onStartGame: () => void;
+  onStartGame: (startingHouse?: House) => void;
   onOpenOnlineModal?: () => void;
   isInitialScreen?: boolean;
   onClose?: () => void;
@@ -85,7 +86,7 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
   setNumHouses,
   gameMode,
   setGameMode,
-  humanHouse,
+  humanHouse: _humanHouse,
   setHumanHouse,
   botDifficulty,
   setBotDifficulty,
@@ -94,6 +95,8 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
   isInitialScreen = true,
   onClose,
 }) => {
+  // Track explicitly chosen sovereign/character to start with
+  const [selectedStartingHouse, setSelectedStartingHouse] = useState<House | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
 
   // Check if a house is active given current numHouses
@@ -101,6 +104,12 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
     if (numHouses === 2) return houseId === 'red' || houseId === 'blue';
     if (numHouses === 3) return houseId === 'red' || houseId === 'blue' || houseId === 'green';
     return true;
+  };
+
+  const handleHouseClick = (houseId: House) => {
+    if (!isHouseActive(houseId)) return;
+    setSelectedStartingHouse(houseId);
+    setHumanHouse(houseId);
   };
 
   const handleCopyInvite = () => {
@@ -113,22 +122,22 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
     }
   };
 
+  // Determine if ready to enter battle:
+  // User must explicitly have chosen a starting character
+  const isReadyToBattle = selectedStartingHouse !== null && isHouseActive(selectedStartingHouse);
+
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-black text-white select-none overflow-hidden font-sans">
       {/* 4 BATTLE PANELS: Responsive Layout */}
       <div className="relative flex-1 w-full grid grid-cols-2 md:grid-cols-4 h-full overflow-hidden">
         {HOUSE_DATA.map((house) => {
           const active = isHouseActive(house.id);
-          const isSelectedPlayer = gameMode === 'bot' && humanHouse === house.id && active;
+          const isSelected = selectedStartingHouse === house.id && active;
 
           return (
             <div
               key={house.id}
-              onClick={() => {
-                if (gameMode === 'bot' && active) {
-                  setHumanHouse(house.id);
-                }
-              }}
+              onClick={() => handleHouseClick(house.id)}
               className={`relative h-full flex flex-col justify-end overflow-hidden transition-all duration-500 group border-r border-b md:border-b-0 border-slate-900/60 ${
                 active ? 'cursor-pointer opacity-100' : 'opacity-30 grayscale contrast-125'
               }`}
@@ -150,21 +159,23 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
                 }`}
               />
 
-              {/* Lightning / Energy Aura on Hover */}
+              {/* Lightning / Energy Aura on Hover or Selected */}
               {active && (
                 <div
-                  className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"
+                  className={`absolute inset-0 transition-opacity duration-500 pointer-events-none ${
+                    isSelected ? 'opacity-100 ring-4 ring-inset ring-amber-400' : 'opacity-0 group-hover:opacity-100'
+                  }`}
                   style={{
                     boxShadow: `inset 0 0 60px ${house.glowColor}, inset 0 -40px 80px ${house.glowColor}`,
                   }}
                 />
               )}
 
-              {/* Only show "TU ELECCIÓN" tag in Bot mode if selected */}
-              {gameMode === 'bot' && isSelectedPlayer && active && (
-                <div className="absolute top-4 right-4 z-10 pointer-events-none">
-                  <span className="text-[10px] tracking-wider uppercase font-black text-amber-300 bg-black/80 px-2.5 py-1 rounded-md border border-amber-400/60 shadow-lg backdrop-blur-md">
-                    ⭐ TU ELECCIÓN
+              {/* Badge when selected */}
+              {isSelected && (
+                <div className="absolute top-4 right-4 z-10 pointer-events-none animate-bounce">
+                  <span className="text-[11px] tracking-wider uppercase font-black text-slate-950 bg-amber-400 px-3 py-1 rounded-md border border-white shadow-[0_0_15px_rgba(251,191,36,0.8)]">
+                    ⭐ SELECCIONADO
                   </span>
                 </div>
               )}
@@ -181,19 +192,22 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
                   {house.sub}
                 </p>
 
-                {/* Quick select indicator in bot mode */}
-                {gameMode === 'bot' && active && (
-                  <div className="mt-1.5 flex items-center gap-1.5">
-                    <span
-                      className={`inline-block w-2.5 h-2.5 rounded-full transition-transform ${
-                        isSelectedPlayer ? 'scale-125' : 'opacity-40'
-                      }`}
-                      style={{ backgroundColor: house.themeColor }}
-                    />
-                    <span className="text-[10px] text-slate-400 font-semibold">
-                      {isSelectedPlayer ? 'Juegas con este Soberano' : 'Clic para jugar'}
-                    </span>
-                  </div>
+                {/* Character selection indicator button */}
+                {active && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleHouseClick(house.id);
+                    }}
+                    className={`mt-2 w-full py-1.5 px-2 rounded-lg text-[11px] font-bold tracking-wider uppercase transition-all flex items-center justify-center gap-1.5 ${
+                      isSelected
+                        ? 'bg-amber-400 text-slate-950 shadow-md font-black'
+                        : 'bg-black/60 border border-white/20 text-slate-300 hover:bg-black/90 hover:border-white/50'
+                    }`}
+                  >
+                    <span>{isSelected ? '✓' : '👉'}</span>
+                    <span>{isSelected ? 'Comienzas con este Soberano' : 'Elegir para empezar'}</span>
+                  </button>
                 )}
               </div>
             </div>
@@ -202,21 +216,17 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
       </div>
 
       {/* FLOATING COMIC CONTROL CONSOLE (Bottom Dock) */}
-      <div className="relative z-20 w-full bg-slate-950/95 border-t-2 border-slate-800 backdrop-blur-xl px-4 py-3.5 md:py-4 shadow-[0_-10px_40px_rgba(0,0,0,0.8)]">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3.5">
+      <div className="relative z-20 w-full bg-slate-950/95 border-t-2 border-slate-800 backdrop-blur-xl px-4 py-3 md:py-3.5 shadow-[0_-10px_40px_rgba(0,0,0,0.8)]">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
           
-          {/* Logo & Close Button (if reopening settings during game) */}
-          <div className="flex items-center gap-2.5 w-full md:w-auto justify-between md:justify-start">
-            <div className="flex items-center gap-2">
-              <span className="text-xl md:text-2xl">⚔️</span>
-              <div>
-                <h1 className="font-black text-xs md:text-sm tracking-wider text-white uppercase leading-none">
-                  SAVAGE GODS
-                </h1>
-                <p className="text-[9px] md:text-[10px] text-slate-400 font-medium tracking-widest uppercase">
-                  Las Cuatro Casas
-                </p>
-              </div>
+          {/* Logo Original de Savage Gods & Close Button */}
+          <div className="flex items-center gap-3 w-full md:w-auto justify-between md:justify-start">
+            <div className="flex items-center">
+              <img
+                src={savageGodsLogo}
+                alt="Savage Gods"
+                className="h-10 sm:h-12 md:h-14 w-auto object-contain filter drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] drop-shadow-[0_2px_14px_rgba(245,158,11,0.35)]"
+              />
             </div>
 
             {!isInitialScreen && onClose && (
@@ -230,7 +240,7 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
           </div>
 
           {/* Sequential Options Container: 1. Casas -> 2. Modo & Invitar */}
-          <div className="flex flex-wrap items-center justify-center gap-3 w-full md:w-auto">
+          <div className="flex flex-wrap items-center justify-center gap-2.5 w-full md:w-auto">
             {/* 1. Number of Houses */}
             <div className="flex items-center bg-slate-900 border border-slate-700/80 rounded-xl p-1 shadow-inner">
               <span className="text-[10px] font-bold text-slate-400 uppercase px-2 hidden sm:inline">
@@ -239,7 +249,15 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
               {([2, 3, 4] as const).map((count) => (
                 <button
                   key={count}
-                  onClick={() => setNumHouses(count)}
+                  onClick={() => {
+                    setNumHouses(count);
+                    // If current selection is deactivated by reducing count, reset
+                    if (count === 2 && (selectedStartingHouse === 'green' || selectedStartingHouse === 'amber')) {
+                      setSelectedStartingHouse(null);
+                    } else if (count === 3 && selectedStartingHouse === 'amber') {
+                      setSelectedStartingHouse(null);
+                    }
+                  }}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                     numHouses === count
                       ? 'bg-amber-500 text-slate-950 font-black shadow-lg scale-105'
@@ -310,14 +328,27 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
             </div>
           </div>
 
-          {/* 3. Action Launch Button (Placing it after choosing Casas & Mode) */}
+          {/* 3. Action Launch Button (Placing it after choosing Casas, Mode & Sovereign) */}
           <div className="w-full md:w-auto flex items-center justify-end">
             <button
-              onClick={onStartGame}
-              className="w-full md:w-auto px-8 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs md:text-sm uppercase tracking-wider shadow-[0_0_20px_rgba(245,158,11,0.5)] transition-all transform active:scale-95 flex items-center justify-center gap-2 whitespace-nowrap"
+              onClick={() => {
+                if (isReadyToBattle) {
+                  onStartGame(selectedStartingHouse);
+                }
+              }}
+              disabled={!isReadyToBattle}
+              className={`w-full md:w-auto px-8 py-2.5 rounded-xl text-xs md:text-sm uppercase tracking-wider font-black transition-all transform flex items-center justify-center gap-2 whitespace-nowrap ${
+                isReadyToBattle
+                  ? 'bg-gradient-to-r from-amber-500 via-amber-400 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 shadow-[0_0_25px_rgba(245,158,11,0.6)] cursor-pointer active:scale-95'
+                  : 'bg-slate-800 text-slate-500 border border-slate-700/60 cursor-not-allowed opacity-60'
+              }`}
             >
               <span>⚔️</span>
-              <span>¡ENTRAR A LA BATALLA!</span>
+              <span>
+                {isReadyToBattle
+                  ? `¡ENTRAR A LA BATALLA!`
+                  : `ELIGE TU SOBERANO PARA ENTRAR`}
+              </span>
             </button>
           </div>
 
