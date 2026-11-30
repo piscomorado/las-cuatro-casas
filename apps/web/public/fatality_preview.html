@@ -570,6 +570,7 @@
           <button class="tool-btn" onclick="setBackground('bg-checkered', this)">Alfa</button>
         </div>
         <div class="tool-group">
+          <button class="tool-btn active" id="vfxToggleBtn" onclick="toggleVFX()" style="border-color: #f59e0b; color: #fbbf24; font-weight: 800;" title="Alternar efectos cinemáticos del juego (Aura de vacío, runas en suelo, esquirlas, resplandor divino y anti-corte celestial)">✨ Efectos del Juego: ON</button>
           <button class="tool-btn" id="flipBtn" onclick="toggleFlip()">🪞 Espejo (Flip)</button>
           <button class="tool-btn" id="zoomBtn" onclick="cycleZoom()">🔍 100%</button>
         </div>
@@ -1042,14 +1043,142 @@
       }
     }
 
+    let showGameVFX = true;
+
+    function toggleVFX() {
+      showGameVFX = !showGameVFX;
+      const btn = document.getElementById('vfxToggleBtn');
+      if (btn) {
+        if (showGameVFX) {
+          btn.classList.add('active');
+          btn.style.borderColor = '#f59e0b';
+          btn.style.color = '#fbbf24';
+          btn.innerText = '✨ Efectos del Juego: ON';
+        } else {
+          btn.classList.remove('active');
+          btn.style.borderColor = '#334155';
+          btn.style.color = '#94a3b8';
+          btn.innerText = '⚪ Efectos del Juego: OFF';
+        }
+      }
+      render();
+    }
+
     function render() {
       if (!currentImg.complete) return;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+      const isFatality = currentAnim.category === 'fatalities';
+      const isExploradorFatality = currentAnim.id.startsWith('fatality-ex');
+      const isGreenHouse = currentAnim.id.includes('green');
+
+      // 1. IN-GAME VFX: Apocalyptic / Celestial Void Backdrop
+      if (showGameVFX && isFatality) {
+        ctx.save();
+        const voidGrad = ctx.createRadialGradient(
+          canvas.width / 2, canvas.height / 2, 25,
+          canvas.width / 2, canvas.height / 2, 230
+        );
+        voidGrad.addColorStop(0, 'rgba(0, 0, 0, 0.95)');
+        voidGrad.addColorStop(0.35, isExploradorFatality ? 'rgba(8, 47, 73, 0.85)' : 'rgba(9, 5, 20, 0.90)');
+        voidGrad.addColorStop(0.7, isExploradorFatality ? 'rgba(6, 182, 212, 0.35)' : 'rgba(59, 7, 100, 0.45)');
+        voidGrad.addColorStop(0.88, isExploradorFatality ? 'rgba(250, 204, 21, 0.15)' : 'rgba(16, 185, 129, 0.20)');
+        voidGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = voidGrad;
+        ctx.beginPath();
+        ctx.ellipse(canvas.width / 2, canvas.height / 2, 230, 140, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 2. IN-GAME VFX: Ground Rune Circles (Cyan & Gold / Eldritch)
+      if (showGameVFX && isFatality) {
+        ctx.save();
+        const groundY = 236;
+        ctx.translate(canvas.width / 2, groundY);
+        const runeOpacity = currentFrame < 4 ? currentFrame * 0.25 : currentFrame > 26 ? (29 - currentFrame) * 0.3 : 0.95;
+        ctx.globalAlpha = runeOpacity;
+
+        // Outer Rune Ring
+        ctx.strokeStyle = isExploradorFatality ? '#06b6d4' : '#10b981';
+        ctx.lineWidth = 2.8;
+        ctx.shadowColor = isExploradorFatality ? 'rgba(6, 182, 212, 0.95)' : 'rgba(16, 185, 129, 0.95)';
+        ctx.shadowBlur = 16;
+        ctx.setLineDash([12, 8]);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 150, 42, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Inner Golden / Arcane Ring
+        ctx.strokeStyle = isExploradorFatality ? '#facc15' : '#a855f7';
+        ctx.lineWidth = 2.2;
+        ctx.shadowColor = isExploradorFatality ? 'rgba(250, 204, 21, 0.9)' : 'rgba(168, 85, 247, 0.9)';
+        ctx.shadowBlur = 10;
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 100, 28, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Climax Ground Shockwaves (Frames 13-18)
+        if (currentFrame >= 13 && currentFrame <= 18) {
+          ctx.save();
+          ctx.translate(canvas.width / 2, groundY);
+          const expand = (currentFrame - 13) * 12;
+          ctx.strokeStyle = isExploradorFatality ? '#facc15' : '#10b981';
+          ctx.lineWidth = currentFrame === 15 ? 5 : 3.2;
+          ctx.shadowColor = isExploradorFatality ? 'rgba(250, 204, 21, 1)' : 'rgba(16, 185, 129, 1)';
+          ctx.shadowBlur = 24;
+          ctx.globalAlpha = currentFrame === 15 ? 1 : 0.75;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 130 + expand, 42 + expand * 0.3, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Exploding Sovereign Shards (Frames 14-24)
+        if (currentFrame >= 14 && currentFrame <= 24) {
+          const houseColor = currentAnim.id.includes('red') ? '#ef4444' :
+                             currentAnim.id.includes('blue') ? '#38bdf8' :
+                             currentAnim.id.includes('green') ? '#10b981' : '#f59e0b';
+          const targetX = isFlipped ? 160 : 380;
+          const targetY = 145;
+          ctx.save();
+          for (let sIdx = 0; sIdx < 8; sIdx++) {
+            const angle = (sIdx * 45 * Math.PI) / 180;
+            const dist = (currentFrame - 13) * 12;
+            const sx = targetX + Math.cos(angle) * dist;
+            const sy = targetY + Math.sin(angle) * dist * 0.7;
+            const size = Math.max(3, 14 - (currentFrame - 13));
+            ctx.fillStyle = houseColor;
+            ctx.shadowColor = houseColor;
+            ctx.shadowBlur = 12;
+            ctx.globalAlpha = Math.max(0, 1 - (currentFrame - 13) * 0.09);
+            ctx.beginPath();
+            ctx.moveTo(sx, sy - size);
+            ctx.lineTo(sx + size, sy + size);
+            ctx.lineTo(sx - size, sy + size);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      // 3. SPRITE DRAWING
       ctx.save();
       if (isFlipped) {
         ctx.translate(canvas.width, 0);
         ctx.scale(-1, 1);
+      }
+
+      // Apply In-Game Multi-layered Shadow & Contrast Filters
+      if (showGameVFX) {
+        if (isExploradorFatality) {
+          ctx.filter = 'drop-shadow(0 0 16px rgba(250, 204, 21, 0.85)) drop-shadow(0 0 28px rgba(6, 182, 212, 0.6)) drop-shadow(0 8px 18px rgba(0, 0, 0, 0.98)) contrast(1.08) brightness(1.05)';
+        } else if (isFatality) {
+          ctx.filter = 'drop-shadow(0 0 14px rgba(16, 185, 129, 0.85)) drop-shadow(0 0 28px rgba(168, 85, 247, 0.6)) drop-shadow(0 8px 18px rgba(0, 0, 0, 0.98)) contrast(1.1) brightness(1.08)';
+        }
       }
 
       if (currentAnim.type === 'spritesheet') {
@@ -1060,11 +1189,45 @@
           0, 0, canvas.width, canvas.height
         );
       } else {
-        // Animated standalone webp
         ctx.drawImage(currentImg, 0, 0, canvas.width, canvas.height);
       }
 
       ctx.restore();
+
+      // 4. IN-GAME VFX: Anti-Corte Celestial Dissipation (Top Edge Feather)
+      // Softens the top boundary so the ray doesn't cut off abruptly in a straight line
+      if (showGameVFX && isFatality) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'destination-out';
+        const topFeather = ctx.createLinearGradient(0, 0, 0, 34);
+        topFeather.addColorStop(0, 'rgba(0, 0, 0, 1)');
+        topFeather.addColorStop(0.35, 'rgba(0, 0, 0, 0.65)');
+        topFeather.addColorStop(0.85, 'rgba(0, 0, 0, 0.15)');
+        topFeather.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = topFeather;
+        ctx.fillRect(0, 0, canvas.width, 34);
+        ctx.restore();
+      }
+
+      // 5. IN-GAME VFX: Infinite Celestial Corona / Ray Pillar Top Flare (Frames 12-24 for Casa Verde)
+      if (showGameVFX && isExploradorFatality && isGreenHouse && currentFrame >= 12 && currentFrame <= 24) {
+        ctx.save();
+        const beamX = isFlipped ? canvas.width - 290 : 290;
+        const progress = currentFrame >= 14 && currentFrame <= 20 ? 1 : 0.65;
+        ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha = progress * 0.95;
+        const flare = ctx.createRadialGradient(beamX, 0, 5, beamX, 0, 95);
+        flare.addColorStop(0, 'rgba(255, 255, 255, 1)');
+        flare.addColorStop(0.25, 'rgba(254, 240, 138, 0.95)');
+        flare.addColorStop(0.55, 'rgba(56, 189, 248, 0.65)');
+        flare.addColorStop(0.82, 'rgba(16, 185, 129, 0.3)');
+        flare.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = flare;
+        ctx.beginPath();
+        ctx.ellipse(beamX, 0, 95, 48, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
 
       frameSlider.value = currentFrame;
       frameDisplay.innerText = `${currentFrame} / ${currentAnim.frames - 1}`;

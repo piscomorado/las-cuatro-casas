@@ -413,6 +413,28 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
         <clipPath id="fatality-sovereign-hex-clip">
           <polygon points="0,-48 41.5,-24 41.5,24 0,48 -41.5,24 -41.5,-24" />
         </clipPath>
+        <linearGradient id="explorador-top-feather-grad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0" />
+          <stop offset="12%" stopColor="#ffffff" stopOpacity="0.75" />
+          <stop offset="20%" stopColor="#ffffff" stopOpacity="1" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="1" />
+        </linearGradient>
+        <mask id="explorador-fatality-mask">
+          <rect
+            x={-EXPLORADOR_HALF_WIDTH}
+            y={-EXPLORADOR_HALF_HEIGHT}
+            width={EXPLORADOR_RENDER_WIDTH}
+            height={EXPLORADOR_RENDER_HEIGHT}
+            fill="url(#explorador-top-feather-grad)"
+          />
+        </mask>
+        <radialGradient id="celestial-beam-flare-grad" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
+          <stop offset="25%" stopColor="#fef08a" stopOpacity="0.95" />
+          <stop offset="55%" stopColor="#38bdf8" stopOpacity="0.6" />
+          <stop offset="80%" stopColor="#10b981" stopOpacity="0.25" />
+          <stop offset="100%" stopColor="#000000" stopOpacity="0" />
+        </radialGradient>
       </defs>
 
       {/* 1. Kinetic Streaks between Origin and Destination (Frames 0-7) */}
@@ -1323,7 +1345,7 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
           )}
 
           {/* E. Dual-Character Fatality Spritesheet (Dynamic per defeated Sovereign House) */}
-          <g transform={exploradorShouldFlip ? 'scale(-1, 1)' : undefined}>
+          <g transform={exploradorShouldFlip ? 'scale(-1, 1)' : undefined} mask="url(#explorador-fatality-mask)">
             <g clipPath="url(#explorador-frame-clip)">
               <image
                 href={getExploradorFatality(clash.targetHouse)}
@@ -1341,6 +1363,21 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
               />
             </g>
           </g>
+
+          {/* F. Infinite Celestial Beam Corona & Top Dissipation (Frames 12-24 for Green House) */}
+          {clash.targetHouse === 'green' && frameIndex >= 12 && frameIndex <= 24 && (
+            <g transform={exploradorShouldFlip ? 'scale(-1, 1)' : undefined}>
+              <ellipse
+                cx={20}
+                cy={-EXPLORADOR_HALF_HEIGHT}
+                rx={frameIndex >= 14 && frameIndex <= 20 ? 88 : 65}
+                ry={frameIndex >= 14 && frameIndex <= 20 ? 32 : 22}
+                fill="url(#celestial-beam-flare-grad)"
+                filter="drop-shadow(0 0 28px rgba(254, 240, 138, 1)) drop-shadow(0 0 14px rgba(56, 189, 248, 0.8))"
+                opacity={frameIndex < 15 ? (frameIndex - 11) * 0.25 : frameIndex > 21 ? (25 - frameIndex) * 0.25 : 0.95}
+              />
+            </g>
+          )}
         </g>
       )}
 
