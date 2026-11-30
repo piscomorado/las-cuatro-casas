@@ -32,6 +32,7 @@ import {
   NIGROMANTE_VAR4_B64,
 } from '../assets/vfx/nigromante_b64';
 import { getNigromanteFatality } from '../assets/vfx/fatality_nigromante_b64';
+import { getExploradorFatality } from '../assets/vfx/fatality_explorador_b64';
 import { SOVEREIGN_THEMES } from '../assets/vfx/sovereign_portraits_b64';
 
 export interface BesiegedSovereignInfo {
@@ -664,7 +665,7 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
       )}
 
       {/* 4. Angelic Armored Winged Scout for Explorador (EX) - 3 Dynamic Combat Moves */}
-      {attackerType === 'EX' && (
+      {attackerType === 'EX' && !isFatal && (
         <g transform={`translate(${midX}, ${midY})`}>
           {/* A. Theatrical Dark Eclipse Backdrop */}
           <ellipse
@@ -1226,6 +1227,116 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
                   imageRendering: 'auto',
                   filter:
                     'drop-shadow(0 0 14px rgba(16, 185, 129, 0.85)) drop-shadow(0 0 28px rgba(168, 85, 247, 0.6)) drop-shadow(0 8px 18px rgba(0, 0, 0, 0.98)) contrast(1.1) brightness(1.08)',
+                }}
+              />
+            </g>
+          </g>
+        </g>
+      )}
+
+      {/* 8C. CINEMATIC EXECUTION FATALITY: DUAL-CHARACTER FINISHER (EXPLORADOR VS SOBERANO) */}
+      {attackerType === 'EX' && isFatal && (
+        <g transform={`translate(${sovereignPixel ? sovereignPixel.x : targetX}, ${sovereignPixel ? sovereignPixel.y : targetY})`}>
+          {/* A. Celestial Eclipse Void: clears backdrop around the confrontation */}
+          <ellipse
+            cx="0"
+            cy="0"
+            rx="230"
+            ry="140"
+            fill="url(#fatality-backdrop-aura)"
+            opacity={frameIndex < 4 ? 0.6 + frameIndex * 0.1 : frameIndex > 25 ? (29 - frameIndex) * 0.2 : 0.98}
+          />
+
+          {/* B. House Elemental Energy / Shattered Shards during strike impact (Frames 14-24) */}
+          {clash.targetHouse && frameIndex >= 14 && frameIndex <= 24 && (
+            <g transform={exploradorShouldFlip ? 'translate(-80, 0)' : 'translate(80, 0)'}>
+              {[0, 45, 90, 135, 180, 225, 270, 315].map((angle, sIdx) => {
+                const dist = (frameIndex - 13) * 12;
+                const rad = (angle * Math.PI) / 180;
+                const sx = Math.cos(rad) * dist;
+                const sy = Math.sin(rad) * dist * 0.7;
+                const shardSize = Math.max(3, 14 - (frameIndex - 13));
+                return (
+                  <polygon
+                    key={sIdx}
+                    points={`${sx},${sy - shardSize} ${sx + shardSize},${sy + shardSize} ${sx - shardSize},${sy + shardSize}`}
+                    fill={SOVEREIGN_THEMES[clash.targetHouse!]?.accent ?? '#f59e0b'}
+                    opacity={Math.max(0, 1 - (frameIndex - 13) * 0.09)}
+                    filter={`drop-shadow(0 0 12px ${SOVEREIGN_THEMES[clash.targetHouse!]?.glow ?? 'rgba(239,68,68,0.95)'})`}
+                  />
+                );
+              })}
+            </g>
+          )}
+
+          {/* C. Angelic Solar / Celestial Halo Rune Ring on ground */}
+          <g opacity={frameIndex < 4 ? frameIndex * 0.25 : frameIndex > 26 ? (29 - frameIndex) * 0.3 : 0.95}>
+            <ellipse
+              cx="0"
+              cy="76"
+              rx="150"
+              ry="42"
+              fill="none"
+              stroke="#06b6d4"
+              strokeWidth="2.8"
+              strokeDasharray="12 8"
+              filter="drop-shadow(0 0 16px rgba(6, 182, 212, 0.95))"
+            />
+            <ellipse
+              cx="0"
+              cy="76"
+              rx="100"
+              ry="28"
+              fill="none"
+              stroke="#facc15"
+              strokeWidth="2.2"
+              opacity="0.85"
+              filter="drop-shadow(0 0 10px rgba(250, 204, 21, 0.9))"
+            />
+          </g>
+
+          {/* D. Divine Radiance Climax Flash & Celestial Shockwaves (Frames 13-18) */}
+          {frameIndex >= 13 && frameIndex <= 18 && (
+            <g>
+              <ellipse
+                cx="0"
+                cy="76"
+                rx={frameIndex === 15 ? 170 : 130}
+                ry={frameIndex === 15 ? 58 : 42}
+                fill="none"
+                stroke="#facc15"
+                strokeWidth={frameIndex === 15 ? '5' : '3'}
+                opacity={frameIndex === 15 ? 1 : 0.75}
+                filter="drop-shadow(0 0 24px rgba(250, 204, 21, 1))"
+              />
+              <circle
+                cx="0"
+                cy="76"
+                r={frameIndex === 15 ? 96 : 70}
+                fill="none"
+                stroke="#38bdf8"
+                strokeWidth="3.5"
+                opacity={frameIndex === 15 ? 0.95 : 0.65}
+                filter="drop-shadow(0 0 18px rgba(56, 189, 248, 0.95))"
+              />
+            </g>
+          )}
+
+          {/* E. Dual-Character Fatality Spritesheet (Dynamic per defeated Sovereign House) */}
+          <g transform={exploradorShouldFlip ? 'scale(-1, 1)' : undefined}>
+            <g clipPath="url(#explorador-frame-clip)">
+              <image
+                href={getExploradorFatality(clash.targetHouse)}
+                xlinkHref={getExploradorFatality(clash.targetHouse)}
+                x={-EXPLORADOR_HALF_WIDTH - frameIndex * EXPLORADOR_RENDER_WIDTH}
+                y={-EXPLORADOR_HALF_HEIGHT}
+                width={EXPLORADOR_RENDER_WIDTH * EXPLORADOR_FRAMES}
+                height={EXPLORADOR_RENDER_HEIGHT}
+                style={{
+                  opacity: 1,
+                  imageRendering: 'auto',
+                  filter:
+                    'drop-shadow(0 0 16px rgba(250, 204, 21, 0.85)) drop-shadow(0 0 28px rgba(6, 182, 212, 0.6)) drop-shadow(0 8px 18px rgba(0, 0, 0, 0.98)) contrast(1.08) brightness(1.05)',
                 }}
               />
             </g>
