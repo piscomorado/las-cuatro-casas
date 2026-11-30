@@ -341,7 +341,26 @@
       background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
     }
 
+    .bg-board {
+      background: radial-gradient(circle at center, #0f172a 0%, #020617 85%);
+      position: relative;
+    }
+    .board-layer {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      z-index: 1;
+    }
+    .stage-wrapper.bg-board .board-layer {
+      opacity: 1;
+    }
+
     canvas {
+      position: relative;
+      z-index: 2;
       width: 100%;
       height: 100%;
       display: block;
@@ -565,6 +584,7 @@
         <div class="tool-group">
           <span style="font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase;">Fondo:</span>
           <button class="tool-btn active" onclick="setBackground('bg-game', this)">Cósmico</button>
+          <button class="tool-btn" onclick="setBackground('bg-board', this)" style="border-color: #38bdf8; color: #38bdf8; font-weight: 700;" title="Ver cómo se ve finalmente sobre el tablero hexagonal real del juego">🏟️ Tablero</button>
           <button class="tool-btn" onclick="setBackground('bg-black', this)">Negro</button>
           <button class="tool-btn" onclick="setBackground('bg-green', this)">Chroma</button>
           <button class="tool-btn" onclick="setBackground('bg-checkered', this)">Alfa</button>
@@ -581,6 +601,9 @@
         <div class="loading-overlay" id="loadingOverlay">
           <div class="spinner"></div>
           <span>Cargando animación...</span>
+        </div>
+        <div class="board-layer" id="boardLayer">
+          <svg id="boardSvg" viewBox="0 0 540 304" style="width: 100%; height: 100%; display: block;"></svg>
         </div>
         <canvas id="stageCanvas" width="540" height="304"></canvas>
       </div>
@@ -1034,7 +1057,7 @@
         alert('Error al cargar archivo: ' + currentAnim.src);
       };
       currentImg.src = currentAnim.src;
-
+      updateBoardBackground();
       renderList();
 
       // Scroll smoothly to stage on mobile or narrow viewports
@@ -1269,14 +1292,171 @@
       speedDisplay.innerText = speed + 'ms';
     }
 
+    function updateBoardBackground() {
+      const boardSvg = document.getElementById('boardSvg');
+      if (!boardSvg) return;
+
+      const isFatality = currentAnim.category === 'fatalities';
+      const isExplorador = currentAnim.char === 'Explorador';
+      const isNigromante = currentAnim.char === 'Nigromante';
+
+      // Identify target house
+      const houseId = currentAnim.id.includes('red') ? 'red' :
+                      currentAnim.id.includes('blue') ? 'blue' :
+                      currentAnim.id.includes('green') ? 'green' :
+                      currentAnim.id.includes('amber') ? 'amber' : 'green';
+
+      const houseConfigs = {
+        green: { name: 'Casa Verde (Emperatriz)', fill: '#14532d', stroke: '#22c55e', text: '#86efac', emblem: '🌿' },
+        red: { name: 'Casa Roja (Herrero)', fill: '#7f1d1d', stroke: '#ef4444', text: '#fca5a5', emblem: '🔥' },
+        blue: { name: 'Casa Azul (Señor del Mar)', fill: '#1e3a8a', stroke: '#3b82f6', text: '#93c5fd', emblem: '🌊' },
+        amber: { name: 'Casa Ámbar (Coloso)', fill: '#78350f', stroke: '#f59e0b', text: '#fde047', emblem: '⚡' }
+      };
+      const hCfg = houseConfigs[houseId];
+
+      const HEX_R = 40;
+      const SQ3 = Math.sqrt(3);
+
+      function hexPoints(cx, cy, r) {
+        const pts = [];
+        for (let i = 0; i < 6; i++) {
+          const a = (60 * i - 30) * Math.PI / 180;
+          pts.push(`${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`);
+        }
+        return pts.join(' ');
+      }
+
+      // Sovereign hex matches where the victim stands (around x = 360, y = 205)
+      const sovCx = 360;
+      const sovCy = 205;
+
+      const boardCells = [
+        // Center: Besieged Sovereign Hex (Target of the Fatality!)
+        { q: 0, r: 0, type: 'sovereign' },
+
+        // Ring 1: The 6 encircling besiegers around the Sovereign
+        { q: -1, r: 0, type: 'attacker', role: isExplorador ? '🪽 EX' : isNigromante ? '👹 NI' : '🗡️ CZ' },
+        { q: 0, r: -1, type: 'besieger', role: '🐺 BS', house: '#ef4444' },
+        { q: 1, r: -1, type: 'besieger', role: '🪨 GI', house: '#f59e0b' },
+        { q: 1, r: 0, type: 'besieger', role: '🔮 HE', house: '#a855f7' },
+        { q: 0, r: 1, type: 'besieger', role: '🗡️ CZ', house: '#3b82f6' },
+        { q: -1, r: 1, type: 'besieger', role: '⚔️ CZ', house: '#10b981' },
+
+        // Ring 2: Board perimeter hexes
+        { q: -2, r: 0, type: 'empty' },
+        { q: -2, r: 1, type: 'empty' },
+        { q: -2, r: 2, type: 'empty' },
+        { q: -1, r: -1, type: 'empty' },
+        { q: -1, r: 2, type: 'empty' },
+        { q: 0, r: -2, type: 'empty' },
+        { q: 0, r: 2, type: 'empty' },
+        { q: 1, r: -2, type: 'empty' },
+        { q: 1, r: 1, type: 'empty' },
+        { q: 2, r: -2, type: 'empty' },
+        { q: 2, r: -1, type: 'empty' },
+        { q: 2, r: 0, type: 'empty' },
+
+        // Outer Left to span canvas width
+        { q: -3, r: 0, type: 'empty' },
+        { q: -3, r: 1, type: 'empty' },
+        { q: -3, r: 2, type: 'empty' }
+      ];
+
+      let svgContent = `
+        <defs>
+          <filter id="hexGlow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="3" result="blur" />
+            <feComposite in="SourceGraphic" in2="blur" operator="over" />
+          </filter>
+          <radialGradient id="boardVoidRadial" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#1e293b" stopOpacity="0.5" />
+            <stop offset="70%" stopColor="#0b1120" stopOpacity="0.85" />
+            <stop offset="100%" stopColor="#020617" stopOpacity="0.95" />
+          </radialGradient>
+        </defs>
+
+        <!-- Board Surface -->
+        <rect width="540" height="304" fill="url(#boardVoidRadial)" />
+
+        <!-- Starfield & Board Cosmic Geometry -->
+        <circle cx="${sovCx}" cy="${sovCy}" r="190" fill="none" stroke="rgba(56, 189, 248, 0.12)" stroke-width="1.5" stroke-dasharray="14 8" />
+        <circle cx="${sovCx}" cy="${sovCy}" r="130" fill="none" stroke="rgba(250, 204, 21, 0.16)" stroke-width="1.2" stroke-dasharray="8 6" />
+      `;
+
+      boardCells.forEach(cell => {
+        const cx = sovCx + HEX_R * SQ3 * (cell.q + cell.r / 2);
+        const cy = sovCy + HEX_R * 1.5 * cell.r;
+
+        if (cx < -40 || cx > 580 || cy < -40 || cy > 350) return;
+
+        const pts = hexPoints(cx, cy, HEX_R - 2);
+
+        if (cell.type === 'sovereign') {
+          svgContent += `
+            <g>
+              <polygon points="${hexPoints(cx, cy + 4, HEX_R - 2)}" fill="#020617" opacity="0.85" />
+              <polygon points="${pts}" fill="${hCfg.fill}" stroke="${hCfg.stroke}" stroke-width="2.5" filter="url(#hexGlow)" />
+              <polygon points="${hexPoints(cx, cy, HEX_R - 7)}" fill="none" stroke="${hCfg.stroke}" stroke-width="1" stroke-dasharray="4 3" opacity="0.8" />
+              <text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="16" fill="#facc15">👑</text>
+              <text x="${cx}" y="${cy + 13}" text-anchor="middle" font-size="8.5" font-weight="900" fill="#f1f5f9" letter-spacing="0.5">SOBERANO</text>
+              <g transform="translate(${cx}, ${cy + 27})">
+                <rect x="-34" y="-8" width="68" height="15" rx="4" fill="#991b1b" stroke="#f87171" stroke-width="1" />
+                <text x="0" y="3" text-anchor="middle" font-size="8.5" font-weight="900" fill="#ffffff">⚔️ 6/6 FATAL</text>
+              </g>
+            </g>
+          `;
+        } else if (cell.type === 'attacker') {
+          const attHouse = isExplorador ? '#f59e0b' : '#a855f7';
+          const attBg = isExplorador ? '#451a03' : '#2e1065';
+          svgContent += `
+            <g>
+              <polygon points="${hexPoints(cx, cy + 3, HEX_R - 2)}" fill="#020617" opacity="0.8" />
+              <polygon points="${pts}" fill="${attBg}" stroke="${attHouse}" stroke-width="2.2" />
+              <text x="${cx}" y="${cy - 2}" text-anchor="middle" font-size="14">${cell.role.split(' ')[0]}</text>
+              <text x="${cx}" y="${cy + 12}" text-anchor="middle" font-size="9" font-weight="800" fill="${attHouse}">${cell.role.split(' ')[1]}</text>
+              <polygon points="${hexPoints(cx, cy, HEX_R - 6)}" fill="none" stroke="${attHouse}" stroke-width="1" opacity="0.5" stroke-dasharray="3 3" />
+            </g>
+          `;
+        } else if (cell.type === 'besieger') {
+          svgContent += `
+            <g>
+              <polygon points="${hexPoints(cx, cy + 3, HEX_R - 2)}" fill="#020617" opacity="0.75" />
+              <polygon points="${pts}" fill="#1e293b" stroke="${cell.house}" stroke-width="1.8" />
+              <text x="${cx}" y="${cy - 1}" text-anchor="middle" font-size="13">${cell.role.split(' ')[0]}</text>
+              <text x="${cx}" y="${cy + 12}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#cbd5e1">${cell.role.split(' ')[1]}</text>
+            </g>
+          `;
+        } else {
+          svgContent += `
+            <g>
+              <polygon points="${pts}" fill="rgba(15, 23, 42, 0.55)" stroke="#334155" stroke-width="1" />
+              <text x="${cx}" y="${cy + 3}" text-anchor="middle" font-size="7.5" fill="#475569" font-family="monospace">${cell.q},${cell.r}</text>
+            </g>
+          `;
+        }
+      });
+
+      svgContent += `
+        <g transform="translate(14, 290)">
+          <rect x="0" y="-14" width="225" height="18" rx="4" fill="rgba(15, 23, 42, 0.9)" stroke="#334155" stroke-width="0.8" />
+          <text x="8" y="-2" font-size="9" font-weight="700" fill="#38bdf8">🏟️ Tablero: Asedio 6/6 a ${hCfg.name}</text>
+        </g>
+      `;
+
+      boardSvg.innerHTML = svgContent;
+    }
+
     function setBackground(className, btn) {
       stageWrapper.className = `stage-wrapper ${className}`;
       document.querySelectorAll('.tool-btn').forEach(b => {
-        if (['Cósmico', 'Negro', 'Chroma', 'Alfa'].includes(b.innerText)) {
+        if (['Cósmico', 'Tablero', 'Negro', 'Chroma', 'Alfa'].some(txt => b.innerText.includes(txt))) {
           b.classList.remove('active');
         }
       });
       if (btn) btn.classList.add('active');
+      if (className === 'bg-board') {
+        updateBoardBackground();
+      }
     }
 
     function toggleFlip() {
