@@ -1378,6 +1378,106 @@ export const ComicClashOverlay: React.FC<ComicClashOverlayProps> = ({ clash, onA
               />
             </g>
           )}
+
+          {/* G. Elemental Board Dispersion Particles (Frames 13-28) */}
+          {frameIndex >= 13 && frameIndex <= 28 && (() => {
+            const dt = frameIndex - 13;
+            const houseType = clash.targetHouse ?? 'green';
+            const PARTICLE_COUNT = 45;
+            const particles: React.ReactNode[] = [];
+
+            for (let i = 0; i < PARTICLE_COUNT; i++) {
+              const angle = ((i * 137.5 + (i * 7) % 23) * Math.PI) / 180;
+              const speed = 4 + ((i * 13) % 11) * 0.9;
+              const drag = 0.91;
+              const expansion = (1 - Math.pow(drag, dt)) / (1 - drag);
+              let px = Math.cos(angle) * speed * expansion;
+              let py = Math.sin(angle) * speed * expansion * 0.75;
+              const pAlpha = Math.max(0, 1 - dt / 16);
+              const pSize = Math.max(2, 5 - dt * 0.18);
+
+              if (houseType === 'red') {
+                py -= dt * dt * 0.35 + dt * 1.2;
+                const emberColor = i % 3 === 0 ? '#fde047' : i % 3 === 1 ? '#f97316' : '#ef4444';
+                particles.push(
+                  <circle
+                    key={`p-${i}`}
+                    cx={px}
+                    cy={py}
+                    r={pSize}
+                    fill={emberColor}
+                    opacity={pAlpha}
+                    filter="drop-shadow(0 0 6px #f97316)"
+                  />
+                );
+              } else if (houseType === 'amber') {
+                py += dt * dt * 0.28;
+                px += Math.sin(dt * 0.6 + i) * 12;
+                const isShard = i % 3 === 0;
+                const ashColor = isShard ? '#f59e0b' : i % 2 === 0 ? '#78716c' : '#292524';
+                particles.push(
+                  <polygon
+                    key={`p-${i}`}
+                    points={`${px},${py - pSize * 1.5} ${px + pSize},${py + pSize} ${px - pSize},${py + pSize}`}
+                    fill={ashColor}
+                    opacity={pAlpha * 0.9}
+                    filter={isShard ? 'drop-shadow(0 0 8px rgba(245, 158, 11, 0.8))' : undefined}
+                  />
+                );
+              } else if (houseType === 'green') {
+                const spinAngle = angle + dt * 0.35;
+                const radius = speed * expansion + Math.sin(dt * 0.4 + i) * 14;
+                px = Math.cos(spinAngle) * radius;
+                py = Math.sin(spinAngle) * radius * 0.6 + dt * dt * 0.15;
+                const leafColor = i % 4 === 0 ? '#15803d' : i % 4 === 1 ? '#d97706' : i % 4 === 2 ? '#b45309' : '#78350f';
+                particles.push(
+                  <ellipse
+                    key={`p-${i}`}
+                    cx={px}
+                    cy={py}
+                    rx={pSize * 2}
+                    ry={pSize * 0.9}
+                    fill={leafColor}
+                    opacity={pAlpha * 0.95}
+                    transform={`rotate(${i * 60 + dt * 18}, ${px}, ${py})`}
+                    filter="drop-shadow(0 0 4px rgba(180, 83, 9, 0.5))"
+                  />
+                );
+              } else {
+                const isSnowflake = i % 2 === 0;
+                if (isSnowflake) {
+                  py += dt * dt * 0.09 + dt * 0.8;
+                  px += Math.sin(dt * 0.5 + i * 2) * 10;
+                  particles.push(
+                    <circle
+                      key={`p-${i}`}
+                      cx={px}
+                      cy={py}
+                      r={pSize * 0.9}
+                      fill="#ffffff"
+                      opacity={pAlpha * 0.95}
+                      filter="drop-shadow(0 0 6px #38bdf8)"
+                    />
+                  );
+                } else {
+                  py += dt * dt * 0.35;
+                  particles.push(
+                    <ellipse
+                      key={`p-${i}`}
+                      cx={px}
+                      cy={py}
+                      rx={pSize * 1.3}
+                      ry={pSize * 0.8}
+                      fill="#38bdf8"
+                      opacity={pAlpha * 0.85}
+                      filter="drop-shadow(0 0 5px rgba(56, 189, 248, 0.8))"
+                    />
+                  );
+                }
+              }
+            }
+            return <g>{particles}</g>;
+          })()}
         </g>
       )}
 

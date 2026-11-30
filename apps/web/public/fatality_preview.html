@@ -1300,6 +1300,143 @@
         ctx.restore();
       }
 
+      // 5B. IN-GAME VFX: ELEMENTAL BOARD DISPERSION PARTICLES (Frames 13-29)
+      if (showGameVFX && isFatality && currentFrame >= 13 && currentFrame <= 29) {
+        ctx.save();
+        const dt = currentFrame - 13; // 0 to 16
+        const impactX = isFlipped ? 180 : 360;
+        const impactY = 195;
+        const PARTICLE_COUNT = 90;
+
+        // Identify house
+        const houseType = currentAnim.id.includes('red') ? 'red' :
+                          currentAnim.id.includes('blue') ? 'blue' :
+                          currentAnim.id.includes('green') ? 'green' : 'amber';
+
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+          const angle = (i * 137.5 + (i * 7) % 23) * Math.PI / 180;
+          const speed = 3.5 + ((i * 13) % 11) * 0.9; // 3.5 to 13.4 px/frame
+          const drag = 0.91;
+          const expansion = (1 - Math.pow(drag, dt)) / (1 - drag);
+
+          let px = impactX + Math.cos(angle) * speed * expansion;
+          let py = impactY + Math.sin(angle) * speed * expansion * 0.75;
+          let pAlpha = Math.max(0, 1 - (dt / 16.5));
+          let pSize = Math.max(1.5, 4.5 - dt * 0.18);
+
+          if (houseType === 'red') {
+            // CASA ROJA: FUEGO Y BRASAS INCANDESCENTES (Thermal upward lift, sparks)
+            py -= (dt * dt * 0.35 + dt * 1.2);
+            const flicker = 0.75 + Math.sin(i * 3 + dt * 1.5) * 0.25;
+            ctx.globalAlpha = pAlpha * flicker;
+
+            const emberColor = i % 3 === 0 ? '#fde047' : i % 3 === 1 ? '#f97316' : '#ef4444';
+            ctx.fillStyle = emberColor;
+            ctx.shadowColor = '#f97316';
+            ctx.shadowBlur = 10;
+
+            ctx.beginPath();
+            if (i % 2 === 0) {
+              ctx.ellipse(px, py, pSize * 1.4, pSize * 0.7, angle, 0, Math.PI * 2);
+            } else {
+              ctx.arc(px, py, pSize, 0, Math.PI * 2);
+            }
+            ctx.fill();
+
+          } else if (houseType === 'amber') {
+            // CASA ÁMBAR / NARANJA: CENIZA VOLCÁNICA Y ESQUIRLAS DE ROCA (Heavy fall, wobble)
+            py += dt * dt * 0.28;
+            px += Math.sin(dt * 0.6 + i) * 12;
+            ctx.globalAlpha = pAlpha * 0.9;
+
+            const isShard = i % 3 === 0;
+            const ashColor = isShard ? '#f59e0b' : (i % 2 === 0 ? '#78716c' : '#292524');
+            ctx.fillStyle = ashColor;
+            ctx.shadowColor = isShard ? 'rgba(245, 158, 11, 0.8)' : 'rgba(0, 0, 0, 0.5)';
+            ctx.shadowBlur = isShard ? 8 : 2;
+
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.rotate((i * 45 + dt * 15) * Math.PI / 180);
+            if (isShard) {
+              ctx.beginPath();
+              ctx.moveTo(0, -pSize * 1.6);
+              ctx.lineTo(pSize * 1.2, pSize * 1.2);
+              ctx.lineTo(-pSize * 1.2, pSize * 1.2);
+              ctx.closePath();
+              ctx.fill();
+            } else {
+              ctx.fillRect(-pSize, -pSize * 0.7, pSize * 2, pSize * 1.4);
+            }
+            ctx.restore();
+
+          } else if (houseType === 'green') {
+            // CASA VERDE: HOJAS SECAS Y PÉTALOS (Swirling vortex, 3D tumbling fluttering)
+            const spinAngle = angle + dt * 0.35;
+            const radius = speed * expansion + Math.sin(dt * 0.4 + i) * 14;
+            px = impactX + Math.cos(spinAngle) * radius;
+            py = impactY + Math.sin(spinAngle) * radius * 0.6 + dt * dt * 0.15;
+
+            ctx.globalAlpha = pAlpha * 0.95;
+            const tumble = Math.cos(dt * 0.45 + i);
+            const leafColor = i % 4 === 0 ? '#15803d' : i % 4 === 1 ? '#d97706' : i % 4 === 2 ? '#b45309' : '#78350f';
+            ctx.fillStyle = leafColor;
+            ctx.shadowColor = 'rgba(180, 83, 9, 0.5)';
+            ctx.shadowBlur = 4;
+
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.rotate((i * 60 + dt * 18) * Math.PI / 180);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, pSize * 2.2, Math.max(0.8, pSize * Math.abs(tumble)), 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 0.8;
+            ctx.globalAlpha = pAlpha * 0.6;
+            ctx.beginPath();
+            ctx.moveTo(-pSize * 1.8, 0); ctx.lineTo(pSize * 1.8, 0);
+            ctx.stroke();
+            ctx.restore();
+
+          } else if (houseType === 'blue') {
+            // CASA AZUL: NIEVE, ESCARCHA Y GOTAS DE AGUA (Splashes & floating crystal snow)
+            const isSnowflake = i % 2 === 0;
+
+            if (isSnowflake) {
+              py += dt * dt * 0.09 + dt * 0.8;
+              px += Math.sin(dt * 0.5 + i * 2) * 10;
+              ctx.globalAlpha = pAlpha * 0.95;
+              ctx.fillStyle = '#ffffff';
+              ctx.shadowColor = '#38bdf8';
+              ctx.shadowBlur = 8;
+
+              ctx.save();
+              ctx.translate(px, py);
+              ctx.rotate((dt * 10 + i * 30) * Math.PI / 180);
+              ctx.strokeStyle = '#ffffff';
+              ctx.lineWidth = 1.2;
+              for (let k = 0; k < 3; k++) {
+                ctx.beginPath();
+                ctx.moveTo(-pSize * 1.5, 0); ctx.lineTo(pSize * 1.5, 0);
+                ctx.stroke();
+                ctx.rotate(Math.PI / 3);
+              }
+              ctx.restore();
+            } else {
+              py += dt * dt * 0.35;
+              ctx.globalAlpha = pAlpha * 0.85;
+              ctx.fillStyle = '#38bdf8';
+              ctx.shadowColor = 'rgba(56, 189, 248, 0.8)';
+              ctx.shadowBlur = 6;
+              ctx.beginPath();
+              ctx.ellipse(px, py, pSize * 1.3, pSize * 0.8, angle, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+        ctx.restore();
+      }
+
       // 6. MEASUREMENT CALIPERS & GUIDES OVERLAY (When guides are active)
       if (showGuides) {
         ctx.save();
