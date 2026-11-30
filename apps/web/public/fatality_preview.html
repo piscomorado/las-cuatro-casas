@@ -57,13 +57,13 @@
     /* Main Layout */
     .lab-layout {
       display: grid;
-      grid-template-columns: 320px 1fr;
+      grid-template-columns: 360px 1fr;
       gap: 20px;
-      max-width: 1200px;
+      max-width: 1280px;
       width: 100%;
     }
 
-    @media (max-width: 980px) {
+    @media (max-width: 1024px) {
       .lab-layout {
         grid-template-columns: 1fr;
       }
@@ -78,7 +78,17 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
-      height: 680px;
+      height: 720px;
+    }
+    .sidebar-title {
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #94a3b8;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
     .category-filter {
       display: flex;
@@ -117,7 +127,7 @@
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
       padding-right: 4px;
       scrollbar-width: thin;
       scrollbar-color: #334155 #0b0f19;
@@ -127,32 +137,34 @@
       background: #111827;
       border: 1px solid #1f2937;
       border-radius: 8px;
-      cursor: pointer;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 6px;
       transition: all 0.15s ease;
       text-align: left;
+      position: relative;
     }
     .anim-item:hover {
       background: #1e293b;
       border-color: #38bdf8;
-      transform: translateX(2px);
     }
     .anim-item.active {
       background: linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(239, 68, 68, 0.15) 100%);
       border-color: #f59e0b;
-      box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.25);
     }
     .anim-item-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
     .anim-item-title {
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 700;
       color: #f1f5f9;
+      cursor: pointer;
+      flex: 1;
     }
     .anim-item-badge {
       font-size: 9px;
@@ -162,9 +174,56 @@
       text-transform: uppercase;
       letter-spacing: 0.5px;
     }
+    .anim-item-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 2px;
+    }
     .anim-item-char {
       font-size: 11px;
       color: #94a3b8;
+    }
+    .anim-item-btns {
+      display: flex;
+      gap: 6px;
+    }
+    .btn-play-now {
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #38bdf8;
+      border-radius: 4px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s;
+    }
+    .btn-play-now:hover {
+      background: #38bdf8;
+      color: #000000;
+    }
+    .btn-open-link {
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      color: #94a3b8;
+      border-radius: 4px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s;
+    }
+    .btn-open-link:hover {
+      background: #1e293b;
+      color: #f1f5f9;
+      border-color: #475569;
     }
 
     /* Main Stage */
@@ -179,10 +238,43 @@
       gap: 16px;
     }
 
+    .now-playing-banner {
+      width: 100%;
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 8px;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .now-playing-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #fbbf24;
+    }
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      background: #10b981;
+      border-radius: 50%;
+      box-shadow: 0 0 8px #10b981;
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.3); }
+    }
+
     /* Canvas Wrapper */
     .stage-wrapper {
       width: 100%;
-      max-width: 600px;
+      max-width: 680px;
       aspect-ratio: 16 / 9;
       position: relative;
       border: 2px solid #334155;
@@ -193,6 +285,40 @@
       justify-content: center;
       box-shadow: 0 20px 40px rgba(0,0,0,0.8), inset 0 0 30px rgba(0,0,0,0.7);
       transition: border-color 0.2s;
+    }
+
+    /* Loading Overlay */
+    .loading-overlay {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(11, 15, 25, 0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: #fbbf24;
+      font-size: 14px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 10;
+    }
+    .loading-overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .spinner {
+      width: 32px;
+      height: 32px;
+      border: 3px solid rgba(251, 191, 36, 0.2);
+      border-top-color: #fbbf24;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
     }
 
     /* Background Modes */
@@ -220,6 +346,7 @@
       height: 100%;
       display: block;
       object-fit: contain;
+      transition: transform 0.2s;
     }
 
     /* Toolbar & Quick Tools */
@@ -310,7 +437,7 @@
       align-items: center;
       gap: 10px;
       flex: 1;
-      min-width: 200px;
+      min-width: 220px;
     }
     input[type=range] {
       flex: 1;
@@ -322,7 +449,7 @@
       font-size: 12px;
       font-weight: 700;
       color: #f1f5f9;
-      min-width: 32px;
+      min-width: 44px;
       text-align: right;
     }
 
@@ -332,14 +459,14 @@
       background: #0f172a;
       border: 1px solid #1e293b;
       border-radius: 8px;
-      padding: 12px 16px;
+      padding: 14px 18px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
       font-size: 12px;
     }
     .info-title {
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 800;
       color: #fbbf24;
       display: flex;
@@ -348,7 +475,7 @@
     }
     .info-desc {
       color: #94a3b8;
-      line-height: 1.4;
+      line-height: 1.5;
     }
     .meta-tags {
       display: flex;
@@ -358,10 +485,28 @@
     }
     .meta-tag {
       background: #1e293b;
-      padding: 3px 8px;
+      padding: 4px 10px;
       border-radius: 4px;
       color: #cbd5e1;
       font-size: 11px;
+    }
+    .external-btn {
+      padding: 6px 12px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #38bdf8;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .external-btn:hover {
+      background: #38bdf8;
+      color: #000000;
     }
   </style>
 </head>
@@ -370,23 +515,28 @@
   <header>
     <div class="header-badge">⚔️ Savage Gods VFX Engine</div>
     <h1>Laboratorio de Animaciones & Fatalities</h1>
-    <p class="subtitle">Inspección fotograma a fotograma, control de calidad y visor integral de los 24 spritesheets del juego</p>
+    <p class="subtitle">Inspección fotograma a fotograma, control de calidad y reproductor integral de los 24 spritesheets del juego</p>
   </header>
 
   <div class="lab-layout">
     <!-- Sidebar: Directory of Animations -->
     <div class="sidebar-panel">
+      <div class="sidebar-title">
+        <span>Catálogo de Movimientos</span>
+        <span id="catalogCount" style="color: #f59e0b; font-weight: 800;">24 Assets</span>
+      </div>
+
       <!-- Category Tabs -->
       <div class="category-filter">
-        <button class="category-btn active" onclick="filterCategory('all')">Todos (24)</button>
-        <button class="category-btn" onclick="filterCategory('fatalities')">💀 Fatalities (4)</button>
-        <button class="category-btn" onclick="filterCategory('explorador')">🪽 Explorador (3)</button>
-        <button class="category-btn" onclick="filterCategory('nigromante')">👹 Nigromante (4)</button>
-        <button class="category-btn" onclick="filterCategory('cazador')">🗡️ Cazador (3)</button>
-        <button class="category-btn" onclick="filterCategory('bestia')">🐺 Bestia (3)</button>
-        <button class="category-btn" onclick="filterCategory('gigante')">🪨 Gigante (3)</button>
-        <button class="category-btn" onclick="filterCategory('hechicero')">🔮 Hechicero (3)</button>
-        <button class="category-btn" onclick="filterCategory('ui')">🔥 Sello UI (1)</button>
+        <button class="category-btn active" onclick="filterCategory('all', this)">Todos (24)</button>
+        <button class="category-btn" onclick="filterCategory('fatalities', this)">💀 Fatalities (4)</button>
+        <button class="category-btn" onclick="filterCategory('explorador', this)">🪽 Explorador (3)</button>
+        <button class="category-btn" onclick="filterCategory('nigromante', this)">👹 Nigromante (4)</button>
+        <button class="category-btn" onclick="filterCategory('cazador', this)">🗡️ Cazador (3)</button>
+        <button class="category-btn" onclick="filterCategory('bestia', this)">🐺 Bestia (3)</button>
+        <button class="category-btn" onclick="filterCategory('gigante', this)">🪨 Gigante (3)</button>
+        <button class="category-btn" onclick="filterCategory('hechicero', this)">🔮 Hechicero (3)</button>
+        <button class="category-btn" onclick="filterCategory('ui', this)">🔥 Sello UI (1)</button>
       </div>
 
       <!-- Animation List Items -->
@@ -397,14 +547,27 @@
 
     <!-- Main Stage: Canvas & Controls -->
     <div class="stage-panel">
+      <!-- Now Playing Banner -->
+      <div class="now-playing-banner">
+        <div class="now-playing-label">
+          <div class="pulse-dot"></div>
+          <span id="nowPlayingText">Reproduciendo en vivo</span>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <a class="external-btn" id="directLinkBtn" href="#" target="_blank">
+            🔗 Abrir archivo directo (.webp)
+          </a>
+        </div>
+      </div>
+
       <!-- Stage Toolbar -->
       <div class="stage-toolbar">
         <div class="tool-group">
           <span style="font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase;">Fondo:</span>
-          <button class="tool-btn active" onclick="setBackground('bg-game')">Cósmico</button>
-          <button class="tool-btn" onclick="setBackground('bg-black')">Negro</button>
-          <button class="tool-btn" onclick="setBackground('bg-green')">Chroma</button>
-          <button class="tool-btn" onclick="setBackground('bg-checkered')">Alfa</button>
+          <button class="tool-btn active" onclick="setBackground('bg-game', this)">Cósmico</button>
+          <button class="tool-btn" onclick="setBackground('bg-black', this)">Negro</button>
+          <button class="tool-btn" onclick="setBackground('bg-green', this)">Chroma</button>
+          <button class="tool-btn" onclick="setBackground('bg-checkered', this)">Alfa</button>
         </div>
         <div class="tool-group">
           <button class="tool-btn" id="flipBtn" onclick="toggleFlip()">🪞 Espejo (Flip)</button>
@@ -412,8 +575,12 @@
         </div>
       </div>
 
-      <!-- Canvas Stage -->
+      <!-- Canvas Stage with Loading Overlay -->
       <div class="stage-wrapper bg-game" id="stageWrapper">
+        <div class="loading-overlay" id="loadingOverlay">
+          <div class="spinner"></div>
+          <span>Cargando animación...</span>
+        </div>
         <canvas id="stageCanvas" width="540" height="304"></canvas>
       </div>
 
@@ -731,6 +898,9 @@
     const canvas = document.getElementById('stageCanvas');
     const ctx = canvas.getContext('2d');
     const stageWrapper = document.getElementById('stageWrapper');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const nowPlayingText = document.getElementById('nowPlayingText');
+    const directLinkBtn = document.getElementById('directLinkBtn');
     const playBtn = document.getElementById('playBtn');
     const frameSlider = document.getElementById('frameSlider');
     const frameDisplay = document.getElementById('frameDisplay');
@@ -745,29 +915,35 @@
     function renderList() {
       animListEl.innerHTML = '';
       const filtered = ANIMATIONS.filter(a => currentCategory === 'all' || a.category === currentCategory);
+      document.getElementById('catalogCount').innerText = `${filtered.length} Movimientos`;
 
       filtered.forEach(anim => {
         const item = document.createElement('div');
         item.className = 'anim-item' + (anim.id === currentAnim.id ? ' active' : '');
-        item.onclick = () => selectAnim(anim.id);
 
         item.innerHTML = `
           <div class="anim-item-header">
-            <span class="anim-item-title">${anim.title}</span>
+            <span class="anim-item-title" onclick="selectAnim('${anim.id}')">${anim.title}</span>
             <span class="anim-item-badge" style="background: ${anim.badgeColor}22; color: ${anim.badgeColor}; border: 1px solid ${anim.badgeColor}66;">
               ${anim.badge}
             </span>
           </div>
-          <div class="anim-item-char">🎭 ${anim.char}</div>
+          <div class="anim-item-actions">
+            <span class="anim-item-char">🎭 ${anim.char}</span>
+            <div class="anim-item-btns">
+              <button class="btn-play-now" onclick="selectAnim('${anim.id}')">▶ Ver</button>
+              <a class="btn-open-link" href="${anim.src}" target="_blank" title="Abrir archivo original en pestaña nueva">🔗 Archivo</a>
+            </div>
+          </div>
         `;
         animListEl.appendChild(item);
       });
     }
 
-    function filterCategory(cat) {
+    function filterCategory(cat, btn) {
       currentCategory = cat;
-      document.querySelectorAll('.category-btn').forEach(btn => btn.classList.remove('active'));
-      event.target.classList.add('active');
+      document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
       renderList();
     }
 
@@ -786,6 +962,11 @@
       canvas.width = currentAnim.frameW;
       canvas.height = currentAnim.frameH;
 
+      // Update Header & Direct Link
+      nowPlayingText.innerText = `Reproduciendo: ${currentAnim.title}`;
+      directLinkBtn.href = currentAnim.src;
+      directLinkBtn.innerText = `🔗 Ver ${currentAnim.title.split(':')[0]} en pestaña nueva`;
+
       // Update Info Card
       infoTitle.innerHTML = `${currentAnim.title} <span class="anim-item-badge" style="background: ${currentAnim.badgeColor}22; color: ${currentAnim.badgeColor}; border: 1px solid ${currentAnim.badgeColor}66;">${currentAnim.badge}</span>`;
       infoDesc.innerText = currentAnim.desc;
@@ -796,14 +977,27 @@
         <span class="meta-tag">Archivo: ${currentAnim.src}</span>
       `;
 
+      // Show loading spinner while image decodes
+      loadingOverlay.classList.add('visible');
+
       // Load Image
       currentImg = new Image();
       currentImg.onload = () => {
+        loadingOverlay.classList.remove('visible');
         render();
+      };
+      currentImg.onerror = () => {
+        loadingOverlay.classList.remove('visible');
+        alert('Error al cargar archivo: ' + currentAnim.src);
       };
       currentImg.src = currentAnim.src;
 
       renderList();
+
+      // Scroll smoothly to stage on mobile or narrow viewports
+      if (window.innerWidth <= 1024) {
+        stageWrapper.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
     }
 
     function render() {
@@ -870,14 +1064,14 @@
       speedDisplay.innerText = speed + 'ms';
     }
 
-    function setBackground(className) {
+    function setBackground(className, btn) {
       stageWrapper.className = `stage-wrapper ${className}`;
-      document.querySelectorAll('.tool-btn').forEach(btn => {
-        if (['Cósmico', 'Negro', 'Chroma', 'Alfa'].includes(btn.innerText)) {
-          btn.classList.remove('active');
+      document.querySelectorAll('.tool-btn').forEach(b => {
+        if (['Cósmico', 'Negro', 'Chroma', 'Alfa'].includes(b.innerText)) {
+          b.classList.remove('active');
         }
       });
-      event.target.classList.add('active');
+      if (btn) btn.classList.add('active');
     }
 
     function toggleFlip() {
