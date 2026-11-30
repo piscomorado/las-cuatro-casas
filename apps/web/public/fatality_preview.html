@@ -2,250 +2,848 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <title>Visor de Fatalities Savage Gods</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Laboratorio de Animaciones, VFX & Fatalities - Savage Gods</title>
+  <link rel="icon" type="image/png" href="/assets/savage_gods_v_flame.png">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: #090a10;
+      background: #060810;
       color: #e2e8f0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 24px;
+      padding: 16px 20px 40px;
     }
+
     header {
       text-align: center;
-      margin-bottom: 24px;
-    }
-    h1 {
-      font-size: 26px;
-      font-weight: 900;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      background: linear-gradient(135deg, #fbbf24, #f59e0b, #ef4444);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      margin-bottom: 8px;
-    }
-    p {
-      color: #94a3b8;
-      font-size: 14px;
-    }
-    .tabs {
-      display: flex;
-      gap: 12px;
-      margin-bottom: 24px;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-    .tab-btn {
-      padding: 10px 20px;
-      font-size: 13px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      border: 1px solid #334155;
-      background: #1e293b;
-      color: #cbd5e1;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-    .tab-btn:hover {
-      background: #334155;
-      border-color: #64748b;
-    }
-    .tab-btn.active {
-      background: #dc2626;
-      border-color: #ef4444;
-      color: #ffffff;
-      box-shadow: 0 0 16px rgba(239, 68, 68, 0.5);
-    }
-    .tab-btn.tab-amber.active {
-      background: #d97706;
-      border-color: #f59e0b;
-      box-shadow: 0 0 16px rgba(245, 158, 11, 0.5);
-    }
-    .tab-btn.tab-blue.active {
-      background: #2563eb;
-      border-color: #3b82f6;
-      box-shadow: 0 0 16px rgba(59, 130, 246, 0.5);
-    }
-    .tab-btn.tab-green.active {
-      background: #059669;
-      border-color: #10b981;
-      box-shadow: 0 0 16px rgba(16, 185, 129, 0.5);
-    }
-    .tab-btn.tab-red.active {
-      background: #b91c1c;
-      border-color: #ef4444;
-      box-shadow: 0 0 16px rgba(239, 68, 68, 0.5);
-    }
-    .stage-container {
-      background: #020617;
-      border: 2px solid #1e293b;
-      border-radius: 16px;
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.8);
+      margin-bottom: 20px;
       max-width: 900px;
       width: 100%;
     }
-    .canvas-wrapper {
-      width: 540px;
-      height: 304px;
+    .header-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 9999px;
+      color: #fbbf24;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    h1 {
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      background: linear-gradient(135deg, #f59e0b 0%, #ef4444 50%, #ec4899 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+    p.subtitle {
+      color: #94a3b8;
+      font-size: 13px;
+    }
+
+    /* Main Layout */
+    .lab-layout {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 20px;
+      max-width: 1200px;
+      width: 100%;
+    }
+
+    @media (max-width: 980px) {
+      .lab-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Sidebar / Directory */
+    .sidebar-panel {
+      background: #0b0f19;
+      border: 1px solid #1e293b;
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      height: 680px;
+    }
+    .category-filter {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      scrollbar-width: thin;
+    }
+    .category-btn {
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border: 1px solid #334155;
+      background: #131b2e;
+      color: #94a3b8;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .category-btn:hover {
+      background: #1e293b;
+      color: #cbd5e1;
+    }
+    .category-btn.active {
+      background: #f59e0b;
+      border-color: #fbbf24;
+      color: #000000;
+      font-weight: 800;
+    }
+
+    .anim-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: #334155 #0b0f19;
+    }
+    .anim-item {
+      padding: 10px 12px;
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: all 0.15s ease;
+      text-align: left;
+    }
+    .anim-item:hover {
+      background: #1e293b;
+      border-color: #38bdf8;
+      transform: translateX(2px);
+    }
+    .anim-item.active {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(239, 68, 68, 0.15) 100%);
+      border-color: #f59e0b;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
+    }
+    .anim-item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .anim-item-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #f1f5f9;
+    }
+    .anim-item-badge {
+      font-size: 9px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .anim-item-char {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    /* Main Stage */
+    .stage-panel {
+      background: #0b0f19;
+      border: 1px solid #1e293b;
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    /* Canvas Wrapper */
+    .stage-wrapper {
+      width: 100%;
+      max-width: 600px;
+      aspect-ratio: 16 / 9;
       position: relative;
-      background: radial-gradient(circle at center, #1e1b4b 0%, #030712 75%);
-      border: 1px solid #312e81;
+      border: 2px solid #334155;
       border-radius: 12px;
       overflow: hidden;
-      box-shadow: inset 0 0 40px rgba(0,0,0,0.8), 0 0 30px rgba(99, 102, 241, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.8), inset 0 0 30px rgba(0,0,0,0.7);
+      transition: border-color 0.2s;
     }
+
+    /* Background Modes */
+    .bg-game {
+      background: radial-gradient(circle at center, #1e1b4b 0%, #030712 80%);
+    }
+    .bg-black {
+      background: #000000;
+    }
+    .bg-green {
+      background: #00ff00;
+    }
+    .bg-checkered {
+      background-color: #1e293b;
+      background-image: linear-gradient(45deg, #0f172a 25%, transparent 25%), 
+                        linear-gradient(-45deg, #0f172a 25%, transparent 25%), 
+                        linear-gradient(45deg, transparent 75%, #0f172a 75%), 
+                        linear-gradient(-45deg, transparent 75%, #0f172a 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    }
+
     canvas {
       width: 100%;
       height: 100%;
       display: block;
+      object-fit: contain;
     }
-    .controls {
-      margin-top: 20px;
+
+    /* Toolbar & Quick Tools */
+    .stage-toolbar {
       display: flex;
-      gap: 16px;
+      justify-content: space-between;
       align-items: center;
+      width: 100%;
       flex-wrap: wrap;
-      justify-content: center;
+      gap: 10px;
+      padding: 0 4px;
     }
-    .action-btn {
-      padding: 8px 16px;
-      background: #0f172a;
-      border: 1px solid #334155;
-      color: #f1f5f9;
-      font-size: 13px;
-      font-weight: 600;
+    .tool-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tool-btn {
+      padding: 6px 12px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #94a3b8;
+      background: #111827;
+      border: 1px solid #1f2937;
       border-radius: 6px;
       cursor: pointer;
       transition: all 0.15s;
     }
-    .action-btn:hover {
+    .tool-btn:hover {
       background: #1e293b;
+      color: #f1f5f9;
+    }
+    .tool-btn.active {
+      background: #3b82f6;
+      border-color: #60a5fa;
+      color: #ffffff;
+    }
+
+    /* Controls */
+    .controls-panel {
+      width: 100%;
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 10px;
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .btn-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .action-btn {
+      padding: 8px 14px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #f1f5f9;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .action-btn:hover {
+      background: #334155;
       border-color: #475569;
     }
-    .slider-group {
+    .action-btn.primary {
+      background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
+      border-color: #f59e0b;
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.3);
+    }
+    .slider-container {
       display: flex;
       align-items: center;
       gap: 10px;
-      font-size: 13px;
-      color: #94a3b8;
+      flex: 1;
+      min-width: 200px;
     }
     input[type=range] {
-      accent-color: #6366f1;
+      flex: 1;
+      accent-color: #f59e0b;
       cursor: pointer;
+      height: 6px;
     }
-    .meta-badge {
-      margin-top: 16px;
+    .slider-val {
       font-size: 12px;
-      color: #64748b;
+      font-weight: 700;
+      color: #f1f5f9;
+      min-width: 32px;
+      text-align: right;
+    }
+
+    /* Info Card */
+    .info-card {
+      width: 100%;
       background: #0f172a;
-      padding: 4px 12px;
-      border-radius: 9999px;
       border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .info-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #fbbf24;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .info-desc {
+      color: #94a3b8;
+      line-height: 1.4;
+    }
+    .meta-tags {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+    .meta-tag {
+      background: #1e293b;
+      padding: 3px 8px;
+      border-radius: 4px;
+      color: #cbd5e1;
+      font-size: 11px;
     }
   </style>
 </head>
 <body>
+
   <header>
-    <h1>Laboratorio de Fatalities & Efectos</h1>
-    <p>Visualizador interactivo de los spritesheets de las 4 Casas en Savage Gods</p>
+    <div class="header-badge">⚔️ Savage Gods VFX Engine</div>
+    <h1>Laboratorio de Animaciones & Fatalities</h1>
+    <p class="subtitle">Inspección fotograma a fotograma, control de calidad y visor integral de los 24 spritesheets del juego</p>
   </header>
 
-  <div class="tabs">
-    <button class="tab-btn tab-red active" onclick="selectFatality('red')">Casa Roja (Herrero)</button>
-    <button class="tab-btn tab-blue" onclick="selectFatality('blue')">Casa Azul (Señor del Mar)</button>
-    <button class="tab-btn tab-green" onclick="selectFatality('green')">Casa Verde (Emperatriz)</button>
-    <button class="tab-btn tab-amber" onclick="selectFatality('amber')">Casa Ámbar (Coloso)</button>
-  </div>
-
-  <div class="stage-container">
-    <div class="canvas-wrapper">
-      <canvas id="stage" width="540" height="304"></canvas>
-    </div>
-
-    <div class="controls">
-      <button class="action-btn" id="playBtn" onclick="togglePlay()">Pausar</button>
-      <button class="action-btn" onclick="restart()">Reiniciar</button>
-      <button class="action-btn" onclick="prevFrame()">◀ Frame</button>
-      <button class="action-btn" onclick="nextFrame()">Frame ▶</button>
-      <div class="slider-group">
-        <span>Frame:</span>
-        <input type="range" id="frameSlider" min="0" max="29" value="0" oninput="setFrame(this.value)">
-        <span id="frameNum" style="font-weight: bold; color: #e2e8f0; width: 20px;">0</span>
+  <div class="lab-layout">
+    <!-- Sidebar: Directory of Animations -->
+    <div class="sidebar-panel">
+      <!-- Category Tabs -->
+      <div class="category-filter">
+        <button class="category-btn active" onclick="filterCategory('all')">Todos (24)</button>
+        <button class="category-btn" onclick="filterCategory('fatalities')">💀 Fatalities (4)</button>
+        <button class="category-btn" onclick="filterCategory('explorador')">🪽 Explorador (3)</button>
+        <button class="category-btn" onclick="filterCategory('nigromante')">👹 Nigromante (4)</button>
+        <button class="category-btn" onclick="filterCategory('cazador')">🗡️ Cazador (3)</button>
+        <button class="category-btn" onclick="filterCategory('bestia')">🐺 Bestia (3)</button>
+        <button class="category-btn" onclick="filterCategory('gigante')">🪨 Gigante (3)</button>
+        <button class="category-btn" onclick="filterCategory('hechicero')">🔮 Hechicero (3)</button>
+        <button class="category-btn" onclick="filterCategory('ui')">🔥 Sello UI (1)</button>
       </div>
-      <div class="slider-group">
-        <span>Velocidad:</span>
-        <input type="range" id="speedSlider" min="20" max="150" value="70" oninput="setSpeed(this.value)">
-        <span id="speedVal">70ms</span>
+
+      <!-- Animation List Items -->
+      <div class="anim-list" id="animList">
+        <!-- Rendered via JS -->
       </div>
     </div>
 
-    <div class="meta-badge" id="metaInfo">
-      30 Frames | 540x304 px | Chroma Key & Soft Borders | Lossless WebP
+    <!-- Main Stage: Canvas & Controls -->
+    <div class="stage-panel">
+      <!-- Stage Toolbar -->
+      <div class="stage-toolbar">
+        <div class="tool-group">
+          <span style="font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase;">Fondo:</span>
+          <button class="tool-btn active" onclick="setBackground('bg-game')">Cósmico</button>
+          <button class="tool-btn" onclick="setBackground('bg-black')">Negro</button>
+          <button class="tool-btn" onclick="setBackground('bg-green')">Chroma</button>
+          <button class="tool-btn" onclick="setBackground('bg-checkered')">Alfa</button>
+        </div>
+        <div class="tool-group">
+          <button class="tool-btn" id="flipBtn" onclick="toggleFlip()">🪞 Espejo (Flip)</button>
+          <button class="tool-btn" id="zoomBtn" onclick="cycleZoom()">🔍 100%</button>
+        </div>
+      </div>
+
+      <!-- Canvas Stage -->
+      <div class="stage-wrapper bg-game" id="stageWrapper">
+        <canvas id="stageCanvas" width="540" height="304"></canvas>
+      </div>
+
+      <!-- Controls Panel -->
+      <div class="controls-panel">
+        <div class="controls-row">
+          <div class="btn-row">
+            <button class="action-btn primary" id="playBtn" onclick="togglePlay()">⏸️ Pausar</button>
+            <button class="action-btn" onclick="restart()">🔄 Reiniciar</button>
+            <button class="action-btn" onclick="stepFrame(-1)">◀ Frame</button>
+            <button class="action-btn" onclick="stepFrame(1)">Frame ▶</button>
+          </div>
+
+          <div class="slider-container">
+            <span style="font-size: 11px; font-weight: 700; color: #94a3b8;">Frame:</span>
+            <input type="range" id="frameSlider" min="0" max="29" value="0" oninput="seekFrame(this.value)">
+            <span class="slider-val" id="frameDisplay">0 / 29</span>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <div class="slider-container" style="max-width: 300px;">
+            <span style="font-size: 11px; font-weight: 700; color: #94a3b8;">Velocidad:</span>
+            <input type="range" id="speedSlider" min="20" max="150" value="70" oninput="changeSpeed(this.value)">
+            <span class="slider-val" id="speedDisplay">70ms</span>
+          </div>
+
+          <div class="btn-row">
+            <span style="font-size: 11px; color: #64748b;">Atajos: [Espacio] Play/Pausa | [← / →] Cuadro por cuadro</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Technical Meta Info -->
+      <div class="info-card" id="infoCard">
+        <div class="info-title" id="infoTitle">Cargando...</div>
+        <div class="info-desc" id="infoDesc">...</div>
+        <div class="meta-tags" id="metaTags"></div>
+      </div>
     </div>
   </div>
 
   <script>
-    const sheets = {
-      red: "/vfx/fatality_nigromante_red_b64.webp",
-      blue: "/vfx/fatality_nigromante_blue_b64.webp",
-      green: "/vfx/fatality_nigromante_green_b64.webp",
-      amber: "/vfx/fatality_nigromante_amber_b64.webp"
-    };
+    const ANIMATIONS = [
+      // FATALITIES
+      {
+        id: "fatality-red",
+        category: "fatalities",
+        char: "Nigromante",
+        title: "Fatality vs Casa Roja (Herrero)",
+        desc: "El Nigromante libera el espíritu ígneo del espejo de obsidiana, atravesando el pecho del Herrero Nórdico e incinerándolo en cenizas divinas.",
+        src: "/vfx/fatality_nigromante_red_b64.webp",
+        frames: 30, frameW: 540, frameH: 304, type: "spritesheet",
+        badge: "FATALITY", badgeColor: "#ef4444"
+      },
+      {
+        id: "fatality-blue",
+        category: "fatalities",
+        char: "Nigromante",
+        title: "Fatality vs Casa Azul (Señor del Mar)",
+        desc: "Fauces abisales y zarcillos sombríos emergen del espejo para consumir al Soberano de las Mareas en un torbellino marino oscuro.",
+        src: "/vfx/fatality_nigromante_blue_b64.webp",
+        frames: 30, frameW: 540, frameH: 304, type: "spritesheet",
+        badge: "FATALITY", badgeColor: "#3b82f6"
+      },
+      {
+        id: "fatality-green",
+        category: "fatalities",
+        char: "Nigromante",
+        title: "Fatality vs Casa Verde (Emperatriz)",
+        desc: "Miasma púrpura y zarcillos espectrales envuelven a la Emperatriz Druida, desvaneciendo su espíritu en flores marchitas y runas.",
+        src: "/vfx/fatality_nigromante_green_b64.webp",
+        frames: 30, frameW: 540, frameH: 304, type: "spritesheet",
+        badge: "FATALITY", badgeColor: "#10b981"
+      },
+      {
+        id: "fatality-amber",
+        category: "fatalities",
+        char: "Nigromante",
+        title: "Fatality vs Casa Ámbar (Coloso)",
+        desc: "El titán demoníaco del espejo fragmenta la coraza pétrea del Coloso Dorado en esquirlas incandescentes de obsidiana.",
+        src: "/vfx/fatality_nigromante_amber_b64.webp",
+        frames: 30, frameW: 540, frameH: 304, type: "spritesheet",
+        badge: "FATALITY", badgeColor: "#f59e0b"
+      },
 
-    const canvas = document.getElementById('stage');
-    const ctx = canvas.getContext('2d');
-    const frameSlider = document.getElementById('frameSlider');
-    const frameNum = document.getElementById('frameNum');
-    const playBtn = document.getElementById('playBtn');
+      // EXPLORADOR MOVES
+      {
+        id: "ex-1",
+        category: "explorador",
+        char: "Explorador",
+        title: "Mov 1: Deslizamiento Celestial & Estocada",
+        desc: "Desplazamiento horizontal a ras de suelo con impacto frontal de lanza sagrada de luz.",
+        src: "/vfx/explorador_var1_b64.webp",
+        frames: 30, frameW: 540, frameH: 304, type: "spritesheet",
+        badge: "MOV 1", badgeColor: "#38bdf8"
+      },
+      {
+        id: "ex-2",
+        category: "explorador",
+        char: "Explorador",
+        title: "Mov 2: Ciclón de Plumas & Tajo Creciente",
+        desc: "Giro acrobático en espiral ascendente con cuchillas aladas de energía solar.",
+        src: "/vfx/explorador_var2_b64.webp",
+        frames: 30, frameW: 540, frameH: 304, type: "spritesheet",
+        badge: "MOV 2", badgeColor: "#38bdf8"
+      },
+      {
+        id: "ex-3",
+        category: "explorador",
+        char: "Explorador",
+        title: "Mov 3: Despliegue Alado & Caída Solar en Picada",
+        desc: "Salto de gran altura con impacto en picada desatando una onda de choque radiante.",
+        src: "/vfx/explorador_var3_b64.webp",
+        frames: 30, frameW: 540, frameH: 304, type: "spritesheet",
+        badge: "MOV 3", badgeColor: "#38bdf8"
+      },
 
+      // NIGROMANTE MOVES
+      {
+        id: "ni-1",
+        category: "nigromante",
+        char: "Nigromante",
+        title: "Mov 1: Despertar del Espejo & Fauces Demoníacas",
+        desc: "Apertura del espejo de obsidiana y mordedura espectral a media distancia.",
+        src: "/vfx/nigromante_var1_b64.webp",
+        frames: 30, frameW: 540, frameH: 304, type: "spritesheet",
+        badge: "MOV 1", badgeColor: "#8b5cf6"
+      },
+      {
+        id: "ni-2",
+        category: "nigromante",
+        char: "Nigromante",
+        title: "Mov 2: Látigo de Zarcillos & Pisotón de Miasma",
+        desc: "Ataque veloz con el brazo mutado en tentáculo azotando el terreno.",
+        src: "/vfx/nigromante_var2_b64.webp",
+        frames: 30, frameW: 540, frameH: 304, type: "spritesheet",
+        badge: "MOV 2", badgeColor: "#8b5cf6"
+      },
+      {
+        id: "ni-3",
+        category: "nigromante",
+        char: "Nigromante",
+        title: "Mov 3: Espectros Gemelos & Vórtice de Almas",
+        desc: "Invocación de sombras que giran absorbiendo la vitalidad del oponente.",
+        src: "/vfx/nigromante_var3_b64.webp",
+        frames: 30, frameW: 540, frameH: 304, type: "spritesheet",
+        badge: "MOV 3", badgeColor: "#8b5cf6"
+      },
+      {
+        id: "ni-4",
+        category: "nigromante",
+        char: "Nigromante",
+        title: "Mov 4: Erupción del Titán Oni & Exilio al Vacío",
+        desc: "Transformación colosal que expulsa una onda de choque devastadora.",
+        src: "/vfx/nigromante_var4_b64.webp",
+        frames: 30, frameW: 540, frameH: 304, type: "spritesheet",
+        badge: "MOV 4", badgeColor: "#8b5cf6"
+      },
+
+      // CAZADOR MOVES
+      {
+        id: "cz-1",
+        category: "cazador",
+        char: "Cazador",
+        title: "Mov 1: Embestida Sombría & Doble Luna",
+        desc: "Ataque rápido cuerpo a cuerpo con doble corte cruzado de cuchillas solares.",
+        src: "/vfx/cazador_var1_b64.webp",
+        frames: 30, frameW: 540, frameH: 304, type: "spritesheet",
+        badge: "MOV 1", badgeColor: "#ec4899"
+      },
+      {
+        id: "cz-2",
+        category: "cazador",
+        char: "Cazador",
+        title: "Mov 2: Salto Fantasma & Lluvia de Shurikens",
+        desc: "Esquiva ágil hacia atrás con lanzamiento de proyectiles lacerantes.",
+        src: "/vfx/cazador_var2_b64.webp",
+        frames: 30, frameW: 540, frameH: 304, type: "spritesheet",
+        badge: "MOV 2", badgeColor: "#ec4899"
+      },
+      {
+        id: "cz-3",
+        category: "cazador",
+        char: "Cazador",
+        title: "Mov 3: Emboscada Sigilosa & Remate Decapitador",
+        desc: "Teletransportación a la espalda de la víctima con estocada crítica.",
+        src: "/vfx/cazador_var3_b64.webp",
+        frames: 30, frameW: 540, frameH: 304, type: "spritesheet",
+        badge: "MOV 3", badgeColor: "#ec4899"
+      },
+
+      // BESTIA MOVES
+      {
+        id: "bs-1",
+        category: "bestia",
+        char: "Bestia",
+        title: "Mov 1: Abalanzamiento Primal & Mordida Feroz",
+        desc: "Salto salvaje derribando a la presa con mandíbulas devastadoras.",
+        src: "/vfx/bestia_var1_b64.webp",
+        frames: 30, frameW: 540, frameH: 304, type: "spritesheet",
+        badge: "MOV 1", badgeColor: "#f97316"
+      },
+      {
+        id: "bs-2",
+        category: "bestia",
+        char: "Bestia",
+        title: "Mov 2: Frenesí de Garras & Barrido de Cola",
+        desc: "Múltiples zarpazos en abanico combinados con impacto de cola pesada.",
+        src: "/vfx/bestia_var2_b64.webp",
+        frames: 30, frameW: 540, frameH: 304, type: "spritesheet",
+        badge: "MOV 2", badgeColor: "#f97316"
+      },
+      {
+        id: "bs-3",
+        category: "bestia",
+        char: "Bestia",
+        title: "Mov 3: Rugido de Ápex & Despedazamiento",
+        desc: "Rugido sónico aturdidor seguido de aplastamiento contra el suelo.",
+        src: "/vfx/bestia_var3_b64.webp",
+        frames: 30, frameW: 540, frameH: 304, type: "spritesheet",
+        badge: "MOV 3", badgeColor: "#f97316"
+      },
+
+      // GIGANTE MOVES
+      {
+        id: "gi-1",
+        category: "gigante",
+        char: "Gigante",
+        title: "Mov 1: Tajo Devastador de Mazo de Obsidiana",
+        desc: "Barrido horizontal de maza ciclópea que arrasa con cualquier defensa.",
+        src: "/vfx/gigante_var1_b64.webp",
+        frames: 30, frameW: 540, frameH: 304, type: "spritesheet",
+        badge: "MOV 1", badgeColor: "#eab308"
+      },
+      {
+        id: "gi-2",
+        category: "gigante",
+        char: "Gigante",
+        title: "Mov 2: Pisotón Sísmico & Ruptura de Tierra",
+        desc: "Impacto del pie titánico que fractura el suelo en fragmentos de roca.",
+        src: "/vfx/gigante_var2_b64.webp",
+        frames: 30, frameW: 540, frameH: 304, type: "spritesheet",
+        badge: "MOV 2", badgeColor: "#eab308"
+      },
+      {
+        id: "gi-3",
+        category: "gigante",
+        char: "Gigante",
+        title: "Mov 3: Golpe Vertical Aplasta-Cráneos",
+        desc: "Descenso implacable con ambas manos aplastando el objetivo con peso cósmico.",
+        src: "/vfx/gigante_var3_b64.webp",
+        frames: 30, frameW: 540, frameH: 304, type: "spritesheet",
+        badge: "MOV 3", badgeColor: "#eab308"
+      },
+
+      // HECHICERO MOVES
+      {
+        id: "he-1",
+        category: "hechicero",
+        char: "Hechicero",
+        title: "Mov 1: Invocación de Runas & Orbe Arcano",
+        desc: "Conjuración de sigilos flotantes y disparo de proyectil místico concentrado.",
+        src: "/vfx/hechicero_var1_b64.webp",
+        frames: 30, frameW: 540, frameH: 304, type: "spritesheet",
+        badge: "MOV 1", badgeColor: "#06b6d4"
+      },
+      {
+        id: "he-2",
+        category: "hechicero",
+        char: "Hechicero",
+        title: "Mov 2: Teletransporte Arcano & Onda Astral",
+        desc: "Desaparición dimensional y reaparición liberando una onda de choque estelar.",
+        src: "/vfx/hechicero_var2_b64.webp",
+        frames: 30, frameW: 540, frameH: 304, type: "spritesheet",
+        badge: "MOV 2", badgeColor: "#06b6d4"
+      },
+      {
+        id: "he-3",
+        category: "hechicero",
+        char: "Hechicero",
+        title: "Mov 3: Lluvia de Meteoros & Fisura del Vacío",
+        desc: "Apertura de un portal cósmico que bombardea el área con fragmentos astrales.",
+        src: "/vfx/hechicero_var3_b64.webp",
+        frames: 30, frameW: 540, frameH: 304, type: "spritesheet",
+        badge: "MOV 3", badgeColor: "#06b6d4"
+      },
+
+      // UI / SPECIAL EFFECTS
+      {
+        id: "ui-seal",
+        category: "ui",
+        char: "Interfaz",
+        title: "Sello Rúnico de Batalla (Llamas Incandescentes)",
+        desc: "Sello oficial de Savage Gods con la 'V' en llamas incandescentes para entrar a la guerra.",
+        src: "/assets/battle_seal_animated.webp",
+        frames: 30, frameW: 360, frameH: 360, type: "animated_webp",
+        badge: "SELLO", badgeColor: "#f97316"
+      }
+    ];
+
+    // State
+    let currentAnim = ANIMATIONS[0];
+    let currentCategory = 'all';
     let currentFrame = 0;
     let isPlaying = true;
     let speed = 70;
+    let isFlipped = false;
+    let zoomLevel = 1.0;
     let timerId = null;
-    let currentImage = new Image();
+    let currentImg = new Image();
 
-    function loadSheet(key) {
-      currentImage = new Image();
-      currentImage.onload = () => {
+    // DOM Elements
+    const animListEl = document.getElementById('animList');
+    const canvas = document.getElementById('stageCanvas');
+    const ctx = canvas.getContext('2d');
+    const stageWrapper = document.getElementById('stageWrapper');
+    const playBtn = document.getElementById('playBtn');
+    const frameSlider = document.getElementById('frameSlider');
+    const frameDisplay = document.getElementById('frameDisplay');
+    const speedSlider = document.getElementById('speedSlider');
+    const speedDisplay = document.getElementById('speedDisplay');
+    const flipBtn = document.getElementById('flipBtn');
+    const zoomBtn = document.getElementById('zoomBtn');
+    const infoTitle = document.getElementById('infoTitle');
+    const infoDesc = document.getElementById('infoDesc');
+    const metaTags = document.getElementById('metaTags');
+
+    function renderList() {
+      animListEl.innerHTML = '';
+      const filtered = ANIMATIONS.filter(a => currentCategory === 'all' || a.category === currentCategory);
+
+      filtered.forEach(anim => {
+        const item = document.createElement('div');
+        item.className = 'anim-item' + (anim.id === currentAnim.id ? ' active' : '');
+        item.onclick = () => selectAnim(anim.id);
+
+        item.innerHTML = `
+          <div class="anim-item-header">
+            <span class="anim-item-title">${anim.title}</span>
+            <span class="anim-item-badge" style="background: ${anim.badgeColor}22; color: ${anim.badgeColor}; border: 1px solid ${anim.badgeColor}66;">
+              ${anim.badge}
+            </span>
+          </div>
+          <div class="anim-item-char">🎭 ${anim.char}</div>
+        `;
+        animListEl.appendChild(item);
+      });
+    }
+
+    function filterCategory(cat) {
+      currentCategory = cat;
+      document.querySelectorAll('.category-btn').forEach(btn => btn.classList.remove('active'));
+      event.target.classList.add('active');
+      renderList();
+    }
+
+    function selectAnim(id) {
+      const found = ANIMATIONS.find(a => a.id === id);
+      if (!found) return;
+      currentAnim = found;
+      currentFrame = 0;
+
+      // Update Slider max
+      frameSlider.max = currentAnim.frames - 1;
+      frameSlider.value = 0;
+      frameDisplay.innerText = `0 / ${currentAnim.frames - 1}`;
+
+      // Update Canvas Dimensions
+      canvas.width = currentAnim.frameW;
+      canvas.height = currentAnim.frameH;
+
+      // Update Info Card
+      infoTitle.innerHTML = `${currentAnim.title} <span class="anim-item-badge" style="background: ${currentAnim.badgeColor}22; color: ${currentAnim.badgeColor}; border: 1px solid ${currentAnim.badgeColor}66;">${currentAnim.badge}</span>`;
+      infoDesc.innerText = currentAnim.desc;
+      metaTags.innerHTML = `
+        <span class="meta-tag">Clase: ${currentAnim.char}</span>
+        <span class="meta-tag">Fotogramas: ${currentAnim.frames}</span>
+        <span class="meta-tag">Resolución: ${currentAnim.frameW} x ${currentAnim.frameH} px</span>
+        <span class="meta-tag">Archivo: ${currentAnim.src}</span>
+      `;
+
+      // Load Image
+      currentImg = new Image();
+      currentImg.onload = () => {
         render();
       };
-      currentImage.src = sheets[key];
+      currentImg.src = currentAnim.src;
+
+      renderList();
     }
 
     function render() {
-      if (!currentImage.complete) return;
-      ctx.clearRect(0, 0, 540, 304);
-      // Sprite sheet is 16200 x 304 (30 frames * 540)
-      ctx.drawImage(
-        currentImage,
-        currentFrame * 540, 0, 540, 304,
-        0, 0, 540, 304
-      );
+      if (!currentImg.complete) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.save();
+      if (isFlipped) {
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+      }
+
+      if (currentAnim.type === 'spritesheet') {
+        const sx = currentFrame * currentAnim.frameW;
+        ctx.drawImage(
+          currentImg,
+          sx, 0, currentAnim.frameW, currentAnim.frameH,
+          0, 0, canvas.width, canvas.height
+        );
+      } else {
+        // Animated standalone webp
+        ctx.drawImage(currentImg, 0, 0, canvas.width, canvas.height);
+      }
+
+      ctx.restore();
+
       frameSlider.value = currentFrame;
-      frameNum.innerText = currentFrame;
+      frameDisplay.innerText = `${currentFrame} / ${currentAnim.frames - 1}`;
     }
 
     function tick() {
       if (!isPlaying) return;
-      currentFrame = (currentFrame + 1) % 30;
+      currentFrame = (currentFrame + 1) % currentAnim.frames;
       render();
       timerId = setTimeout(tick, speed);
     }
 
     function togglePlay() {
       isPlaying = !isPlaying;
-      playBtn.innerText = isPlaying ? 'Pausar' : 'Reproducir';
+      playBtn.innerHTML = isPlaying ? '⏸️ Pausar' : '▶️ Reproducir';
       if (isPlaying) tick();
       else if (timerId) clearTimeout(timerId);
     }
@@ -255,37 +853,65 @@
       render();
     }
 
-    function prevFrame() {
+    function stepFrame(dir) {
       if (isPlaying) togglePlay();
-      currentFrame = (currentFrame - 1 + 30) % 30;
+      currentFrame = (currentFrame + dir + currentAnim.frames) % currentAnim.frames;
       render();
     }
 
-    function nextFrame() {
-      if (isPlaying) togglePlay();
-      currentFrame = (currentFrame + 1) % 30;
-      render();
-    }
-
-    function setFrame(val) {
+    function seekFrame(val) {
       if (isPlaying) togglePlay();
       currentFrame = parseInt(val, 10);
       render();
     }
 
-    function setSpeed(val) {
+    function changeSpeed(val) {
       speed = parseInt(val, 10);
-      document.getElementById('speedVal').innerText = speed + 'ms';
+      speedDisplay.innerText = speed + 'ms';
     }
 
-    function selectFatality(key) {
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    function setBackground(className) {
+      stageWrapper.className = `stage-wrapper ${className}`;
+      document.querySelectorAll('.tool-btn').forEach(btn => {
+        if (['Cósmico', 'Negro', 'Chroma', 'Alfa'].includes(btn.innerText)) {
+          btn.classList.remove('active');
+        }
+      });
       event.target.classList.add('active');
-      loadSheet(key);
     }
 
-    // Initial load: Casa Roja
-    loadSheet('red');
+    function toggleFlip() {
+      isFlipped = !isFlipped;
+      flipBtn.classList.toggle('active', isFlipped);
+      render();
+    }
+
+    function cycleZoom() {
+      if (zoomLevel === 1.0) zoomLevel = 1.25;
+      else if (zoomLevel === 1.25) zoomLevel = 1.5;
+      else zoomLevel = 1.0;
+
+      canvas.style.transform = `scale(${zoomLevel})`;
+      zoomBtn.innerText = `🔍 ${Math.round(zoomLevel * 100)}%`;
+    }
+
+    // Keyboard controls
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        togglePlay();
+      } else if (e.code === 'ArrowRight') {
+        e.preventDefault();
+        stepFrame(1);
+      } else if (e.code === 'ArrowLeft') {
+        e.preventDefault();
+        stepFrame(-1);
+      }
+    });
+
+    // Initialize
+    renderList();
+    selectAnim("fatality-red");
     tick();
   </script>
 </body>
