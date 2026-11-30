@@ -534,7 +534,7 @@
   <header>
     <div class="header-badge">⚔️ Savage Gods VFX Engine</div>
     <h1>Laboratorio de Animaciones & Fatalities</h1>
-    <p class="subtitle">Inspección fotograma a fotograma, control de calidad y reproductor integral de los 28 spritesheets del juego</p>
+    <p class="subtitle">Inspección fotograma a fotograma, control de calidad y reproductor integral de los 27 spritesheets de combate del juego</p>
   </header>
 
   <div class="lab-layout">
@@ -542,12 +542,12 @@
     <div class="sidebar-panel">
       <div class="sidebar-title">
         <span>Catálogo de Movimientos</span>
-        <span id="catalogCount" style="color: #f59e0b; font-weight: 800;">28 Assets</span>
+        <span id="catalogCount" style="color: #f59e0b; font-weight: 800;">27 Movimientos</span>
       </div>
 
       <!-- Category Tabs -->
       <div class="category-filter">
-        <button class="category-btn active" onclick="filterCategory('all', this)">Todos (28)</button>
+        <button class="category-btn active" onclick="filterCategory('all', this)">Todos (27)</button>
         <button class="category-btn" onclick="filterCategory('fatalities', this)">💀 Fatalities (8)</button>
         <button class="category-btn" onclick="filterCategory('explorador', this)">🪽 Explorador (3)</button>
         <button class="category-btn" onclick="filterCategory('nigromante', this)">👹 Nigromante (4)</button>
@@ -555,7 +555,6 @@
         <button class="category-btn" onclick="filterCategory('bestia', this)">🐺 Bestia (3)</button>
         <button class="category-btn" onclick="filterCategory('gigante', this)">🪨 Gigante (3)</button>
         <button class="category-btn" onclick="filterCategory('hechicero', this)">🔮 Hechicero (3)</button>
-        <button class="category-btn" onclick="filterCategory('ui', this)">🔥 Sello UI (1)</button>
       </div>
 
       <!-- Animation List Items -->
@@ -950,18 +949,6 @@
         src: "/vfx/hechicero_var3_b64.webp",
         frames: 30, frameW: 540, frameH: 304, type: "spritesheet",
         badge: "MOV 3", badgeColor: "#06b6d4"
-      },
-
-      // UI / SPECIAL EFFECTS
-      {
-        id: "ui-seal",
-        category: "ui",
-        char: "Interfaz",
-        title: "Sello Rúnico de Batalla (Llamas Incandescentes)",
-        desc: "Sello oficial de Savage Gods con la 'V' en llamas incandescentes para entrar a la guerra.",
-        src: "/assets/battle_seal_animated.webp",
-        frames: 30, frameW: 360, frameH: 360, type: "animated_webp",
-        badge: "SELLO", badgeColor: "#f97316"
       }
     ];
 
