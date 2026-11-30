@@ -590,9 +590,26 @@
           <button class="tool-btn" onclick="setBackground('bg-checkered', this)">Alfa</button>
         </div>
         <div class="tool-group">
-          <button class="tool-btn active" id="vfxToggleBtn" onclick="toggleVFX()" style="border-color: #f59e0b; color: #fbbf24; font-weight: 800;" title="Alternar efectos cinemáticos del juego (Aura de vacío, runas en suelo, esquirlas, resplandor divino y anti-corte celestial)">✨ Efectos del Juego: ON</button>
+          <button class="tool-btn active" id="vfxToggleBtn" onclick="toggleVFX()" style="border-color: #f59e0b; color: #fbbf24; font-weight: 800;" title="Alternar efectos cinemáticos del juego">✨ Efectos del Juego: ON</button>
+          <button class="tool-btn" id="guidesBtn" onclick="toggleGuides()" style="border-color: #10b981; color: #34d399; font-weight: 700;" title="Mostrar cotas de medición en píxeles y dimensiones reales de las fichas">📏 Medidas</button>
           <button class="tool-btn" id="flipBtn" onclick="toggleFlip()">🪞 Espejo (Flip)</button>
           <button class="tool-btn" id="zoomBtn" onclick="cycleZoom()">🔍 100%</button>
+        </div>
+      </div>
+
+      <!-- Measurement & Opacity Toolbar: Row 2 -->
+      <div class="stage-toolbar" style="margin-top: 6px; padding: 6px 12px; background: rgba(15, 23, 42, 0.75); border-radius: 8px; border: 1px solid #1e293b;">
+        <div class="tool-group" style="gap: 14px; flex-wrap: wrap;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="font-size: 11px; font-weight: 700; color: #fbbf24;">👁️ Opacidad Personajes:</span>
+            <input type="range" id="opacitySlider" min="0" max="100" value="100" oninput="changeAnimOpacity(this.value)" style="width: 85px;">
+            <span id="opacityDisplay" style="font-size: 11px; font-weight: 800; color: #f1f5f9; min-width: 36px;">100%</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <span style="font-size: 11px; font-weight: 700; color: #94a3b8;">Escala:</span>
+            <button class="tool-btn active" id="scaleNativeBtn" onclick="setBoardScale('native', this)">100% Nativa (540x304)</button>
+            <button class="tool-btn" id="scaleGameBtn" onclick="setBoardScale('game', this)">🎮 Escala Juego (412x232)</button>
+          </div>
         </div>
       </div>
 
@@ -1067,6 +1084,9 @@
     }
 
     let showGameVFX = true;
+    let showGuides = false;
+    let animOpacity = 1.0;
+    let boardScaleMode = 'native'; // 'native' (540x304) or 'game' (412x232)
 
     function toggleVFX() {
       showGameVFX = !showGameVFX;
@@ -1084,6 +1104,31 @@
           btn.innerText = '⚪ Efectos del Juego: OFF';
         }
       }
+      render();
+    }
+
+    function toggleGuides() {
+      showGuides = !showGuides;
+      const btn = document.getElementById('guidesBtn');
+      if (btn) {
+        btn.classList.toggle('active', showGuides);
+        btn.style.color = showGuides ? '#34d399' : '#94a3b8';
+      }
+      updateBoardBackground();
+      render();
+    }
+
+    function changeAnimOpacity(val) {
+      animOpacity = parseInt(val, 10) / 100;
+      const disp = document.getElementById('opacityDisplay');
+      if (disp) disp.innerText = `${val}%`;
+      render();
+    }
+
+    function setBoardScale(mode, btn) {
+      boardScaleMode = mode;
+      document.querySelectorAll('#scaleNativeBtn, #scaleGameBtn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
       render();
     }
 
@@ -1204,13 +1249,29 @@
         }
       }
 
+      ctx.globalAlpha = animOpacity;
+
       if (currentAnim.type === 'spritesheet') {
         const sx = currentFrame * currentAnim.frameW;
-        ctx.drawImage(
-          currentImg,
-          sx, 0, currentAnim.frameW, currentAnim.frameH,
-          0, 0, canvas.width, canvas.height
-        );
+        if (boardScaleMode === 'game') {
+          // Exact Game Engine overlay scale (412x232 centered in the 540x304 canvas)
+          const scale = 412 / 540;
+          const drawW = currentAnim.frameW * scale;
+          const drawH = currentAnim.frameH * scale;
+          const drawX = (canvas.width - drawW) / 2;
+          const drawY = (canvas.height - drawH) / 2 + 10;
+          ctx.drawImage(
+            currentImg,
+            sx, 0, currentAnim.frameW, currentAnim.frameH,
+            drawX, drawY, drawW, drawH
+          );
+        } else {
+          ctx.drawImage(
+            currentImg,
+            sx, 0, currentAnim.frameW, currentAnim.frameH,
+            0, 0, canvas.width, canvas.height
+          );
+        }
       } else {
         ctx.drawImage(currentImg, 0, 0, canvas.width, canvas.height);
       }
@@ -1249,6 +1310,54 @@
         ctx.beginPath();
         ctx.ellipse(beamX, 0, 95, 48, 0, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
+      }
+
+      // 6. MEASUREMENT CALIPERS & GUIDES OVERLAY (When guides are active)
+      if (showGuides) {
+        ctx.save();
+        const sovX = 360;
+        const sovY = 195;
+        const attX = 277;
+        const attY = 195;
+
+        ctx.strokeStyle = '#34d399';
+        ctx.fillStyle = '#34d399';
+        ctx.lineWidth = 1.5;
+        ctx.font = 'bold 9.5px monospace';
+
+        // Crosshairs on Sovereign (0,0) and Attacker (-1,0)
+        ctx.beginPath();
+        ctx.moveTo(sovX - 8, sovY); ctx.lineTo(sovX + 8, sovY);
+        ctx.moveTo(sovX, sovY - 8); ctx.lineTo(sovX, sovY + 8);
+        ctx.moveTo(attX - 8, attY); ctx.lineTo(attX + 8, attY);
+        ctx.moveTo(attX, attY - 8); ctx.lineTo(attX, attY + 8);
+        ctx.stroke();
+
+        ctx.fillText('Soberano (0,0)', sovX - 35, sovY + 20);
+        ctx.fillText('Atacante (-1,0)', attX - 42, attY + 20);
+
+        // Center-to-center distance caliper (83.1 px)
+        ctx.strokeStyle = '#fbbf24';
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.moveTo(attX, 238); ctx.lineTo(sovX, 238);
+        ctx.moveTo(attX, 233); ctx.lineTo(attX, 243);
+        ctx.moveTo(sovX, 233); ctx.lineTo(sovX, 243);
+        ctx.stroke();
+        ctx.fillText('↔ 83.1 px (1 Hex)', (attX + sovX) / 2 - 50, 252);
+
+        // Sovereign Bounding Box (height ~140px, foot at y=200)
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.75)';
+        ctx.setLineDash([4, 3]);
+        ctx.strokeRect(sovX - 40, sovY - 95, 80, 135);
+        ctx.fillText('90x135px', sovX - 25, sovY - 100);
+
+        // Attacker Bounding Box
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
+        ctx.strokeRect(attX - 65, attY - 100, 130, 140);
+        ctx.fillText('130x140px', attX - 30, attY - 105);
+
         ctx.restore();
       }
 
@@ -1307,14 +1416,15 @@
                       currentAnim.id.includes('amber') ? 'amber' : 'green';
 
       const houseConfigs = {
-        green: { name: 'Casa Verde (Emperatriz)', fill: '#14532d', stroke: '#22c55e', text: '#86efac', emblem: '🌿' },
-        red: { name: 'Casa Roja (Herrero)', fill: '#7f1d1d', stroke: '#ef4444', text: '#fca5a5', emblem: '🔥' },
-        blue: { name: 'Casa Azul (Señor del Mar)', fill: '#1e3a8a', stroke: '#3b82f6', text: '#93c5fd', emblem: '🌊' },
-        amber: { name: 'Casa Ámbar (Coloso)', fill: '#78350f', stroke: '#f59e0b', text: '#fde047', emblem: '⚡' }
+        green: { name: 'Casa Verde (Emperatriz)', fill: '#15803d', stroke: '#22c55e', glow: 'rgba(34, 197, 94, 0.65)', emblem: '🌿' },
+        red: { name: 'Casa Roja (Herrero)', fill: '#b91c1c', stroke: '#ef4444', glow: 'rgba(239, 68, 68, 0.65)', emblem: '🔥' },
+        blue: { name: 'Casa Azul (Señor del Mar)', fill: '#1d4ed8', stroke: '#3b82f6', glow: 'rgba(59, 130, 246, 0.65)', emblem: '🌊' },
+        amber: { name: 'Casa Ámbar (Coloso)', fill: '#b45309', stroke: '#f59e0b', glow: 'rgba(245, 158, 11, 0.65)', emblem: '⚡' }
       };
       const hCfg = houseConfigs[houseId];
 
-      const HEX_R = 40;
+      // Exact Savage Gods engine dimensions (hexMath.ts)
+      const HEX_SIZE = 48;
       const SQ3 = Math.sqrt(3);
 
       function hexPoints(cx, cy, r) {
@@ -1326,21 +1436,21 @@
         return pts.join(' ');
       }
 
-      // Sovereign hex matches where the victim stands (around x = 360, y = 205)
+      // Center of clash: Soberano sits on (0,0) at (360, 195)
       const sovCx = 360;
-      const sovCy = 205;
+      const sovCy = 195;
 
       const boardCells = [
         // Center: Besieged Sovereign Hex (Target of the Fatality!)
         { q: 0, r: 0, type: 'sovereign' },
 
-        // Ring 1: The 6 encircling besiegers around the Sovereign
-        { q: -1, r: 0, type: 'attacker', role: isExplorador ? '🪽 EX' : isNigromante ? '👹 NI' : '🗡️ CZ' },
-        { q: 0, r: -1, type: 'besieger', role: '🐺 BS', house: '#ef4444' },
-        { q: 1, r: -1, type: 'besieger', role: '🪨 GI', house: '#f59e0b' },
-        { q: 1, r: 0, type: 'besieger', role: '🔮 HE', house: '#a855f7' },
-        { q: 0, r: 1, type: 'besieger', role: '🗡️ CZ', house: '#3b82f6' },
-        { q: -1, r: 1, type: 'besieger', role: '⚔️ CZ', house: '#10b981' },
+        // Ring 1: The 6 encircling besiegers around the Sovereign (Distance 1 Hex = 83.1px)
+        { q: -1, r: 0, type: 'attacker', role: isExplorador ? '🪽 EX' : isNigromante ? '👹 NI' : '🗡️ CZ', name: isExplorador ? 'EXPLORADOR' : isNigromante ? 'NIGROMANTE' : 'CAZADOR' },
+        { q: 0, r: -1, type: 'besieger', role: '🐺 BS', name: 'BESTIA', fill: '#b91c1c', stroke: '#ef4444' },
+        { q: 1, r: -1, type: 'besieger', role: '🪨 GI', name: 'GIGANTE', fill: '#b45309', stroke: '#f59e0b' },
+        { q: 1, r: 0, type: 'besieger', role: '🔮 HE', name: 'HECHICERO', fill: '#581c87', stroke: '#c084fc' },
+        { q: 0, r: 1, type: 'besieger', role: '🗡️ CZ', name: 'CAZADOR', fill: '#1d4ed8', stroke: '#3b82f6' },
+        { q: -1, r: 1, type: 'besieger', role: '⚔️ AL', name: 'ALIADO', fill: '#15803d', stroke: '#22c55e' },
 
         // Ring 2: Board perimeter hexes
         { q: -2, r: 0, type: 'empty' },
@@ -1365,81 +1475,124 @@
       let svgContent = `
         <defs>
           <filter id="hexGlow" x="-20%" y="-20%" width="140%" height="140%">
-            <feGaussianBlur stdDeviation="3" result="blur" />
+            <feGaussianBlur stdDeviation="3.5" result="blur" />
             <feComposite in="SourceGraphic" in2="blur" operator="over" />
           </filter>
           <radialGradient id="boardVoidRadial" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#1e293b" stopOpacity="0.5" />
-            <stop offset="70%" stopColor="#0b1120" stopOpacity="0.85" />
-            <stop offset="100%" stopColor="#020617" stopOpacity="0.95" />
+            <stop offset="0%" stopColor="#1e293b" stopOpacity="0.55" />
+            <stop offset="70%" stopColor="#0b1120" stopOpacity="0.88" />
+            <stop offset="100%" stopColor="#020617" stopOpacity="0.98" />
           </radialGradient>
         </defs>
 
-        <!-- Board Surface -->
+        <!-- Board Surface Backdrop -->
         <rect width="540" height="304" fill="url(#boardVoidRadial)" />
 
-        <!-- Starfield & Board Cosmic Geometry -->
-        <circle cx="${sovCx}" cy="${sovCy}" r="190" fill="none" stroke="rgba(56, 189, 248, 0.12)" stroke-width="1.5" stroke-dasharray="14 8" />
-        <circle cx="${sovCx}" cy="${sovCy}" r="130" fill="none" stroke="rgba(250, 204, 21, 0.16)" stroke-width="1.2" stroke-dasharray="8 6" />
+        <!-- Outer Boundary Geometry -->
+        <circle cx="${sovCx}" cy="${sovCy}" r="195" fill="none" stroke="rgba(56, 189, 248, 0.14)" stroke-width="1.5" stroke-dasharray="14 8" />
+        <circle cx="${sovCx}" cy="${sovCy}" r="135" fill="none" stroke="rgba(250, 204, 21, 0.18)" stroke-width="1.2" stroke-dasharray="8 6" />
       `;
 
+      // 1. Draw all hex tiles & piece tokens
       boardCells.forEach(cell => {
-        const cx = sovCx + HEX_R * SQ3 * (cell.q + cell.r / 2);
-        const cy = sovCy + HEX_R * 1.5 * cell.r;
+        const cx = sovCx + HEX_SIZE * SQ3 * (cell.q + cell.r / 2);
+        const cy = sovCy + HEX_SIZE * 1.5 * cell.r;
 
-        if (cx < -40 || cx > 580 || cy < -40 || cy > 350) return;
+        if (cx < -50 || cx > 590 || cy < -50 || cy > 360) return;
 
-        const pts = hexPoints(cx, cy, HEX_R - 2);
+        const tilePts = hexPoints(cx, cy, HEX_SIZE);
+        const tokenPts = hexPoints(cx, cy, HEX_SIZE - 4);
+        const shadowPts = hexPoints(cx, cy + 4, HEX_SIZE - 4);
 
         if (cell.type === 'sovereign') {
+          // Besieged Sovereign Token (Center of Fatality!)
           svgContent += `
             <g>
-              <polygon points="${hexPoints(cx, cy + 4, HEX_R - 2)}" fill="#020617" opacity="0.85" />
-              <polygon points="${pts}" fill="${hCfg.fill}" stroke="${hCfg.stroke}" stroke-width="2.5" filter="url(#hexGlow)" />
-              <polygon points="${hexPoints(cx, cy, HEX_R - 7)}" fill="none" stroke="${hCfg.stroke}" stroke-width="1" stroke-dasharray="4 3" opacity="0.8" />
-              <text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="16" fill="#facc15">👑</text>
-              <text x="${cx}" y="${cy + 13}" text-anchor="middle" font-size="8.5" font-weight="900" fill="#f1f5f9" letter-spacing="0.5">SOBERANO</text>
-              <g transform="translate(${cx}, ${cy + 27})">
-                <rect x="-34" y="-8" width="68" height="15" rx="4" fill="#991b1b" stroke="#f87171" stroke-width="1" />
-                <text x="0" y="3" text-anchor="middle" font-size="8.5" font-weight="900" fill="#ffffff">⚔️ 6/6 FATAL</text>
+              <!-- Base Tile -->
+              <polygon points="${tilePts}" fill="rgba(15, 23, 42, 0.75)" stroke="#334155" stroke-width="1.5" />
+              <!-- Token Drop Shadow -->
+              <polygon points="${shadowPts}" fill="#020617" opacity="0.85" />
+              <!-- Colored Piece Token (Ficha de Color) -->
+              <polygon points="${tokenPts}" fill="${hCfg.fill}" stroke="${hCfg.stroke}" stroke-width="3" filter="url(#hexGlow)" />
+              <polygon points="${hexPoints(cx, cy, HEX_SIZE - 9)}" fill="none" stroke="#ffffff" stroke-width="1.2" opacity="0.5" stroke-dasharray="4 3" />
+              <!-- Emblem & Sovereign Title -->
+              <text x="${cx}" y="${cy - 7}" text-anchor="middle" font-size="20">👑</text>
+              <text x="${cx}" y="${cy + 13}" text-anchor="middle" font-size="9" font-weight="900" fill="#ffffff" letter-spacing="0.8">SOBERANO</text>
+              <!-- Critical 6/6 Siege Perimeter -->
+              <polygon points="${tilePts}" fill="none" stroke="#ef4444" stroke-width="3.5" stroke-dasharray="6 3" />
+              <g transform="translate(${cx}, ${cy + 30})">
+                <rect x="-36" y="-8" width="72" height="16" rx="4" fill="#991b1b" stroke="#f87171" stroke-width="1.2" />
+                <text x="0" y="3.5" text-anchor="middle" font-size="9" font-weight="900" fill="#ffffff">⚔️ 6/6 SITIADO</text>
               </g>
             </g>
           `;
         } else if (cell.type === 'attacker') {
-          const attHouse = isExplorador ? '#f59e0b' : '#a855f7';
-          const attBg = isExplorador ? '#451a03' : '#2e1065';
+          // Attacker Token (Explorador / Nigromante)
+          const attFill = isExplorador ? '#b45309' : '#3b0764';
+          const attStroke = isExplorador ? '#f59e0b' : '#a855f7';
           svgContent += `
             <g>
-              <polygon points="${hexPoints(cx, cy + 3, HEX_R - 2)}" fill="#020617" opacity="0.8" />
-              <polygon points="${pts}" fill="${attBg}" stroke="${attHouse}" stroke-width="2.2" />
-              <text x="${cx}" y="${cy - 2}" text-anchor="middle" font-size="14">${cell.role.split(' ')[0]}</text>
-              <text x="${cx}" y="${cy + 12}" text-anchor="middle" font-size="9" font-weight="800" fill="${attHouse}">${cell.role.split(' ')[1]}</text>
-              <polygon points="${hexPoints(cx, cy, HEX_R - 6)}" fill="none" stroke="${attHouse}" stroke-width="1" opacity="0.5" stroke-dasharray="3 3" />
+              <polygon points="${tilePts}" fill="rgba(15, 23, 42, 0.7)" stroke="#334155" stroke-width="1.2" />
+              <polygon points="${shadowPts}" fill="#020617" opacity="0.8" />
+              <polygon points="${tokenPts}" fill="${attFill}" stroke="${attStroke}" stroke-width="2.8" filter="url(#hexGlow)" />
+              <polygon points="${hexPoints(cx, cy, HEX_SIZE - 9)}" fill="none" stroke="#ffffff" stroke-width="1" opacity="0.4" stroke-dasharray="3 3" />
+              <text x="${cx}" y="${cy - 6}" text-anchor="middle" font-size="18">${cell.role.split(' ')[0]}</text>
+              <text x="${cx}" y="${cy + 13}" text-anchor="middle" font-size="9" font-weight="900" fill="#ffffff" letter-spacing="0.5">${cell.name}</text>
             </g>
           `;
         } else if (cell.type === 'besieger') {
+          // 5 Supporting Besieger Tokens Encircling Sovereign
           svgContent += `
             <g>
-              <polygon points="${hexPoints(cx, cy + 3, HEX_R - 2)}" fill="#020617" opacity="0.75" />
-              <polygon points="${pts}" fill="#1e293b" stroke="${cell.house}" stroke-width="1.8" />
-              <text x="${cx}" y="${cy - 1}" text-anchor="middle" font-size="13">${cell.role.split(' ')[0]}</text>
-              <text x="${cx}" y="${cy + 12}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#cbd5e1">${cell.role.split(' ')[1]}</text>
+              <polygon points="${tilePts}" fill="rgba(15, 23, 42, 0.65)" stroke="#334155" stroke-width="1.2" />
+              <polygon points="${shadowPts}" fill="#020617" opacity="0.75" />
+              <polygon points="${tokenPts}" fill="${cell.fill}" stroke="${cell.stroke}" stroke-width="2.5" />
+              <polygon points="${hexPoints(cx, cy, HEX_SIZE - 9)}" fill="none" stroke="#ffffff" stroke-width="1" opacity="0.35" stroke-dasharray="3 3" />
+              <text x="${cx}" y="${cy - 5}" text-anchor="middle" font-size="16">${cell.role.split(' ')[0]}</text>
+              <text x="${cx}" y="${cy + 13}" text-anchor="middle" font-size="8.5" font-weight="800" fill="#f1f5f9">${cell.name}</text>
             </g>
           `;
         } else {
+          // Empty Board Hex Tile
           svgContent += `
             <g>
-              <polygon points="${pts}" fill="rgba(15, 23, 42, 0.55)" stroke="#334155" stroke-width="1" />
-              <text x="${cx}" y="${cy + 3}" text-anchor="middle" font-size="7.5" fill="#475569" font-family="monospace">${cell.q},${cell.r}</text>
+              <polygon points="${tilePts}" fill="rgba(15, 23, 42, 0.55)" stroke="#334155" stroke-width="1" />
+              <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="8" fill="#475569" font-family="monospace">${cell.q},${cell.r}</text>
             </g>
           `;
         }
       });
 
+      // 2. Caliper measurement guides in SVG (when showGuides is active)
+      if (showGuides) {
+        svgContent += `
+          <g stroke="#34d399" fill="#34d399" font-family="monospace" font-size="9.5" font-weight="bold">
+            <!-- Caliper Width (83.1 px) -->
+            <line x1="${sovCx - 41.5}" y1="${sovCy - 58}" x2="${sovCx + 41.5}" y2="${sovCy - 58}" stroke-width="1.5" />
+            <line x1="${sovCx - 41.5}" y1="${sovCy - 64}" x2="${sovCx - 41.5}" y2="${sovCy - 52}" stroke-width="1.5" />
+            <line x1="${sovCx + 41.5}" y1="${sovCy - 64}" x2="${sovCx + 41.5}" y2="${sovCy - 52}" stroke-width="1.5" />
+            <text x="${sovCx}" y="${sovCy - 68}" text-anchor="middle">Ancho Hex = 83.1 px</text>
+
+            <!-- Caliper Height (96.0 px) -->
+            <line x1="${sovCx + 62}" y1="${sovCy - 48}" x2="${sovCx + 62}" y2="${sovCy + 48}" stroke-width="1.5" />
+            <line x1="${sovCx + 56}" y1="${sovCy - 48}" x2="${sovCx + 68}" y2="${sovCy - 48}" stroke-width="1.5" />
+            <line x1="${sovCx + 56}" y1="${sovCy + 48}" x2="${sovCx + 68}" y2="${sovCy + 48}" stroke-width="1.5" />
+            <text x="${sovCx + 74}" y="${sovCy + 3}" text-anchor="start">Alto = 96.0 px (R=48)</text>
+
+            <!-- Distance between centers line -->
+            <line x1="${sovCx - 83.1}" y1="${sovCy + 48}" x2="${sovCx}" y2="${sovCy + 48}" stroke="#facc15" stroke-width="1.5" stroke-dasharray="3 3" />
+            <circle cx="${sovCx - 83.1}" cy="${sovCy + 48}" r="3.5" fill="#facc15" />
+            <circle cx="${sovCx}" cy="${sovCy + 48}" r="3.5" fill="#facc15" />
+            <text x="${sovCx - 41.5}" y="${sovCy + 64}" text-anchor="middle" fill="#facc15">Distancia entre Fichas = 83.1 px</text>
+          </g>
+        `;
+      }
+
+      // Legend in bottom corner
       svgContent += `
         <g transform="translate(14, 290)">
-          <rect x="0" y="-14" width="225" height="18" rx="4" fill="rgba(15, 23, 42, 0.9)" stroke="#334155" stroke-width="0.8" />
-          <text x="8" y="-2" font-size="9" font-weight="700" fill="#38bdf8">🏟️ Tablero: Asedio 6/6 a ${hCfg.name}</text>
+          <rect x="0" y="-14" width="280" height="18" rx="4" fill="rgba(15, 23, 42, 0.92)" stroke="#334155" stroke-width="0.8" />
+          <text x="8" y="-2" font-size="9" font-weight="700" fill="#38bdf8">🏟️ Tablero Real (HEX_SIZE=48px): Asedio a ${hCfg.name}</text>
         </g>
       `;
 
