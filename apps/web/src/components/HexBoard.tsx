@@ -165,17 +165,33 @@ export const HexBoard: React.FC<HexBoardProps> = ({
     };
   }, []);
 
-  // Pan & Zoom state
+  // Pan & Zoom state (MIN_ZOOM = 0.15 allows full-board zoom-out on small mobile screens)
+  const MIN_ZOOM = 0.15;
+  const MAX_ZOOM = 2.5;
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [isDragging, setIsDragging] = useState(false);
+  const panRef = useRef(pan);
+  const zoomRef = useRef(zoom);
+  panRef.current = pan;
+  zoomRef.current = zoom;
+
   const dragStart = useRef({ x: 0, y: 0 });
   const hasDragged = useRef(false);
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinchStartRef = useRef<{
+    distance: number;
+    zoom: number;
+    worldMidX: number;
+    worldMidY: number;
+  } | null>(null);
+  const lastContainerSizeRef = useRef<{ w: number; h: number }>({ w: 0, h: 0 });
 
-  // Center the view on initial load or reset
+  // Center the view on initial load
   const centerBoard = () => {
     if (containerRef.current) {
       const rect = containerRef.current.getBoundingClientRect();
+      lastContainerSizeRef.current = { w: rect.width, h: rect.height };
       setPan({ x: rect.width / 2, y: rect.height / 2 });
       setZoom(1);
     }
@@ -183,9 +199,56 @@ export const HexBoard: React.FC<HexBoardProps> = ({
 
   useEffect(() => {
     centerBoard();
-    window.addEventListener('resize', centerBoard);
-    return () => window.removeEventListener('resize', centerBoard);
+    // On orientation / major viewport changes, adjust pan smoothly by half-delta without resetting user's zoom!
+    const handleResize = () => {
+      if (!containerRef.current) return;
+      const rect = containerRef.current.getBoundingClientRect();
+      const prev = lastContainerSizeRef.current;
+      if (prev.w > 0 && prev.h > 0) {
+        const dx = (rect.width - prev.w) / 2;
+        const dy = (rect.height - prev.h) / 2;
+        if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+          setPan((p) => ({ x: p.x + dx, y: p.y + dy }));
+        }
+      }
+      lastContainerSizeRef.current = { w: rect.width, h: rect.height };
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
   }, []);
+
+  // Prevent iOS Safari native page pinch-zoom inside the board container so 2-finger board pinch works smoothly
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const preventGesture = (e: Event) => e.preventDefault();
+    el.addEventListener('gesturestart', preventGesture, { passive: false });
+    el.addEventListener('gesturechange', preventGesture, { passive: false });
+    return () => {
+      el.removeEventListener('gesturestart', preventGesture);
+      el.removeEventListener('gesturechange', preventGesture);
+    };
+  }, []);
+
+  // Zoom smoothly anchored around a specific screen point inside the container
+  const zoomAroundPoint = (targetZoom: number, screenX: number, screenY: number) => {
+    const clamped = Math.min(Math.max(targetZoom, MIN_ZOOM), MAX_ZOOM);
+    const prevZoom = zoomRef.current;
+    const prevPan = panRef.current;
+    const worldX = (screenX - prevPan.x) / prevZoom;
+    const worldY = (screenY - prevPan.y) / prevZoom;
+    setZoom(clamped);
+    setPan({
+      x: screenX - worldX * clamped,
+      y: screenY - worldY * clamped,
+    });
+  };
+
+  const zoomByFactorAtCenter = (factor: number) => {
+    if (!containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    zoomAroundPoint(zoomRef.current * factor, rect.width / 2, rect.height / 2);
+  };
 
   const occupiedCellKeys = new Set<CellKey>(
     (Object.keys(state.board) as CellKey[]).filter((k) => (state.board[k]?.length ?? 0) > 0)
@@ -281,32 +344,92 @@ export const HexBoard: React.FC<HexBoardProps> = ({
 
   const handlePointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
-    setIsDragging(true);
-    hasDragged.current = false;
-    dragStart.current = { x: e.clientX - pan.x, y: e.clientY - pan.y };
+
+    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointersRef.current.size === 1) {
+      setIsDragging(true);
+      hasDragged.current = false;
+      pinchStartRef.current = null;
+      dragStart.current = { x: e.clientX - panRef.current.x, y: e.clientY - panRef.current.y };
+    } else if (activePointersRef.current.size === 2 && containerRef.current) {
+      // Begin 2-finger pinch-to-zoom + 2-finger pan
+      const pts = Array.from(activePointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const rect = containerRef.current.getBoundingClientRect();
+      const midX = (pts[0].x + pts[1].x) / 2 - rect.left;
+      const midY = (pts[0].y + pts[1].y) / 2 - rect.top;
+
+      hasDragged.current = true;
+      setIsDragging(true);
+      pinchStartRef.current = {
+        distance: Math.max(dist, 10),
+        zoom: zoomRef.current,
+        worldMidX: (midX - panRef.current.x) / zoomRef.current,
+        worldMidY: (midY - panRef.current.y) / zoomRef.current,
+      };
+    }
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
-    if (!isDragging) return;
-    const dx = e.clientX - (dragStart.current.x + pan.x);
-    const dy = e.clientY - (dragStart.current.y + pan.y);
-    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+    if (!activePointersRef.current.has(e.pointerId)) return;
+    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointersRef.current.size === 2 && pinchStartRef.current && containerRef.current) {
+      const pts = Array.from(activePointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const rect = containerRef.current.getBoundingClientRect();
+      const midX = (pts[0].x + pts[1].x) / 2 - rect.left;
+      const midY = (pts[0].y + pts[1].y) / 2 - rect.top;
+
+      const scaleFactor = dist / pinchStartRef.current.distance;
+      const nextZoom = Math.min(Math.max(pinchStartRef.current.zoom * scaleFactor, MIN_ZOOM), MAX_ZOOM);
+
       hasDragged.current = true;
+      setZoom(nextZoom);
+      setPan({
+        x: midX - pinchStartRef.current.worldMidX * nextZoom,
+        y: midY - pinchStartRef.current.worldMidY * nextZoom,
+      });
+      return;
     }
-    setPan({
-      x: e.clientX - dragStart.current.x,
-      y: e.clientY - dragStart.current.y,
-    });
+
+    if (activePointersRef.current.size === 1 && isDragging) {
+      const dx = e.clientX - (dragStart.current.x + panRef.current.x);
+      const dy = e.clientY - (dragStart.current.y + panRef.current.y);
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+        hasDragged.current = true;
+      }
+      setPan({
+        x: e.clientX - dragStart.current.x,
+        y: e.clientY - dragStart.current.y,
+      });
+    }
   };
 
-  const handlePointerUp = () => {
-    setIsDragging(false);
+  const handlePointerUp = (e: React.PointerEvent) => {
+    activePointersRef.current.delete(e.pointerId);
+
+    if (activePointersRef.current.size < 2) {
+      pinchStartRef.current = null;
+    }
+
+    if (activePointersRef.current.size === 1) {
+      // Smoothly transition remaining finger to 1-finger pan without jumping
+      const remaining = Array.from(activePointersRef.current.values())[0];
+      dragStart.current = { x: remaining.x - panRef.current.x, y: remaining.y - panRef.current.y };
+      setIsDragging(true);
+    } else if (activePointersRef.current.size === 0) {
+      setIsDragging(false);
+    }
   };
 
   const handleWheel = (e: React.WheelEvent) => {
     e.preventDefault();
-    const factor = e.deltaY < 0 ? 1.1 : 0.9;
-    setZoom((prev) => Math.min(Math.max(prev * factor, 0.4), 2.5));
+    if (!containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const factor = e.deltaY < 0 ? 1.12 : 0.88;
+    zoomAroundPoint(zoomRef.current * factor, e.clientX - rect.left, e.clientY - rect.top);
   };
 
   const currentHouse = state.aliveHouses[state.currentHouseIndex] ?? 'red';
@@ -325,15 +448,55 @@ export const HexBoard: React.FC<HexBoardProps> = ({
     return { x: pos.x, y: pos.y, hasPiece: stack.length > 0 };
   });
 
+  // Fit entire board bounding box cleanly inside the current viewport (ideal for mobile late-game!)
+  const fitBoardToView = () => {
+    if (!containerRef.current || boardCellPixels.length === 0) {
+      centerBoard();
+      return;
+    }
+    const rect = containerRef.current.getBoundingClientRect();
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+
+    for (const cell of boardCellPixels) {
+      if (cell.x < minX) minX = cell.x;
+      if (cell.x > maxX) maxX = cell.x;
+      if (cell.y < minY) minY = cell.y;
+      if (cell.y > maxY) maxY = cell.y;
+    }
+
+    const padX = HEX_SIZE * 1.4;
+    const padY = HEX_SIZE * 1.5;
+    const boardW = Math.max(HEX_SIZE * 3, maxX - minX + padX * 2);
+    const boardH = Math.max(HEX_SIZE * 3, maxY - minY + padY * 2);
+
+    const availW = Math.max(120, rect.width - 24);
+    const availH = Math.max(120, rect.height - 24);
+    const targetZoom = Math.min(Math.max(Math.min(availW / boardW, availH / boardH), MIN_ZOOM), 1.05);
+
+    const centerX = (minX + maxX) / 2;
+    const centerY = (minY + maxY) / 2;
+
+    setZoom(targetZoom);
+    setPan({
+      x: rect.width / 2 - centerX * targetZoom,
+      y: rect.height / 2 - centerY * targetZoom,
+    });
+  };
+
   return (
     <div
       ref={containerRef}
-      className={`relative w-full h-full overflow-hidden select-none bg-slate-950 ${isShaking ? 'animate-comic-shake' : ''}`}
+      className={`relative w-full h-full overflow-hidden select-none touch-none bg-slate-950 ${isShaking ? 'animate-comic-shake' : ''}`}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
+      onPointerLeave={handlePointerUp}
       onWheel={handleWheel}
-      style={{ cursor: isDragging ? 'grabbing' : 'default' }}
+      style={{ cursor: isDragging ? 'grabbing' : 'default', touchAction: 'none' }}
     >
       <svg className="w-full h-full pointer-events-auto">
         <defs>
@@ -446,28 +609,37 @@ export const HexBoard: React.FC<HexBoardProps> = ({
         <div className="pointer-events-none fixed inset-0 comic-danger-vignette z-40" />
       )}
 
-      {/* Floating Controls */}
-      <div className="absolute bottom-6 right-6 flex flex-col gap-2 z-10 pointer-events-auto">
+      {/* Floating Zoom & Fit Controls (Mobile-Friendly, z-30 above Canvas VFX) */}
+      <div
+        className="absolute bottom-4 right-3 sm:bottom-6 sm:right-6 flex flex-col items-center gap-2 z-30 pointer-events-auto"
+        onPointerDown={(e) => e.stopPropagation()}
+      >
+        <div className="px-2 py-0.5 rounded-full bg-slate-900/90 border border-slate-700/80 text-[10px] font-bold text-slate-300 shadow select-none">
+          {Math.round(zoom * 100)}%
+        </div>
         <button
-          onClick={() => setZoom((z) => Math.min(z * 1.2, 2.5))}
-          className="w-10 h-10 rounded-full bg-slate-800/90 backdrop-blur border border-slate-700 text-white font-bold hover:bg-slate-700 flex items-center justify-center shadow-lg transition-transform active:scale-90"
-          title="Zoom In"
+          onClick={() => zoomByFactorAtCenter(1.25)}
+          className="w-10 h-10 rounded-full bg-slate-800/95 backdrop-blur border border-slate-600 text-white text-lg font-bold hover:bg-slate-700 flex items-center justify-center shadow-lg transition-transform active:scale-90"
+          title="Acercar (Zoom In)"
+          aria-label="Acercar tablero"
         >
           +
         </button>
         <button
-          onClick={() => setZoom((z) => Math.max(z * 0.8, 0.4))}
-          className="w-10 h-10 rounded-full bg-slate-800/90 backdrop-blur border border-slate-700 text-white font-bold hover:bg-slate-700 flex items-center justify-center shadow-lg transition-transform active:scale-90"
-          title="Zoom Out"
+          onClick={() => zoomByFactorAtCenter(0.78)}
+          className="w-10 h-10 rounded-full bg-slate-800/95 backdrop-blur border border-slate-600 text-white text-lg font-bold hover:bg-slate-700 flex items-center justify-center shadow-lg transition-transform active:scale-90"
+          title="Alejar (Zoom Out)"
+          aria-label="Alejar tablero"
         >
-          -
+          −
         </button>
         <button
-          onClick={centerBoard}
-          className="w-10 h-10 rounded-full bg-slate-800/90 backdrop-blur border border-slate-700 text-white text-base hover:bg-slate-700 flex items-center justify-center shadow-lg transition-transform active:scale-90"
-          title="Centrar Tablero"
+          onClick={fitBoardToView}
+          className="w-10 h-10 rounded-full bg-amber-600/90 backdrop-blur border border-amber-400/70 text-white text-base font-bold hover:bg-amber-500 flex items-center justify-center shadow-lg transition-transform active:scale-90"
+          title="Ver Tablero Completo (Encuadrar todo)"
+          aria-label="Ver tablero completo"
         >
-          ⌖
+          ⛶
         </button>
       </div>
     </div>

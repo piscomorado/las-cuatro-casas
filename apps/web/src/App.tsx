@@ -809,9 +809,9 @@ export const App: React.FC = () => {
                   }}
                   className="w-full px-3 py-2 rounded-xl hover:bg-slate-800/80 text-left text-xs font-semibold text-slate-200 flex items-center gap-2.5 transition-colors"
                 >
-                  <span className="text-base">⚙️</span>
+                  <span className="text-base">🏠</span>
                   <div className="flex flex-col">
-                    <span>Configuración Local</span>
+                    <span>Volver al Menú Inicial</span>
                     <span className="text-[10px] text-slate-400 font-normal">Casas, modo y dificultad</span>
                   </div>
                 </button>
