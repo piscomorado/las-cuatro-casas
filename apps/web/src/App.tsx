@@ -24,6 +24,7 @@ import { OnlineLobbyModal } from './components/OnlineLobbyModal';
 import { ComicClashEvent } from './components/ComicClashOverlay';
 import { ComicStartScreen } from './components/ComicStartScreen';
 import { LoadingScreen } from './components/LoadingScreen';
+import { FinalVictoryOverlay } from './components/FinalVictoryOverlay';
 import { hexToPixel, HEX_SIZE } from './utils/hexMath';
 import { sounds } from './utils/soundEffects';
 import { OnlineMultiplayerManager, OnlineRole, PlayerInfo } from './utils/onlineMultiplayer';
@@ -62,10 +63,40 @@ export const App: React.FC = () => {
 
   // Comic Clash Animation State
   const [clashEvent, setClashEvent] = useState<ComicClashEvent | null>(null);
+  const [showFinalVictory, setShowFinalVictory] = useState(false);
+  const victoryDelayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const awaitingFinalFatalityEndRef = useRef(false);
   const [comicAnimationsEnabled, setComicAnimationsEnabled] = useState(true);
   const comicAnimationsEnabledRef = useRef(comicAnimationsEnabled);
   comicAnimationsEnabledRef.current = comicAnimationsEnabled;
   const [logoExpanded, setLogoExpanded] = useState(false);
+
+  const clearFinalVictoryState = () => {
+    if (victoryDelayTimerRef.current) {
+      clearTimeout(victoryDelayTimerRef.current);
+      victoryDelayTimerRef.current = null;
+    }
+    awaitingFinalFatalityEndRef.current = false;
+    setShowFinalVictory(false);
+  };
+
+  const scheduleFinalVictoryAfter2s = () => {
+    if (victoryDelayTimerRef.current) {
+      clearTimeout(victoryDelayTimerRef.current);
+    }
+    victoryDelayTimerRef.current = setTimeout(() => {
+      victoryDelayTimerRef.current = null;
+      if (gameStateRef.current.status === 'finished' && gameStateRef.current.winner) {
+        setShowFinalVictory(true);
+      }
+    }, 2000);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (victoryDelayTimerRef.current) clearTimeout(victoryDelayTimerRef.current);
+    };
+  }, []);
   const cazadorMoveCounter = useRef(0);
   const bestiaMoveCounter = useRef(0);
   const exploradorMoveCounter = useRef(0);
@@ -322,6 +353,7 @@ export const App: React.FC = () => {
       onStateSync: (syncedState, assignedHouse, roomHouses) => {
         setGameState(syncedState);
         setSelectedPiece(null);
+        clearFinalVictoryState();
         if (assignedHouse) {
           setOnlineMyHouse(assignedHouse);
           setHumanHouse(assignedHouse);
@@ -363,9 +395,17 @@ export const App: React.FC = () => {
         if (remoteLastMove) {
           setLastMove(remoteLastMove);
         }
+        let triggeredClash: ComicClashEvent | null = null;
         if (comicAnimationsEnabledRef.current) {
-          const clash = checkSovereignClash(action, prevStateSnapshot, nextState);
-          setClashEvent(clash);
+          triggeredClash = checkSovereignClash(action, prevStateSnapshot, nextState);
+          setClashEvent(triggeredClash);
+        }
+        if (nextState.status === 'finished' && nextState.winner) {
+          if (comicAnimationsEnabledRef.current && triggeredClash) {
+            awaitingFinalFatalityEndRef.current = true;
+          } else {
+            scheduleFinalVictoryAfter2s();
+          }
         }
       },
       onPlayerConnected: (player) => {
@@ -579,9 +619,19 @@ export const App: React.FC = () => {
       setSelectedPiece(null);
 
       // Check for Comic Clash Animation against Sovereigns or Hunter jumps
+      let triggeredClash: ComicClashEvent | null = null;
       if (comicAnimationsEnabled) {
-        const clash = checkSovereignClash(action, gameState, res.state);
-        setClashEvent(clash);
+        triggeredClash = checkSovereignClash(action, gameState, res.state);
+        setClashEvent(triggeredClash);
+      }
+
+      // Final Winner Only: display VICTORIA APLASTANTE exactly 2s after the last Fatality finishes!
+      if (res.state.status === 'finished' && res.state.winner) {
+        if (comicAnimationsEnabled && triggeredClash) {
+          awaitingFinalFatalityEndRef.current = true;
+        } else {
+          scheduleFinalVictoryAfter2s();
+        }
       }
 
       // 5-second undo grace window (for testing moves & animations before passing turn)
@@ -627,6 +677,7 @@ export const App: React.FC = () => {
     setLastMove(null);
     setUndoGrace(null);
     setClashEvent(null);
+    clearFinalVictoryState();
     isBotThinking.current = false;
 
     if (isOnlineSession && onlineRole === 'host') {
@@ -660,6 +711,7 @@ export const App: React.FC = () => {
     setLastMove(prevSnapshot.lastMove);
     setSelectedPiece(null);
     setClashEvent(null);
+    clearFinalVictoryState();
     isBotThinking.current = false;
     sounds.playSlide();
   };
@@ -896,6 +948,16 @@ export const App: React.FC = () => {
           comicAnimationsEnabled={comicAnimationsEnabled}
           onSelectPiece={handleSelectPiece}
           onExecuteAction={handleExecuteAction}
+          onClashAnimationEnd={() => {
+            if (
+              awaitingFinalFatalityEndRef.current &&
+              gameStateRef.current.status === 'finished' &&
+              gameStateRef.current.winner
+            ) {
+              awaitingFinalFatalityEndRef.current = false;
+              scheduleFinalVictoryAfter2s();
+            }
+          }}
         />
 
         {/* Bot Thinking Banner Indicator */}
@@ -916,6 +978,18 @@ export const App: React.FC = () => {
               ⏳ Esperando la jugada de tu rival (<span className="uppercase text-cyan-400">Casa {currentHouse}</span>)...
             </span>
           </div>
+        )}
+
+        {/* Final Winner Overlay — VICTORIA APLASTANTE (appears 2s after the final Fatality ends) */}
+        {showFinalVictory && gameState.status === 'finished' && gameState.winner && (
+          <FinalVictoryOverlay
+            winner={gameState.winner}
+            onPlayAgain={() => handleRestart()}
+            onBackToMenu={() => {
+              clearFinalVictoryState();
+              setIsSetupOpen(true);
+            }}
+          />
         )}
       </div>
 

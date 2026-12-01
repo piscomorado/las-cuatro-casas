@@ -151,6 +151,10 @@ const WAVE_2_SPRITES = [
   NIGROMANTE_VAR2_B64,
   NIGROMANTE_VAR3_B64,
   NIGROMANTE_VAR4_B64,
+  '/assets/victory_red.webp',
+  '/assets/victory_blue.webp',
+  '/assets/victory_green.webp',
+  '/assets/victory_amber.webp',
 ];
 
 async function preloadBatch(urls: string[], concurrency: number): Promise<void> {

@@ -1,0 +1,155 @@
+import React, { useState } from 'react';
+import { House } from '@lcch/engine';
+
+export interface FinalVictoryOverlayProps {
+  winner: House;
+  onPlayAgain: () => void;
+  onBackToMenu: () => void;
+}
+
+const VICTORY_ASSETS: Record<
+  House,
+  {
+    image: string;
+    label: string;
+    glow: string;
+    btnGradient: string;
+    borderAccent: string;
+  }
+> = {
+  red: {
+    image: '/assets/victory_red.webp',
+    label: 'Casa Roja — El Herrero Forjador',
+    glow: 'radial-gradient(circle at 50% 45%, rgba(249, 115, 22, 0.38) 0%, rgba(185, 28, 28, 0.18) 45%, rgba(0, 0, 0, 0) 75%)',
+    btnGradient: 'from-amber-500 via-orange-600 to-red-700 hover:from-amber-400 hover:to-red-600',
+    borderAccent: 'border-orange-500/60',
+  },
+  blue: {
+    image: '/assets/victory_blue.webp',
+    label: 'Casa Azul — El Señor del Mar',
+    glow: 'radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.38) 0%, rgba(29, 78, 216, 0.18) 45%, rgba(0, 0, 0, 0) 75%)',
+    btnGradient: 'from-cyan-500 via-blue-600 to-indigo-700 hover:from-cyan-400 hover:to-indigo-600',
+    borderAccent: 'border-cyan-400/60',
+  },
+  green: {
+    image: '/assets/victory_green.webp',
+    label: 'Casa Verde — La Emperatriz Druida',
+    glow: 'radial-gradient(circle at 50% 45%, rgba(34, 197, 94, 0.35) 0%, rgba(21, 128, 61, 0.18) 45%, rgba(0, 0, 0, 0) 75%)',
+    btnGradient: 'from-emerald-500 via-green-600 to-teal-800 hover:from-emerald-400 hover:to-teal-700',
+    borderAccent: 'border-emerald-400/60',
+  },
+  amber: {
+    image: '/assets/victory_amber.webp',
+    label: 'Casa Ámbar — El Coloso de Piedra',
+    glow: 'radial-gradient(circle at 50% 45%, rgba(251, 191, 36, 0.4) 0%, rgba(180, 83, 9, 0.2) 45%, rgba(0, 0, 0, 0) 75%)',
+    btnGradient: 'from-yellow-500 via-amber-600 to-orange-700 hover:from-yellow-400 hover:to-orange-600',
+    borderAccent: 'border-amber-400/60',
+  },
+};
+
+export const FinalVictoryOverlay: React.FC<FinalVictoryOverlayProps> = ({
+  winner,
+  onPlayAgain,
+  onBackToMenu,
+}) => {
+  const [inspectingBoard, setInspectingBoard] = useState(false);
+  const cfg = VICTORY_ASSETS[winner];
+
+  if (inspectingBoard) {
+    return (
+      <div className="fixed top-4 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 pointer-events-auto animate-fade-in">
+        <button
+          onClick={() => setInspectingBoard(false)}
+          className={`px-4 py-2 rounded-xl bg-slate-950/90 hover:bg-slate-900 border ${cfg.borderAccent} text-amber-300 font-bold text-xs shadow-2xl flex items-center gap-2 transition-transform active:scale-95`}
+        >
+          <span>🏆</span>
+          <span>Mostrar Victoria Aplastante</span>
+        </button>
+        <button
+          onClick={onPlayAgain}
+          className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs shadow-xl transition-transform active:scale-95"
+        >
+          ⚔️ Jugar de Nuevo
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="fixed inset-0 z-40 flex flex-col items-center justify-center p-3 sm:p-6 bg-black/68 backdrop-blur-[2px] animate-fade-in select-none">
+      {/* Inline keyframe animations for triumphant slam-in + subtle heroic float */}
+      <style>{`
+        @keyframes victorySlamIn {
+          0% {
+            opacity: 0;
+            transform: scale(0.72) translateY(24px);
+            filter: brightness(1.8);
+          }
+          65% {
+            opacity: 1;
+            transform: scale(1.03) translateY(-4px);
+            filter: brightness(1.1);
+          }
+          100% {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+            filter: brightness(1);
+          }
+        }
+        @keyframes victoryHeroFloat {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-6px); }
+        }
+        .victory-slam-enter {
+          animation: victorySlamIn 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .victory-hero-float {
+          animation: victoryHeroFloat 4.2s ease-in-out 0.65s infinite;
+        }
+      `}</style>
+
+      {/* Ambient Elemental Glow behind the Champion */}
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{ background: cfg.glow }}
+      />
+
+      {/* Champion & VICTORIA APLASTANTE Artwork */}
+      <div className="relative z-10 flex flex-col items-center justify-center max-w-full victory-slam-enter">
+        <div className="victory-hero-float flex items-center justify-center">
+          <img
+            src={cfg.image}
+            alt={`Victoria Aplastante — ${cfg.label}`}
+            className="max-h-[66vh] sm:max-h-[72vh] max-w-[92vw] sm:max-w-[540px] w-auto h-auto object-contain drop-shadow-[0_14px_38px_rgba(0,0,0,0.95)]"
+            draggable={false}
+          />
+        </div>
+
+        {/* Action Buttons Below the Sculpted Banner */}
+        <div className="mt-4 sm:mt-5 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 px-2">
+          <button
+            onClick={onPlayAgain}
+            className={`px-6 sm:px-7 py-2.5 sm:py-3 rounded-xl bg-gradient-to-r ${cfg.btnGradient} text-white font-black text-xs sm:text-sm uppercase tracking-wider shadow-[0_8px_28px_rgba(0,0,0,0.7)] border border-white/20 transition-all hover:scale-105 active:scale-95`}
+          >
+            ⚔️ Jugar de Nuevo
+          </button>
+
+          <button
+            onClick={onBackToMenu}
+            className="px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-600/80 text-slate-200 hover:text-white font-bold text-xs sm:text-sm uppercase tracking-wider shadow-xl transition-all active:scale-95"
+          >
+            🏠 Menú Inicial
+          </button>
+
+          <button
+            onClick={() => setInspectingBoard(true)}
+            className="px-3.5 py-2.5 sm:py-3 rounded-xl bg-black/70 hover:bg-slate-900/90 border border-slate-700/80 text-slate-300 hover:text-white font-semibold text-xs shadow-lg transition-all active:scale-95"
+            title="Ocultar aviso para revisar el tablero final"
+          >
+            👁️ Ver Tablero
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
