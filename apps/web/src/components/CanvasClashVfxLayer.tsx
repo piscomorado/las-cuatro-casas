@@ -354,9 +354,15 @@ function createElementalBurst(
       }
     }
 
+    // Spawn outward from the ground/impact perimeter ring behind the character's stance
+    const spawnAngle = Math.random() * Math.PI * 2;
+    const spawnRadius = isFatal ? 24 + Math.random() * 34 : 18 + Math.random() * 26;
+    const startX = originX + Math.cos(spawnAngle) * spawnRadius;
+    const startY = originY + 20 + Math.sin(spawnAngle) * (spawnRadius * 0.4);
+
     particles.push({
-      startX: originX,
-      startY: originY,
+      startX,
+      startY,
       destX,
       destY,
       flightDuration: isFatal ? 1.0 + Math.random() * 1.3 : 0.8 + Math.random() * 1.0,
@@ -555,6 +561,7 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const scratchCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const particleCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const panRef = useRef(pan);
   const zoomRef = useRef(zoom);
   const boardCellsRef = useRef(boardCells);
@@ -856,19 +863,24 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
       }
 
       // =========================================================================
-      // LAYER 2: PERSISTENT 10-SECOND ELEMENTAL BOARD PARTICLES (BEHIND CHARACTERS!)
+      // PREPARE ACTIVE CHARACTER FRAME (Needed for silhouette occlusion of Layer 2 particles!)
       // =========================================================================
-      const remainingBursts: ParticleBurst[] = [];
-      for (let i = 0; i < bursts.length; i++) {
-        if (drawParticleBurst(ctx, bursts[i], now)) {
-          remainingBursts.push(bursts[i]);
-        }
-      }
-      burstsRef.current = remainingBursts;
+      let charRenderInfo: {
+        drawSource: CanvasImageSource;
+        drawSx: number;
+        drawSy: number;
+        drawSw: number;
+        drawSh: number;
+        centerX: number;
+        centerY: number;
+        giganteOffsetY: number;
+        shouldFlip: boolean;
+        theme: PieceStyleTheme;
+        isFatal: boolean;
+        midX: number;
+        midY: number;
+      } | null = null;
 
-      // =========================================================================
-      // LAYER 3: ACTION CHARACTER SPRITESHEET (ALWAYS IN FRONT — 100% VISIBLE ON MOBILE!)
-      // =========================================================================
       if (curClash && curActive) {
         const { attackerType, fromPixel, toPixel, sovereignPixel } = curClash;
         const isFatal = Boolean(curClash.isFatal || curClash.siegeCount === 6);
@@ -961,29 +973,166 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
             drawSh = SOURCE_FRAME_H;
           }
 
-          ctx.save();
-          ctx.translate(centerX, centerY + giganteOffsetY);
-          if (shouldFlip) {
-            ctx.scale(-1, 1);
-          }
-          // Smooth fade-in and gradual dissolve filter at the end of EVERY movement & fatality!
-          ctx.globalAlpha = Math.max(0, Math.min(1, clashEnvelopeAlpha));
-          // Subtle crisp glow without heavy mobile shadow raster stalls
-          ctx.shadowColor = theme.spriteGlow;
-          ctx.shadowBlur = 10;
-          ctx.drawImage(
+          charRenderInfo = {
             drawSource,
             drawSx,
             drawSy,
             drawSw,
             drawSh,
-            -theme.renderW / 2,
-            -theme.renderH / 2,
-            theme.renderW,
-            theme.renderH
+            centerX,
+            centerY,
+            giganteOffsetY,
+            shouldFlip,
+            theme,
+            isFatal,
+            midX,
+            midY,
+          };
+        }
+      }
+
+      // Helper to draw Fatality shattering Sovereign shards (STRICTLY behind characters!)
+      const drawFatalityShards = (targetCtx: CanvasRenderingContext2D) => {
+        if (!curClash || !charRenderInfo || !charRenderInfo.isFatal || !curClash.targetHouse) return;
+        if (frameIdx < 14 || frameIdx > 24) return;
+        const accent = SOVEREIGN_THEMES[curClash.targetHouse]?.accent ?? '#f59e0b';
+        const shardOriginX = charRenderInfo.centerX + (charRenderInfo.shouldFlip ? -72 : 72);
+        targetCtx.save();
+        targetCtx.fillStyle = accent;
+        targetCtx.globalAlpha = Math.max(0, 1 - (frameIdx - 13) * 0.09);
+        for (let sIdx = 0; sIdx < 8; sIdx++) {
+          const rad = (sIdx * 45 * Math.PI) / 180;
+          const dist = (frameIdx - 13) * 11;
+          const sx = shardOriginX + Math.cos(rad) * dist;
+          const sy = charRenderInfo.centerY + Math.sin(rad) * dist * 0.7;
+          const sz = Math.max(2.5, 10 - (frameIdx - 13) * 0.75);
+          targetCtx.beginPath();
+          targetCtx.moveTo(sx, sy - sz);
+          targetCtx.lineTo(sx + sz, sy + sz);
+          targetCtx.lineTo(sx - sz, sy + sz);
+          targetCtx.closePath();
+          targetCtx.fill();
+        }
+        targetCtx.restore();
+      };
+
+      // =========================================================================
+      // LAYER 2: PERSISTENT 10-SECOND ELEMENTAL BOARD PARTICLES & SHARDS
+      // STRICTLY BEHIND CHARACTERS — with silhouette occlusion so ZERO particles
+      // can ever bleed through semi-transparent wings, cloaks, or Fatality glows!
+      // =========================================================================
+      const hasFatalShards = Boolean(
+        curClash && charRenderInfo?.isFatal && curClash.targetHouse && frameIdx >= 14 && frameIdx <= 24
+      );
+      const remainingBursts: ParticleBurst[] = [];
+
+      if ((bursts.length > 0 || hasFatalShards) && charRenderInfo && clashEnvelopeAlpha > 0.02) {
+        if (!particleCanvasRef.current) {
+          particleCanvasRef.current = document.createElement('canvas');
+        }
+        const pCanvas = particleCanvasRef.current;
+        if (pCanvas.width !== canvas.width || pCanvas.height !== canvas.height) {
+          pCanvas.width = canvas.width;
+          pCanvas.height = canvas.height;
+        }
+        const pctx = pCanvas.getContext('2d');
+        if (pctx) {
+          pctx.setTransform(1, 0, 0, 1, 0, 0);
+          pctx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+
+          pctx.save();
+          pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          pctx.translate(panRef.current.x, panRef.current.y);
+          pctx.scale(zoomRef.current, zoomRef.current);
+
+          for (let i = 0; i < bursts.length; i++) {
+            if (drawParticleBurst(pctx, bursts[i], now)) {
+              remainingBursts.push(bursts[i]);
+            }
+          }
+          drawFatalityShards(pctx);
+
+          // Punch out the character's exact silhouette from the particle layer (2 passes)
+          // so bright embers/snowflakes/shards NEVER shine through semi-transparent character pixels!
+          pctx.save();
+          pctx.translate(charRenderInfo.centerX, charRenderInfo.centerY + charRenderInfo.giganteOffsetY);
+          if (charRenderInfo.shouldFlip) {
+            pctx.scale(-1, 1);
+          }
+          pctx.globalCompositeOperation = 'destination-out';
+          const occAlpha = Math.max(0, Math.min(1, clashEnvelopeAlpha * 1.15));
+          pctx.globalAlpha = occAlpha;
+          for (let pass = 0; pass < 2; pass++) {
+            pctx.drawImage(
+              charRenderInfo.drawSource,
+              charRenderInfo.drawSx,
+              charRenderInfo.drawSy,
+              charRenderInfo.drawSw,
+              charRenderInfo.drawSh,
+              -charRenderInfo.theme.renderW / 2,
+              -charRenderInfo.theme.renderH / 2,
+              charRenderInfo.theme.renderW,
+              charRenderInfo.theme.renderH
+            );
+          }
+          pctx.restore();
+          pctx.restore();
+
+          // Composite occluded particle layer cleanly onto main canvas BEFORE drawing the character
+          ctx.save();
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.drawImage(pCanvas, 0, 0);
+          ctx.restore();
+        } else {
+          for (let i = 0; i < bursts.length; i++) {
+            if (drawParticleBurst(ctx, bursts[i], now)) {
+              remainingBursts.push(bursts[i]);
+            }
+          }
+          drawFatalityShards(ctx);
+        }
+      } else {
+        for (let i = 0; i < bursts.length; i++) {
+          if (drawParticleBurst(ctx, bursts[i], now)) {
+            remainingBursts.push(bursts[i]);
+          }
+        }
+        drawFatalityShards(ctx);
+      }
+      burstsRef.current = remainingBursts;
+
+      // =========================================================================
+      // LAYER 3: ACTION CHARACTER SPRITESHEET (ALWAYS 100% IN FRONT!)
+      // =========================================================================
+      if (curClash && curActive) {
+        if (charRenderInfo) {
+          ctx.save();
+          ctx.translate(charRenderInfo.centerX, charRenderInfo.centerY + charRenderInfo.giganteOffsetY);
+          if (charRenderInfo.shouldFlip) {
+            ctx.scale(-1, 1);
+          }
+          // Smooth fade-in and gradual dissolve filter at the end of EVERY movement & fatality!
+          ctx.globalAlpha = Math.max(0, Math.min(1, clashEnvelopeAlpha));
+          // Subtle crisp glow without heavy mobile shadow raster stalls
+          ctx.shadowColor = charRenderInfo.theme.spriteGlow;
+          ctx.shadowBlur = 10;
+          ctx.drawImage(
+            charRenderInfo.drawSource,
+            charRenderInfo.drawSx,
+            charRenderInfo.drawSy,
+            charRenderInfo.drawSw,
+            charRenderInfo.drawSh,
+            -charRenderInfo.theme.renderW / 2,
+            -charRenderInfo.theme.renderH / 2,
+            charRenderInfo.theme.renderW,
+            charRenderInfo.theme.renderH
           );
           ctx.restore();
         } else if (!curActive.spriteUrl) {
+          const targetX = curClash.sovereignPixel ? curClash.sovereignPixel.x : curClash.toPixel.x;
+          const targetY = curClash.sovereignPixel ? curClash.sovereignPixel.y : curClash.toPixel.y;
+          const midX = (curClash.toPixel.x + targetX) / 2;
+          const midY = (curClash.toPixel.y + targetY) / 2;
           // Dedicated Sovereign Golden Clash Shockwave with smooth fade-out
           ctx.save();
           ctx.translate(midX, midY);
@@ -1000,34 +1149,9 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
           ctx.restore();
         }
 
-        // =========================================================================
-        // LAYER 4: SHATTERING SOVEREIGN SHARDS & GIGANTE CLIMB BADGE
-        // =========================================================================
-        if (isFatal && curClash.targetHouse && frameIdx >= 14 && frameIdx <= 24) {
-          const accent = SOVEREIGN_THEMES[curClash.targetHouse]?.accent ?? '#f59e0b';
-          const shardOriginX = centerX + (shouldFlip ? -72 : 72);
+        if (curClash.attackerType === 'GI' && curClash.stackAction === 'climb' && frameIdx >= 10 && charRenderInfo) {
           ctx.save();
-          ctx.fillStyle = accent;
-          ctx.globalAlpha = Math.max(0, 1 - (frameIdx - 13) * 0.09);
-          for (let sIdx = 0; sIdx < 8; sIdx++) {
-            const rad = (sIdx * 45 * Math.PI) / 180;
-            const dist = (frameIdx - 13) * 11;
-            const sx = shardOriginX + Math.cos(rad) * dist;
-            const sy = centerY + Math.sin(rad) * dist * 0.7;
-            const sz = Math.max(2.5, 10 - (frameIdx - 13) * 0.75);
-            ctx.beginPath();
-            ctx.moveTo(sx, sy - sz);
-            ctx.lineTo(sx + sz, sy + sz);
-            ctx.lineTo(sx - sz, sy + sz);
-            ctx.closePath();
-            ctx.fill();
-          }
-          ctx.restore();
-        }
-
-        if (attackerType === 'GI' && curClash.stackAction === 'climb' && frameIdx >= 10) {
-          ctx.save();
-          ctx.translate(centerX, centerY + giganteOffsetY - 115);
+          ctx.translate(charRenderInfo.centerX, charRenderInfo.centerY + charRenderInfo.giganteOffsetY - 115);
           ctx.globalAlpha = frameIdx >= 14 ? 0.9 : 0.5;
           ctx.fillStyle = '#f59e0b';
           ctx.beginPath();

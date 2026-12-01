@@ -1552,13 +1552,77 @@
         }
       }
 
-      // 2B. IN-GAME VFX: 10-SECOND 4-HOUSE ELEMENTAL BOARD DISPERSION PARTICLES
-      // Rendered BEHIND the characters so heroes and combat actions are 100% visible
-      if (showGameVFX) {
-        particleEngine.draw(ctx, now);
+      // Smooth end fade-out dissolve over final 6 frames (and gentle fade-in on frame 0-1)
+      let smoothFade = 1.0;
+      if (showGameVFX && currentAnim.frames >= 20) {
+        if (currentFrame === 0) smoothFade = 0.45;
+        else if (currentFrame === 1) smoothFade = 0.8;
+        else if (currentFrame >= currentAnim.frames - 6) {
+          const stepsFromEnd = currentAnim.frames - 1 - currentFrame; // 5..0
+          smoothFade = Math.max(0.06, (stepsFromEnd + 0.4) / 6.0);
+        }
       }
 
-      // 3. SPRITE DRAWING
+      const drawCurrentSprite = (targetCtx) => {
+        if (currentAnim.type === 'spritesheet') {
+          const cols = Math.max(1, Math.round(currentImg.naturalWidth / currentAnim.frameW));
+          const sx = (currentFrame % cols) * currentAnim.frameW;
+          const sy = Math.floor(currentFrame / cols) * currentAnim.frameH;
+          if (boardScaleMode === 'game') {
+            const scale = 412 / 540;
+            const drawW = currentAnim.frameW * scale;
+            const drawH = currentAnim.frameH * scale;
+            const drawX = (canvas.width - drawW) / 2;
+            const drawY = (canvas.height - drawH) / 2 + 10;
+            targetCtx.drawImage(
+              currentImg,
+              sx, sy, currentAnim.frameW, currentAnim.frameH,
+              drawX, drawY, drawW, drawH
+            );
+          } else {
+            targetCtx.drawImage(
+              currentImg,
+              sx, sy, currentAnim.frameW, currentAnim.frameH,
+              0, 0, canvas.width, canvas.height
+            );
+          }
+        } else {
+          targetCtx.drawImage(currentImg, 0, 0, canvas.width, canvas.height);
+        }
+      };
+
+      // 2B. IN-GAME VFX: 10-SECOND 4-HOUSE ELEMENTAL BOARD DISPERSION PARTICLES
+      // Rendered on an isolated offscreen canvas and occluded by the character silhouette
+      // so ZERO particles can ever bleed through or appear on top of characters!
+      if (showGameVFX && particleEngine.isActive) {
+        if (!window._previewParticleCanvas) {
+          window._previewParticleCanvas = document.createElement('canvas');
+        }
+        const pc = window._previewParticleCanvas;
+        if (pc.width !== canvas.width || pc.height !== canvas.height) {
+          pc.width = canvas.width;
+          pc.height = canvas.height;
+        }
+        const pctx = pc.getContext('2d');
+        pctx.clearRect(0, 0, pc.width, pc.height);
+        particleEngine.draw(pctx, now);
+
+        pctx.save();
+        if (isFlipped) {
+          pctx.translate(pc.width, 0);
+          pctx.scale(-1, 1);
+        }
+        pctx.globalCompositeOperation = 'destination-out';
+        pctx.globalAlpha = Math.min(1, animOpacity * smoothFade * 1.15);
+        for (let pass = 0; pass < 2; pass++) {
+          drawCurrentSprite(pctx);
+        }
+        pctx.restore();
+
+        ctx.drawImage(pc, 0, 0);
+      }
+
+      // 3. SPRITE DRAWING (ALWAYS 100% IN FRONT!)
       ctx.save();
       if (isFlipped) {
         ctx.translate(canvas.width, 0);
@@ -1576,44 +1640,8 @@
         }
       }
 
-      // Smooth end fade-out dissolve over final 6 frames (and gentle fade-in on frame 0-1)
-      let smoothFade = 1.0;
-      if (showGameVFX && currentAnim.frames >= 20) {
-        if (currentFrame === 0) smoothFade = 0.45;
-        else if (currentFrame === 1) smoothFade = 0.8;
-        else if (currentFrame >= currentAnim.frames - 6) {
-          const stepsFromEnd = currentAnim.frames - 1 - currentFrame; // 5..0
-          smoothFade = Math.max(0.06, (stepsFromEnd + 0.4) / 6.0);
-        }
-      }
       ctx.globalAlpha = animOpacity * smoothFade;
-
-      if (currentAnim.type === 'spritesheet') {
-        const cols = Math.max(1, Math.round(currentImg.naturalWidth / currentAnim.frameW));
-        const sx = (currentFrame % cols) * currentAnim.frameW;
-        const sy = Math.floor(currentFrame / cols) * currentAnim.frameH;
-        if (boardScaleMode === 'game') {
-          // Exact Game Engine overlay scale (412x232 centered in the 540x304 canvas)
-          const scale = 412 / 540;
-          const drawW = currentAnim.frameW * scale;
-          const drawH = currentAnim.frameH * scale;
-          const drawX = (canvas.width - drawW) / 2;
-          const drawY = (canvas.height - drawH) / 2 + 10;
-          ctx.drawImage(
-            currentImg,
-            sx, sy, currentAnim.frameW, currentAnim.frameH,
-            drawX, drawY, drawW, drawH
-          );
-        } else {
-          ctx.drawImage(
-            currentImg,
-            sx, sy, currentAnim.frameW, currentAnim.frameH,
-            0, 0, canvas.width, canvas.height
-          );
-        }
-      } else {
-        ctx.drawImage(currentImg, 0, 0, canvas.width, canvas.height);
-      }
+      drawCurrentSprite(ctx);
 
       ctx.restore();
 
