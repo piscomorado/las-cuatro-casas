@@ -14,9 +14,10 @@ export interface BoardHexProps {
   isSelected?: boolean;
   isLastMoveOrigin?: boolean;
   isLastMoveTarget?: boolean;
-  siegeDangerCount?: number; // 4 or 5 occupied neighbors around this living Sovereign
+  siegeDangerCount?: number; // 4 or 5 occupied neighbors (with living enemy siege) around this living Sovereign
   isSovereignReactionActive?: boolean;
   sovereignReactionLevel?: number;
+  sovereignReactionTriggerId?: number;
   candidateType?: 'place' | 'move' | 'swap' | 'exile' | 'climb';
   candidatePieceType?: Piece['type']; // For previewing piece icon on empty candidate hex
   onClick?: (e: React.MouseEvent) => void;
@@ -43,6 +44,7 @@ export const BoardHex: React.FC<BoardHexProps> = ({
   siegeDangerCount,
   isSovereignReactionActive = false,
   sovereignReactionLevel,
+  sovereignReactionTriggerId,
   candidateType = 'place',
   candidatePieceType,
   onClick,
@@ -147,7 +149,7 @@ export const BoardHex: React.FC<BoardHexProps> = ({
             const themeKey = topPiece.location === 'ruin' ? 'ruin' : topPiece.house;
             const theme = HOUSE_THEMES[themeKey];
             const isSovereign = topPiece.type === 'SO';
-            const showSovereignScreen = isSovereign && (isSovereignReactionActive || (siegeDangerCount !== undefined && siegeDangerCount >= 4));
+            const showSovereignScreen = isSovereign && isSovereignReactionActive;
             const level = sovereignReactionLevel ?? siegeDangerCount ?? 1;
 
             const houseKey = topPiece.house as House;
@@ -218,7 +220,11 @@ export const BoardHex: React.FC<BoardHexProps> = ({
 
                 {/* 2. Besieged Sovereign Hexagonal Screen Overlay (Emerges on siege clash with explosive zoom punch, stays for 10s with heartbeat, then dissolves smoothly) */}
                 {showSovereignScreen && (
-                  <g className="sovereign-reaction-container" style={{ transformOrigin: '0px 0px' }}>
+                  <g
+                    key={sovereignReactionTriggerId ?? 'sov-react'}
+                    className="sovereign-reaction-container"
+                    style={{ transformOrigin: '0px 0px' }}
+                  >
                     <defs>
                       <clipPath id={clipId}>
                         <polygon points={hexPoints} />

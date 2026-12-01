@@ -213,7 +213,7 @@ export const App: React.FC = () => {
         const isDefeatedNow = newlyDefeatedHouses.has(p.house);
 
         // Check if any occupied neighbor (or the Sovereign's own hex, e.g. Gigante climbing onto it)
-        // was a destination of this action, and contains a piece of another house:
+        // was a destination of this action, and contains a living enemy piece:
         const isTouchedByMove = destinationCoords.some((dest) => {
           const isSameCell = dest.q === soCoord.q && dest.r === soCoord.r;
           const isAdjacent = soNeighbors.some((nb) => nb.q === dest.q && nb.r === dest.r);
@@ -221,34 +221,42 @@ export const App: React.FC = () => {
           const destKey = coordToKey(dest);
           const topPieceId = nextState.board[destKey]?.[nextState.board[destKey]!.length - 1];
           const topPiece = topPieceId ? nextState.pieces[topPieceId] : null;
-          return topPiece ? topPiece.house !== p.house : action.house !== p.house;
+          if (topPiece) {
+            return topPiece.location !== 'ruin' && topPiece.house !== p.house;
+          }
+          return action.house !== p.house;
         });
 
-        // Or was this Sovereign itself moved/swapped and now in contact with an enemy?
+        // Or was this Sovereign itself moved/swapped and now in contact with a living enemy?
         const isSovereignItselfMoved = destinationCoords.some((dest) => dest.q === soCoord.q && dest.r === soCoord.r);
-        const hasEnemyNeighbor = soNeighbors.some((nb) => {
-          const nbKey = coordToKey(nb);
-          const topPieceId = nextState.board[nbKey]?.[nextState.board[nbKey]!.length - 1];
-          return topPieceId && nextState.pieces[topPieceId]?.house !== p.house;
-        });
-
-        // Count occupied neighbor cells around this Sovereign in nextState
-        let siegeCount = 0;
+        let occupiedCount = 0;
+        let enemyNeighborCount = 0;
         for (const nb of soNeighbors) {
           const key = coordToKey(nb);
           const stack = nextState.board[key];
           if (stack && stack.length > 0) {
-            siegeCount++;
+            occupiedCount++;
+            const topId = stack[stack.length - 1];
+            const topP = topId ? nextState.pieces[topId] : null;
+            if (topP && topP.location !== 'ruin' && topP.house !== p.house) {
+              enemyNeighborCount++;
+            }
           }
         }
-        if (isDefeatedNow) {
-          siegeCount = 6;
-        }
+        const soStack = nextState.board[currentCellKey];
+        const soTopId = soStack && soStack.length > 0 ? soStack[soStack.length - 1] : null;
+        const soTopPiece = soTopId ? nextState.pieces[soTopId] : null;
+        const hasEnemyOnTop = Boolean(soTopPiece && soTopPiece.location !== 'ruin' && soTopPiece.house !== p.house);
+        const hasEnemyNeighbor = enemyNeighborCount > 0 || hasEnemyOnTop;
 
-        // Trigger action character sprites / Fatality ONLY when a piece actually touches a Sovereign!
-        // A. House was defeated by this action (100% guaranteed Fatality!)
-        // B. Touched directly by an enemy piece that moved, placed, climbed, descended, swapped, or exiled
-        // C. Sovereign itself moved/swapped into enemy contact
+        const siegeCount = isDefeatedNow
+          ? 6
+          : hasEnemyNeighbor
+          ? Math.max(1, occupiedCount)
+          : 0;
+
+        // Trigger action character sprites / Fatality ONLY when a living enemy touches a Sovereign
+        // (or the Sovereign falls 6/6)!
         if (isDefeatedNow || isTouchedByMove || (isSovereignItselfMoved && hasEnemyNeighbor)) {
           touchedEnemySovereigns.push({
             house: p.house,
@@ -876,6 +884,7 @@ export const App: React.FC = () => {
           onExecuteAction={handleExecuteAction}
           onClashAnimationEnd={() => {
             setIsClashPlaying(false);
+            setClashEvent(null);
             if (
               awaitingFinalFatalityEndRef.current &&
               gameStateRef.current.status === 'finished' &&

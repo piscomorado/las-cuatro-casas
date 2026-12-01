@@ -53,24 +53,89 @@ export const HexBoard: React.FC<HexBoardProps> = ({
     }
   }, [clashEvent?.id]);
 
-  // Sovereign Besieged Reaction Screen state (by cellKey -> siege level: supports simultaneous multiple sovereigns)
-  const [activeSovereignReactions, setActiveSovereignReactions] = useState<Record<CellKey, number>>({});
+  // Sovereign Besieged Reaction Screen state (by cellKey -> siege level + unique triggerId)
+  const [activeSovereignReactions, setActiveSovereignReactions] = useState<
+    Record<CellKey, { level: number; triggerId: number }>
+  >({});
   const sovereignReactionTimersRef = useRef<
     Map<CellKey, { start?: ReturnType<typeof setTimeout>; end?: ReturnType<typeof setTimeout> }>
   >(new Map());
+  const lastHandledClashIdRef = useRef<string | null>(null);
+  const reactionTriggerSeqRef = useRef<number>(0);
+
+  // Helper: compute live siege level (1..6) for a living Sovereign ONLY when at least 1 living enemy is besieging it
+  const computeLiveEnemySiege = (soPiece: Piece): number => {
+    if (!soPiece.cellKey || soPiece.type !== 'SO' || soPiece.location !== 'board' || !state.aliveHouses.includes(soPiece.house)) {
+      return 0;
+    }
+    const soCoord = keyToCoord(soPiece.cellKey);
+    let occupiedCount = 0;
+    let enemyCount = 0;
+    for (const nb of getNeighbors(soCoord)) {
+      const nbKey = coordToKey(nb);
+      const nbStack = state.board[nbKey];
+      if (nbStack && nbStack.length > 0) {
+        occupiedCount++;
+        const topId = nbStack[nbStack.length - 1];
+        const topP = topId ? state.pieces[topId] : null;
+        if (topP && topP.location !== 'ruin' && topP.house !== soPiece.house) {
+          enemyCount++;
+        }
+      }
+    }
+    const ownStack = state.board[soPiece.cellKey];
+    const ownTopId = ownStack && ownStack.length > 0 ? ownStack[ownStack.length - 1] : null;
+    const ownTopP = ownTopId ? state.pieces[ownTopId] : null;
+    if (ownTopP && ownTopP.location !== 'ruin' && ownTopP.house !== soPiece.house) {
+      enemyCount++;
+    }
+    if (enemyCount === 0) return 0;
+    return Math.max(1, occupiedCount);
+  };
 
   useEffect(() => {
-    // 1. Identify which sovereigns were touched/invaded or besieged by the last action
-    const sovereignsMap = new Map<CellKey, number>();
-
-    // A. From clash event (covers all touched enemy sovereigns during combat/move animations)
-    if (clashEvent?.besiegedSovereigns && clashEvent.besiegedSovereigns.length > 0) {
-      for (const sov of clashEvent.besiegedSovereigns) {
-        sovereignsMap.set(sov.cellKey, sov.siegeCount);
+    // 0. Prune any active Sovereign face whose Sovereign moved away, fell, or is no longer besieged by an enemy
+    const currentlyBesiegedKeys = new Set<CellKey>();
+    for (const p of Object.values(state.pieces)) {
+      if (p.type === 'SO' && p.location === 'board' && p.cellKey && computeLiveEnemySiege(p) > 0) {
+        currentlyBesiegedKeys.add(p.cellKey);
       }
     }
 
-    // B. Direct state analysis (covers standard moves, placements, and especially Nigromante SwapPiece exchanges)
+    setActiveSovereignReactions((prev) => {
+      let changed = false;
+      const next: Record<CellKey, { level: number; triggerId: number }> = {};
+      for (const [k, val] of Object.entries(prev) as Array<[CellKey, { level: number; triggerId: number }]>) {
+        if (currentlyBesiegedKeys.has(k)) {
+          next[k] = val;
+        } else {
+          changed = true;
+          const t = sovereignReactionTimersRef.current.get(k);
+          if (t?.start) clearTimeout(t.start);
+          if (t?.end) clearTimeout(t.end);
+          sovereignReactionTimersRef.current.delete(k);
+        }
+      }
+      return changed ? next : prev;
+    });
+
+    // 1. Identify which sovereigns were genuinely touched/besieged by THIS action (never replay stale clashEvent!)
+    const sovereignsMap = new Map<CellKey, number>();
+
+    // A. From a BRAND-NEW clash event only (and only for Sovereigns still alive & under enemy siege)
+    const isFreshClash = Boolean(clashEvent?.id && clashEvent.id !== lastHandledClashIdRef.current);
+    if (isFreshClash && clashEvent) {
+      lastHandledClashIdRef.current = clashEvent.id;
+      if (clashEvent.besiegedSovereigns && clashEvent.besiegedSovereigns.length > 0) {
+        for (const sov of clashEvent.besiegedSovereigns) {
+          if (currentlyBesiegedKeys.has(sov.cellKey)) {
+            sovereignsMap.set(sov.cellKey, sov.siegeCount);
+          }
+        }
+      }
+    }
+
+    // B. Direct state analysis (covers when animations are disabled or non-clash Sovereign enemy contact)
     if (lastMove?.action) {
       const action = lastMove.action;
       const destinationCoords: AxialCoord[] = [];
@@ -84,10 +149,13 @@ export const HexBoard: React.FC<HexBoardProps> = ({
           p.cellKey &&
           state.aliveHouses.includes(p.house)
         ) {
+          const currentSiege = computeLiveEnemySiege(p);
+          if (currentSiege === 0) continue; // Never activate Sovereign face if 0 enemies are besieging it!
+
           const soCoord = keyToCoord(p.cellKey);
           const soNeighbors = getNeighbors(soCoord);
 
-          // Check if touched by any piece arriving at a destination (adjacent or climbing directly onto it)
+          // Check if touched by any living enemy piece arriving at a destination (adjacent or climbing directly onto it)
           const isTouchedByMove = destinationCoords.some((dest) => {
             const isSameCell = dest.q === soCoord.q && dest.r === soCoord.r;
             const isAdjacent = soNeighbors.some((nb) => nb.q === dest.q && nb.r === dest.r);
@@ -95,20 +163,13 @@ export const HexBoard: React.FC<HexBoardProps> = ({
             const destKey = coordToKey(dest);
             const topPieceId = state.board[destKey]?.[state.board[destKey]!.length - 1];
             const topPiece = topPieceId ? state.pieces[topPieceId] : null;
-            return topPiece ? topPiece.house !== p.house : lastMove.house !== p.house;
+            return Boolean(topPiece && topPiece.location !== 'ruin' && topPiece.house !== p.house);
           });
 
-          // Or did this Sovereign itself move/swap into enemy contact?
+          // Or did this Sovereign itself move/swap into living enemy contact?
           const isSovereignMoved = destinationCoords.some((dest) => dest.q === soCoord.q && dest.r === soCoord.r);
-          const hasEnemyNeighbor = soNeighbors.some((nb) => {
-            const nbKey = coordToKey(nb);
-            const topPieceId = state.board[nbKey]?.[state.board[nbKey]!.length - 1];
-            return topPieceId && state.pieces[topPieceId]?.house !== p.house;
-          });
 
-          const currentSiege = sovereignSiegeCounts.get(p.cellKey) ?? 1;
-
-          if (isTouchedByMove || (isSovereignMoved && hasEnemyNeighbor)) {
+          if (isTouchedByMove || isSovereignMoved) {
             if (!sovereignsMap.has(p.cellKey) || sovereignsMap.get(p.cellKey)! < currentSiege) {
               sovereignsMap.set(p.cellKey, currentSiege);
             }
@@ -123,27 +184,29 @@ export const HexBoard: React.FC<HexBoardProps> = ({
 
     if (sovereignsToAwaken.length === 0) return;
 
-    // 650ms delay if there is a clash combat VFX, or 50ms immediate delay
-    const delay = (comicAnimationsEnabled && clashEvent) ? 650 : 50;
+    // 650ms delay if there is a fresh clash combat VFX, or 50ms immediate delay
+    const delay = (comicAnimationsEnabled && isFreshClash) ? 650 : 50;
 
-    // Awaken ALL touched sovereigns with independent timers
+    // Awaken ALL touched sovereigns with independent timers and fresh triggerIds
     for (const { cellKey, level } of sovereignsToAwaken) {
       const existing = sovereignReactionTimersRef.current.get(cellKey);
       if (existing?.start) clearTimeout(existing.start);
       if (existing?.end) clearTimeout(existing.end);
 
+      const triggerId = ++reactionTriggerSeqRef.current;
       const cellTimers: { start?: ReturnType<typeof setTimeout>; end?: ReturnType<typeof setTimeout> } = {};
 
       cellTimers.start = setTimeout(() => {
         setActiveSovereignReactions((prev) => ({
           ...prev,
-          [cellKey]: level,
+          [cellKey]: { level, triggerId },
         }));
       }, delay);
 
       // Stays visible for 10 seconds, then dissolves over 1.8s (total 11.8s)
       cellTimers.end = setTimeout(() => {
         setActiveSovereignReactions((prev) => {
+          if (prev[cellKey]?.triggerId !== triggerId) return prev;
           const next = { ...prev };
           delete next[cellKey];
           return next;
@@ -268,19 +331,13 @@ export const HexBoard: React.FC<HexBoardProps> = ({
     (Object.keys(state.board) as CellKey[]).filter((k) => (state.board[k]?.length ?? 0) > 0)
   );
 
-  // Compute siege count around living Sovereigns
+  // Compute siege level around living Sovereigns ONLY when at least 1 living enemy is besieging them
   const sovereignSiegeCounts = new Map<CellKey, number>();
   for (const p of Object.values(state.pieces)) {
     if (p.type === 'SO' && p.location === 'board' && p.cellKey && state.aliveHouses.includes(p.house)) {
-      const soCoord = keyToCoord(p.cellKey);
-      let count = 0;
-      for (const nb of getNeighbors(soCoord)) {
-        if (occupiedCellKeys.has(coordToKey(nb))) {
-          count++;
-        }
-      }
-      if (count >= 1) {
-        sovereignSiegeCounts.set(p.cellKey, count);
+      const liveSiege = computeLiveEnemySiege(p);
+      if (liveSiege >= 1) {
+        sovereignSiegeCounts.set(p.cellKey, liveSiege);
       }
     }
   }
@@ -557,8 +614,8 @@ export const HexBoard: React.FC<HexBoardProps> = ({
             const isLastOrigin = lastMove?.from ? (lastMove.from.q === coord.q && lastMove.from.r === coord.r) : false;
             const isLastTarget = lastMove?.to ? (lastMove.to.q === coord.q && lastMove.to.r === coord.r) : false;
             const siegeCount = sovereignSiegeCounts.get(cellKey);
-            const reactionLevel = activeSovereignReactions[cellKey];
-            const isSovereignReactionActive = reactionLevel !== undefined;
+            const reaction = activeSovereignReactions[cellKey];
+            const isSovereignReactionActive = reaction !== undefined;
 
             return (
               <BoardHex
@@ -575,7 +632,8 @@ export const HexBoard: React.FC<HexBoardProps> = ({
                 isLastMoveTarget={isLastTarget}
                 siegeDangerCount={siegeCount}
                 isSovereignReactionActive={isSovereignReactionActive}
-                sovereignReactionLevel={reactionLevel}
+                sovereignReactionLevel={reaction?.level}
+                sovereignReactionTriggerId={reaction?.triggerId}
                 onClick={handleCellClick}
               />
             );
