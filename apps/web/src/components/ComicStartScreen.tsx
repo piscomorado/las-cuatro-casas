@@ -312,19 +312,15 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
           <div className="relative w-full max-w-md bg-black border-2 border-amber-500/60 rounded-3xl p-6 sm:p-7 shadow-[0_0_70px_rgba(245,158,11,0.5)] flex flex-col items-center text-center overflow-hidden min-h-[420px] justify-between">
             
-            {/* SELLO DE FONDO COMPLETO (Full background cover) */}
+            {/* SELLO DE FONDO COMPLETO (Colores naturales del video/animación de la V con fuego) */}
             <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
               <img
                 src="/assets/battle_seal_animated.webp"
                 alt="Sello de Batalla Savage Gods"
-                className="w-full h-full object-cover object-center opacity-70 filter brightness-110 contrast-125"
+                className="w-full h-full object-cover object-center opacity-90"
               />
-              {/* Radial gradient mask to blend edges smoothly into black */}
-              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-black/80" />
-              <div
-                className="absolute inset-0 opacity-30 mix-blend-color-dodge"
-                style={{ backgroundColor: selectedData.themeColor }}
-              />
+              {/* Subtle neutral dark gradient at top/bottom for text legibility without tinting the seal */}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-black/55" />
             </div>
 
             {/* Close / Cancel Button */}
