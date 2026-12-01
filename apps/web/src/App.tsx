@@ -62,8 +62,9 @@ export const App: React.FC = () => {
 
   // Comic Clash Animation State
   const [clashEvent, setClashEvent] = useState<ComicClashEvent | null>(null);
-  const [isFatalityPlaying, setIsFatalityPlaying] = useState(false);
   const [comicAnimationsEnabled, setComicAnimationsEnabled] = useState(true);
+  const comicAnimationsEnabledRef = useRef(comicAnimationsEnabled);
+  comicAnimationsEnabledRef.current = comicAnimationsEnabled;
   const [logoExpanded, setLogoExpanded] = useState(false);
   const cazadorMoveCounter = useRef(0);
   const bestiaMoveCounter = useRef(0);
@@ -161,14 +162,23 @@ export const App: React.FC = () => {
       destinationCoords.push(keyToCoord(prevState.pieces[action.targetPieceId]!.cellKey!));
     }
 
+    // Authoritative check: any house that was alive in prevState and eliminated in nextState!
+    const newlyDefeatedHouses = new Set<House>(
+      prevState.aliveHouses.filter((h) => !nextState.aliveHouses.includes(h))
+    );
+
     for (const p of Object.values(prevState.pieces)) {
       if (
         p.type === 'SO' &&
-        p.cellKey &&
         prevState.aliveHouses.includes(p.house)
       ) {
-        const soCoord = keyToCoord(p.cellKey);
+        const nextP = nextState.pieces[p.id];
+        const currentCellKey = nextP?.cellKey ?? p.cellKey;
+        if (!currentCellKey) continue;
+
+        const soCoord = keyToCoord(currentCellKey);
         const soNeighbors = getNeighbors(soCoord);
+        const isDefeatedNow = newlyDefeatedHouses.has(p.house);
 
         // Check if any occupied neighbor of soCoord was a destination of this action,
         // and contains a piece of another house (touching/invading this Sovereign):
@@ -198,15 +208,19 @@ export const App: React.FC = () => {
             siegeCount++;
           }
         }
+        if (isDefeatedNow) {
+          siegeCount = 6;
+        }
 
-        // Awaken face if:
-        // A. Touched by an enemy piece that moved, placed, or swapped (including Nigromante swaps at 'to' and 'from')
-        // B. Sovereign itself moved/swapped into enemy contact
-        // C. Sovereign is under critical siege (level >= 4)
-        if (isTouchedByMove || (isSovereignItselfMoved && hasEnemyNeighbor) || siegeCount >= 4) {
+        // Awaken face / trigger fatality if:
+        // A. House was defeated by this action (100% guaranteed Fatality!)
+        // B. Touched by an enemy piece that moved, placed, or swapped (including Nigromante swaps at 'to' and 'from')
+        // C. Sovereign itself moved/swapped into enemy contact
+        // D. Sovereign is under critical siege (level >= 4)
+        if (isDefeatedNow || isTouchedByMove || (isSovereignItselfMoved && hasEnemyNeighbor) || siegeCount >= 4) {
           touchedEnemySovereigns.push({
             house: p.house,
-            cellKey: p.cellKey,
+            cellKey: currentCellKey,
             coord: soCoord,
             pixel: hexToPixel(soCoord, HEX_SIZE),
             siegeCount: Math.max(1, siegeCount),
@@ -217,7 +231,8 @@ export const App: React.FC = () => {
 
     if (touchedEnemySovereigns.length > 0) {
       const maxSiege = Math.max(...touchedEnemySovereigns.map((s) => s.siegeCount));
-      if (maxSiege === 6) {
+      const isFatal = maxSiege >= 6 || newlyDefeatedHouses.size > 0;
+      if (isFatal) {
         sounds.playHouseFell();
       } else if (maxSiege === 5) {
         sounds.playCriticalAlert();
@@ -237,8 +252,9 @@ export const App: React.FC = () => {
       }
 
       const firstTarget = touchedEnemySovereigns[0];
-      const isFatal = maxSiege >= 6;
-      const dyingTarget = touchedEnemySovereigns.find((s) => s.siegeCount >= 6) ?? firstTarget;
+      const dyingTarget =
+        touchedEnemySovereigns.find((s) => newlyDefeatedHouses.has(s.house) || s.siegeCount >= 6) ??
+        firstTarget;
 
       return {
         id: `${Date.now()}-${destCoord.q},${destCoord.r}`,
@@ -248,7 +264,7 @@ export const App: React.FC = () => {
         fromPixel: ('from' in action && action.from) ? hexToPixel(action.from, HEX_SIZE) : undefined,
         toPixel: destPixel,
         sovereignPixel: isFatal ? dyingTarget.pixel : (touchedEnemySovereigns.length === 1 ? firstTarget.pixel : undefined),
-        siegeCount: maxSiege,
+        siegeCount: isFatal ? 6 : maxSiege,
         isFatal,
         moveDistance,
         variation,
@@ -316,8 +332,9 @@ export const App: React.FC = () => {
         sounds.playTurnChime();
       },
       onRemoteAction: (action, nextState, remoteLastMove) => {
+        const prevStateSnapshot = gameStateRef.current;
         // Sound feedback
-        const remotePiece = 'pieceId' in action ? gameState.pieces[action.pieceId] : null;
+        const remotePiece = 'pieceId' in action ? prevStateSnapshot.pieces[action.pieceId] : null;
         const remoteType = remotePiece?.type;
 
         if (action.type === 'PlacePiece') {
@@ -346,12 +363,9 @@ export const App: React.FC = () => {
         if (remoteLastMove) {
           setLastMove(remoteLastMove);
         }
-        if (comicAnimationsEnabled) {
-          const clash = checkSovereignClash(action, gameState, nextState);
+        if (comicAnimationsEnabledRef.current) {
+          const clash = checkSovereignClash(action, prevStateSnapshot, nextState);
           setClashEvent(clash);
-          if (clash?.isFatal || (clash?.siegeCount ?? 0) >= 6) {
-            setIsFatalityPlaying(true);
-          }
         }
       },
       onPlayerConnected: (player) => {
@@ -474,6 +488,8 @@ export const App: React.FC = () => {
   const [gameState, setGameState] = useState<GameState>(() =>
     initGame({ seed: 1001, houses: activeHouses, randomStart: true })
   );
+  const gameStateRef = useRef(gameState);
+  gameStateRef.current = gameState;
   const [selectedPiece, setSelectedPiece] = useState<Piece | null>(null);
   const [undoGrace, setUndoGrace] = useState<{
     secondsLeft: number;
@@ -566,9 +582,6 @@ export const App: React.FC = () => {
       if (comicAnimationsEnabled) {
         const clash = checkSovereignClash(action, gameState, res.state);
         setClashEvent(clash);
-        if (clash?.isFatal || (clash?.siegeCount ?? 0) >= 6) {
-          setIsFatalityPlaying(true);
-        }
       }
 
       // 5-second undo grace window (for testing moves & animations before passing turn)
@@ -614,7 +627,6 @@ export const App: React.FC = () => {
     setLastMove(null);
     setUndoGrace(null);
     setClashEvent(null);
-    setIsFatalityPlaying(false);
     isBotThinking.current = false;
 
     if (isOnlineSession && onlineRole === 'host') {
@@ -884,9 +896,6 @@ export const App: React.FC = () => {
           comicAnimationsEnabled={comicAnimationsEnabled}
           onSelectPiece={handleSelectPiece}
           onExecuteAction={handleExecuteAction}
-          onClashAnimationEnd={() => {
-            setIsFatalityPlaying(false);
-          }}
         />
 
         {/* Bot Thinking Banner Indicator */}
@@ -906,47 +915,6 @@ export const App: React.FC = () => {
             <span className="text-xs font-bold text-slate-200">
               ⏳ Esperando la jugada de tu rival (<span className="uppercase text-cyan-400">Casa {currentHouse}</span>)...
             </span>
-          </div>
-        )}
-
-        {/* Game Finished Overlay Modal (suppressed while a fatality animation is playing) */}
-        {gameState.status === 'finished' && !isFatalityPlaying && (
-          <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/80 backdrop-blur-sm animate-fade-in">
-            <div className="bg-slate-900 border border-slate-700 rounded-2xl p-8 max-w-md w-full text-center shadow-2xl">
-              {gameState.winner ? (
-                <>
-                  <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-amber-500/20 border border-amber-500 flex items-center justify-center text-3xl">
-                    👑
-                  </div>
-                  <h2 className="text-2xl font-black text-white mb-2">¡VICTORIA!</h2>
-                  <p className="text-slate-300 text-sm mb-6">
-                    La <span className="font-bold uppercase text-amber-400">Casa {gameState.winner}</span> ha
-                    conquistado los Soberanos rivales y reina sobre el tablero.
-                  </p>
-                </>
-              ) : (
-                <>
-                  <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-700/30 border border-slate-600 flex items-center justify-center text-3xl">
-                    ⚔️
-                  </div>
-                  <h2 className="text-2xl font-black text-white mb-2">TABLAS / EMPATE</h2>
-                  <p className="text-slate-300 text-sm mb-6">
-                    {gameState.drawReason === 'repetition' && 'Partida empatada por repetición triple de posición.'}
-                    {gameState.drawReason === 'simultaneous' && 'Cayeron todos los Soberanos restantes al mismo tiempo.'}
-                    {gameState.drawReason === 'cap' && 'Se alcanzó el tope de 400 acciones sin cerco definitivo.'}
-                  </p>
-                </>
-              )}
-
-              <div className="flex gap-3 justify-center">
-                <button
-                  onClick={() => handleRestart()}
-                  className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-lg transition-transform active:scale-95"
-                >
-                  Jugar de Nuevo
-                </button>
-              </div>
-            </div>
           </div>
         )}
       </div>

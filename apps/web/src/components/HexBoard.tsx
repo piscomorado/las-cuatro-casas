@@ -230,6 +230,20 @@ export const HexBoard: React.FC<HexBoardProps> = ({
     };
   }, []);
 
+  // Auto-frame defeated Sovereign on screen whenever a Fatality triggers so it's never off-screen on mobile
+  useEffect(() => {
+    if (!clashEvent?.isFatal || !clashEvent.sovereignPixel || !containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const sov = clashEvent.sovereignPixel;
+    const curZoom = zoomRef.current;
+    const targetZoom = Math.min(Math.max(curZoom, rect.width < 500 ? 0.62 : 0.78), 1.05);
+    setZoom(targetZoom);
+    setPan({
+      x: rect.width / 2 - sov.x * targetZoom,
+      y: rect.height / 2 - sov.y * targetZoom,
+    });
+  }, [clashEvent?.id]);
+
   // Zoom smoothly anchored around a specific screen point inside the container
   const zoomAroundPoint = (targetZoom: number, screenX: number, screenY: number) => {
     const clamped = Math.min(Math.max(targetZoom, MIN_ZOOM), MAX_ZOOM);
