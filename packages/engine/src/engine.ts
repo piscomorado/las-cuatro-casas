@@ -439,15 +439,34 @@ export function applyAction(state: GameState, action: Action): ActionResult {
   const nextSetupCount = { ...state.setupCount };
   let nextHouseIndex = state.currentHouseIndex;
 
+  // Helper: advance clockwise from state.currentHouseIndex in the ORIGINAL ring,
+  // skipping any houses that just fell in this action so elimination never skips a living house or grants a bonus turn.
+  const findNextLivingHouseIndex = (requireSetupIncomplete = false): number => {
+    if (nextAliveHouses.length === 0) return 0;
+    const prevRing = state.aliveHouses;
+    const prevLen = prevRing.length;
+    for (let step = 1; step <= prevLen; step++) {
+      const candidate = prevRing[(state.currentHouseIndex + step) % prevLen]!;
+      const idxInNext = nextAliveHouses.indexOf(candidate);
+      if (idxInNext === -1) continue;
+      if (requireSetupIncomplete && (nextSetupCount[candidate] ?? 0) >= state.config.initialSetupPiecesCount) {
+        continue;
+      }
+      return idxInNext;
+    }
+    return 0;
+  };
+
   if (state.phase === 'setup') {
     // Increment setup count for current house
     nextSetupCount[currentHouse] = (nextSetupCount[currentHouse] ?? 0) + 1;
 
-    if (nextSetupCount[currentHouse] < state.config.initialSetupPiecesCount) {
+    const currentStillAlive = nextAliveHouses.includes(currentHouse);
+    if (currentStillAlive && nextSetupCount[currentHouse] < state.config.initialSetupPiecesCount) {
       // Same house continues placing its 3 initial pieces
-      nextHouseIndex = state.currentHouseIndex;
+      nextHouseIndex = nextAliveHouses.indexOf(currentHouse);
     } else {
-      // House finished its setup placements.
+      // House finished its setup placements (or fell during setup).
       // Check if ALL alive houses have completed their initial setup placements!
       const allHousesDone = nextAliveHouses.every(
         (h) => (nextSetupCount[h] ?? 0) >= state.config.initialSetupPiecesCount
@@ -456,22 +475,16 @@ export function applyAction(state: GameState, action: Action): ActionResult {
       if (allHousesDone) {
         // All houses finished setup phase! Transition to 'play' phase
         nextPhase = 'play';
-        nextHouseIndex = 0; // Starting house begins play phase
+        nextHouseIndex = 0; // Starting living house begins play phase
         events.push({ type: 'SetupCompleted' });
       } else {
-        // Find next house in circle that still needs to place its setup pieces
-        let nextIdx = (state.currentHouseIndex + 1) % nextAliveHouses.length;
-        while (nextAliveHouses[nextIdx] && (nextSetupCount[nextAliveHouses[nextIdx]!] ?? 0) >= state.config.initialSetupPiecesCount) {
-          nextIdx = (nextIdx + 1) % nextAliveHouses.length;
-        }
-        nextHouseIndex = nextIdx;
+        // Find next living house in clockwise order that still needs to place its setup pieces
+        nextHouseIndex = findNextLivingHouseIndex(true);
       }
     }
   } else {
-    // Normal play rotation
-    if (nextAliveHouses.length > 0) {
-      nextHouseIndex = (state.currentHouseIndex + 1) % nextAliveHouses.length;
-    }
+    // Normal play rotation (clockwise in original ring, skipping eliminated houses)
+    nextHouseIndex = findNextLivingHouseIndex(false);
   }
 
   const nextState: GameState = {

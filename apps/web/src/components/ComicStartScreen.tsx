@@ -240,10 +240,10 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
             </div>
 
             {/* Game Mode & Invitar a tus amigos box */}
-            <div className="flex items-center bg-slate-900 border border-slate-700/80 rounded-xl p-1 shadow-inner">
+            <div className="flex flex-wrap items-center justify-center gap-1 max-w-full bg-slate-900 border border-slate-700/80 rounded-xl p-1 shadow-inner">
               <button
                 onClick={() => setGameMode('pvp')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
                   gameMode === 'pvp'
                     ? 'bg-indigo-600 text-white font-black shadow-lg'
                     : 'text-slate-400 hover:text-white'
@@ -255,7 +255,7 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
 
               <button
                 onClick={() => setGameMode('bot')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
                   gameMode === 'bot'
                     ? 'bg-indigo-600 text-white font-black shadow-lg'
                     : 'text-slate-400 hover:text-white'
@@ -265,9 +265,9 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
                 <span>Vs Bots</span>
               </button>
 
-              {/* Bot Difficulty Selector (Inline when Bot mode) */}
+              {/* Bot Difficulty Selector (Wraps cleanly on narrow mobile viewports) */}
               {gameMode === 'bot' && (
-                <div className="flex items-center ml-1 pl-1 border-l border-slate-800 animate-fade-in">
+                <div className="flex items-center sm:ml-1 sm:pl-1 sm:border-l border-slate-800 animate-fade-in">
                   {(['easy', 'medium', 'hard'] as const).map((diff) => (
                     <button
                       key={diff}
@@ -288,7 +288,7 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
               <button
                 onClick={handleCopyInvite}
                 title="Invita a tus amigos a jugar Online"
-                className="ml-1 px-3 py-1.5 rounded-lg border border-sky-500/40 bg-sky-950/40 hover:bg-sky-900/60 text-sky-300 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm"
+                className="sm:ml-1 px-2.5 sm:px-3 py-1.5 rounded-lg border border-sky-500/40 bg-sky-950/40 hover:bg-sky-900/60 text-sky-300 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm"
               >
                 <span>📋</span>
                 <span className="whitespace-nowrap">

@@ -775,9 +775,9 @@ export const HexBoard: React.FC<HexBoardProps> = ({
         <div className="pointer-events-none fixed inset-0 comic-danger-vignette z-40" />
       )}
 
-      {/* Floating Zoom & Fit Controls (Mobile-Friendly, z-30 above Canvas VFX) */}
+      {/* Floating Zoom & Fit Controls (Positioned below Menu on mobile so they never overlap HandTray) */}
       <div
-        className="absolute bottom-4 right-3 sm:bottom-6 sm:right-6 flex flex-col items-center gap-2 z-30 pointer-events-auto"
+        className="absolute top-20 right-3 sm:top-auto sm:bottom-6 sm:right-6 flex flex-col items-center gap-2 z-30 pointer-events-auto"
         onPointerDown={(e) => e.stopPropagation()}
       >
         <div className="px-2 py-0.5 rounded-full bg-slate-900/90 border border-slate-700/80 text-[10px] font-bold text-slate-300 shadow select-none">
