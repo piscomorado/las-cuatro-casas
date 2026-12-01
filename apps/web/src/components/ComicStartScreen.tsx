@@ -307,82 +307,86 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
         </div>
       </div>
 
-      {/* MODAL EMERGENTE: APARECE TRAS ELEGIR EL SOBERANO CON EL SELLO CON LA V DE FUEGO COMO FONDO COMPLETO */}
+      {/* MODAL EMERGENTE VERTICAL: MUESTRA LA V EN LLAMAS COMPLETA ARRIBA SIN TEXTO ENCIMA */}
       {selectedHouseForModal && selectedData && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
-          <div className="relative w-full max-w-md bg-black border-2 border-amber-500/60 rounded-3xl p-6 sm:p-7 shadow-[0_0_70px_rgba(245,158,11,0.5)] flex flex-col items-center text-center overflow-hidden min-h-[420px] justify-between">
-            
-            {/* SELLO DE FONDO COMPLETO (Colores naturales del video/animación de la V con fuego) */}
-            <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
-              <img
-                src="/assets/battle_seal_animated.webp"
-                alt="Sello de Batalla Savage Gods"
-                className="w-full h-full object-cover object-center opacity-90"
-              />
-              {/* Subtle neutral dark gradient at top/bottom for text legibility without tinting the seal */}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-black/55" />
-            </div>
+          <div className="relative w-full max-w-[340px] sm:max-w-[360px] max-h-[92vh] overflow-y-auto bg-black border-2 border-amber-500/60 rounded-3xl shadow-[0_0_70px_rgba(245,158,11,0.5)] flex flex-col items-center text-center">
 
-            {/* Close / Cancel Button */}
+            {/* Close / Cancel Button (floating cleanly in top-right corner) */}
             <button
               onClick={() => setSelectedHouseForModal(null)}
-              className="relative z-10 self-end text-slate-300 hover:text-white w-8 h-8 rounded-full bg-black/70 border border-slate-600 flex items-center justify-center transition-colors text-sm shadow-md"
+              className="absolute top-3 right-3 z-20 text-slate-300 hover:text-white w-8 h-8 rounded-full bg-black/75 border border-slate-600/80 flex items-center justify-center transition-colors text-sm shadow-md cursor-pointer"
               title="Volver y cambiar"
             >
               ✕
             </button>
 
-            {/* Central spacing area to admire the blazing seal */}
-            <div className="relative z-10 my-auto py-6">
-              <h3 className="font-black text-2xl sm:text-3xl text-white tracking-widest uppercase drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)] filter">
-                ¡COMIENZA LA BATALLA!
-              </h3>
-              <p className="text-xs sm:text-sm text-amber-300/90 font-bold tracking-wider uppercase mt-1 drop-shadow">
-                {selectedData.title}
-              </p>
+            {/* ZONA SUPERIOR DEDICADA AL SELLO DE LA V CON LLAMAS (100% despejado y visible) */}
+            <div className="relative w-full pt-4 px-4 pb-1 bg-black flex items-center justify-center overflow-hidden shrink-0">
+              <div className="relative w-full aspect-square max-w-[245px] sm:max-w-[265px] flex items-center justify-center">
+                <img
+                  src="/assets/battle_seal_animated.webp"
+                  alt="Sello de Batalla Savage Gods"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              {/* Soft bottom fade into the lower card section */}
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black via-black/70 to-transparent" />
             </div>
 
-            {/* Selected House & Sovereign Info Glass Pill */}
-            <div className="relative z-10 w-full px-4 py-2.5 rounded-xl bg-black/75 border border-white/20 backdrop-blur-md flex items-center justify-between shadow-lg mb-3">
-              <div className="text-left">
-                <span
-                  className="text-[11px] font-black uppercase tracking-wider block"
-                  style={{ color: selectedData.themeColor }}
-                >
-                  {selectedData.name}
-                </span>
-                <span className="text-xs sm:text-sm font-bold text-slate-200">
-                  {selectedData.sub}
-                </span>
+            {/* ZONA INFERIOR VERTICAL: TÍTULO, CASA Y BOTÓN DE BATALLA */}
+            <div className="relative z-10 w-full px-5 pb-6 pt-1 flex flex-col items-center">
+              <div className="mb-4">
+                <h3 className="font-black text-xl sm:text-2xl text-white tracking-widest uppercase leading-tight drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)]">
+                  ¡COMIENZA LA BATALLA!
+                </h3>
+                <p className="text-xs sm:text-sm text-amber-300/90 font-bold tracking-wider uppercase mt-1 drop-shadow">
+                  {selectedData.title}
+                </p>
               </div>
-              <div className="text-right">
-                <span className="text-[10px] text-slate-400 font-semibold block uppercase">
-                  {numHouses} Casas
-                </span>
-                <span className="text-[11px] text-amber-400 font-bold">
-                  {gameMode === 'bot' ? 'Vs Bots' : 'PVP Local'}
-                </span>
+
+              {/* Selected House & Sovereign Info Glass Pill */}
+              <div className="w-full px-4 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 flex items-center justify-between shadow-lg mb-3.5">
+                <div className="text-left">
+                  <span
+                    className="text-[11px] font-black uppercase tracking-wider block"
+                    style={{ color: selectedData.themeColor }}
+                  >
+                    {selectedData.name}
+                  </span>
+                  <span className="text-xs sm:text-sm font-bold text-slate-200">
+                    {selectedData.sub}
+                  </span>
+                </div>
+                <div className="text-right">
+                  <span className="text-[10px] text-slate-400 font-semibold block uppercase">
+                    {numHouses} Casas
+                  </span>
+                  <span className="text-[11px] text-amber-400 font-bold">
+                    {gameMode === 'bot' ? 'Vs Bots' : 'PVP Local'}
+                  </span>
+                </div>
               </div>
+
+              {/* Final Action Button: "Vamos a la Guerra" */}
+              <button
+                onClick={() => {
+                  onStartGame(selectedHouseForModal);
+                }}
+                className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-base uppercase tracking-wider shadow-[0_0_35px_rgba(245,158,11,0.8)] transition-all transform active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <span>⚔️</span>
+                <span>VAMOS A LA GUERRA</span>
+              </button>
+
+              {/* Secondary Back Link */}
+              <button
+                onClick={() => setSelectedHouseForModal(null)}
+                className="mt-3 text-xs text-slate-300/80 hover:text-white font-medium transition-colors drop-shadow cursor-pointer"
+              >
+                Cambiar de Soberano o configuración
+              </button>
             </div>
-
-            {/* Final Action Button: "Vamos a la Guerra" */}
-            <button
-              onClick={() => {
-                onStartGame(selectedHouseForModal);
-              }}
-              className="relative z-10 w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-base uppercase tracking-wider shadow-[0_0_35px_rgba(245,158,11,0.8)] transition-all transform active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <span>⚔️</span>
-              <span>VAMOS A LA GUERRA</span>
-            </button>
-
-            {/* Secondary Back Link */}
-            <button
-              onClick={() => setSelectedHouseForModal(null)}
-              className="relative z-10 mt-2 text-xs text-slate-300/80 hover:text-white font-medium transition-colors drop-shadow"
-            >
-              Cambiar de Soberano o configuración
-            </button>
           </div>
         </div>
       )}
