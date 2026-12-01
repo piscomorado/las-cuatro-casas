@@ -27,10 +27,16 @@ import {
   FATALITY_CAZADOR_GREEN_B64,
   FATALITY_CAZADOR_AMBER_B64,
 } from '../assets/vfx/fatality_cazador_b64';
+import {
+  FATALITY_BESTIA_RED_B64,
+  FATALITY_BESTIA_BLUE_B64,
+  FATALITY_BESTIA_GREEN_B64,
+  FATALITY_BESTIA_AMBER_B64,
+} from '../assets/vfx/fatality_bestia_b64';
 
-// Bump this query parameter when spritesheets change layout (e.g. 1x30 -> 6x5 mobile grid)
-// so mobile browsers never reuse an old 16200x304 cached texture!
-export const VFX_GRID_VERSION = 'g6x5v1';
+// Bump this query parameter when spritesheets change layout or artwork
+// so mobile browsers never reuse an old cached texture!
+export const VFX_GRID_VERSION = 'g6x5v2';
 
 export function versionedSpriteUrl(url: string): string {
   if (!url || url.startsWith('data:')) return url;
@@ -145,6 +151,10 @@ const WAVE_1_SPRITES = [
   FATALITY_CAZADOR_BLUE_B64,
   FATALITY_CAZADOR_GREEN_B64,
   FATALITY_CAZADOR_AMBER_B64,
+  FATALITY_BESTIA_RED_B64,
+  FATALITY_BESTIA_BLUE_B64,
+  FATALITY_BESTIA_GREEN_B64,
+  FATALITY_BESTIA_AMBER_B64,
 ];
 
 const WAVE_2_SPRITES = [
