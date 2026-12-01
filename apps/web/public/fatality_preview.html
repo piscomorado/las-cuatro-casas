@@ -1576,7 +1576,17 @@
         }
       }
 
-      ctx.globalAlpha = animOpacity;
+      // Smooth end fade-out dissolve over final 6 frames (and gentle fade-in on frame 0-1)
+      let smoothFade = 1.0;
+      if (showGameVFX && currentAnim.frames >= 20) {
+        if (currentFrame === 0) smoothFade = 0.45;
+        else if (currentFrame === 1) smoothFade = 0.8;
+        else if (currentFrame >= currentAnim.frames - 6) {
+          const stepsFromEnd = currentAnim.frames - 1 - currentFrame; // 5..0
+          smoothFade = Math.max(0.06, (stepsFromEnd + 0.4) / 6.0);
+        }
+      }
+      ctx.globalAlpha = animOpacity * smoothFade;
 
       if (currentAnim.type === 'spritesheet') {
         const cols = Math.max(1, Math.round(currentImg.naturalWidth / currentAnim.frameW));

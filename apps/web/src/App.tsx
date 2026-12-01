@@ -212,11 +212,12 @@ export const App: React.FC = () => {
         const soNeighbors = getNeighbors(soCoord);
         const isDefeatedNow = newlyDefeatedHouses.has(p.house);
 
-        // Check if any occupied neighbor of soCoord was a destination of this action,
-        // and contains a piece of another house (touching/invading this Sovereign):
+        // Check if any occupied neighbor (or the Sovereign's own hex, e.g. Gigante climbing onto it)
+        // was a destination of this action, and contains a piece of another house:
         const isTouchedByMove = destinationCoords.some((dest) => {
+          const isSameCell = dest.q === soCoord.q && dest.r === soCoord.r;
           const isAdjacent = soNeighbors.some((nb) => nb.q === dest.q && nb.r === dest.r);
-          if (!isAdjacent) return false;
+          if (!isAdjacent && !isSameCell) return false;
           const destKey = coordToKey(dest);
           const topPieceId = nextState.board[destKey]?.[nextState.board[destKey]!.length - 1];
           const topPiece = topPieceId ? nextState.pieces[topPieceId] : null;
@@ -244,12 +245,11 @@ export const App: React.FC = () => {
           siegeCount = 6;
         }
 
-        // Awaken face / trigger fatality if:
+        // Trigger action character sprites / Fatality ONLY when a piece actually touches a Sovereign!
         // A. House was defeated by this action (100% guaranteed Fatality!)
-        // B. Touched by an enemy piece that moved, placed, or swapped (including Nigromante swaps at 'to' and 'from')
+        // B. Touched directly by an enemy piece that moved, placed, climbed, descended, swapped, or exiled
         // C. Sovereign itself moved/swapped into enemy contact
-        // D. Sovereign is under critical siege (level >= 4)
-        if (isDefeatedNow || isTouchedByMove || (isSovereignItselfMoved && hasEnemyNeighbor) || siegeCount >= 4) {
+        if (isDefeatedNow || isTouchedByMove || (isSovereignItselfMoved && hasEnemyNeighbor)) {
           touchedEnemySovereigns.push({
             house: p.house,
             cellKey: currentCellKey,
@@ -309,40 +309,7 @@ export const App: React.FC = () => {
       };
     }
 
-    // 3. Dynamic combat/movement animation for specialized piece moves:
-    // - Cazador leap move (CZ)
-    // - Bestia jump move (BS)
-    // - Gigante (GI): climbing onto a stack (ClimbStack), descending (DescendStack), or moving (MovePiece)
-    // - Explorador (EX): rapid scout glide (MovePiece)
-    // - Hechicero (HE): modern light grimoire deployment (MovePiece, ClimbStack, DescendStack)
-    // - Nigromante (NI): Japanese Oni martial tentacle arts & obsidian mirror (MovePiece, SwapPiece, ExilePiece)
-    const isSpecializedMove =
-      (action.type === 'MovePiece' && (action.moveKind === 'cz' || action.moveKind === 'bs')) ||
-      (actingPieceType === 'GI' && (action.type === 'ClimbStack' || action.type === 'DescendStack' || action.type === 'MovePiece')) ||
-      (actingPieceType === 'EX' && action.type === 'MovePiece') ||
-      (actingPieceType === 'HE' && (action.type === 'MovePiece' || action.type === 'ClimbStack' || action.type === 'DescendStack')) ||
-      (actingPieceType === 'NI' && (action.type === 'MovePiece' || action.type === 'SwapPiece' || action.type === 'ExilePiece'));
-
-    if (isSpecializedMove) {
-      if (actingPieceType === 'CZ') sounds.playSwordSlash();
-      else if (actingPieceType === 'BS') sounds.playBeastClaw();
-      else if (actingPieceType === 'EX') sounds.playWindCyclone();
-      else if (actingPieceType === 'GI') sounds.playGiantStomp();
-      else if (actingPieceType === 'HE') sounds.playMystic();
-      else if (actingPieceType === 'NI') sounds.playMystic();
-
-      return {
-        id: `${Date.now()}-${destCoord.q},${destCoord.r}`,
-        attackerType: actingPieceType,
-        attackerHouse: action.house,
-        fromPixel: fromCoord ? hexToPixel(fromCoord, HEX_SIZE) : undefined,
-        toPixel: destPixel,
-        moveDistance,
-        variation,
-        stackAction,
-      };
-    }
-
+    // Non-Sovereign moves move only the board pieces cleanly (no action character sprite popup)
     return null;
   };
 
@@ -401,8 +368,10 @@ export const App: React.FC = () => {
         let triggeredClash: ComicClashEvent | null = null;
         if (comicAnimationsEnabledRef.current) {
           triggeredClash = checkSovereignClash(action, prevStateSnapshot, nextState);
-          setClashEvent(triggeredClash);
-          setIsClashPlaying(Boolean(triggeredClash));
+          if (triggeredClash) {
+            setClashEvent(triggeredClash);
+            setIsClashPlaying(true);
+          }
         }
         if (nextState.status === 'finished' && nextState.winner) {
           if (comicAnimationsEnabledRef.current && triggeredClash) {
@@ -614,12 +583,15 @@ export const App: React.FC = () => {
       setGameState(res.state);
       setSelectedPiece(null);
 
-      // Check for Comic Clash Animation against Sovereigns or Hunter jumps
+      // Check for Sovereign Clash / Fatality Animation (ONLY when a piece touches a Sovereign!)
+      // Never wipe an already-playing animation when a subsequent non-clash move occurs.
       let triggeredClash: ComicClashEvent | null = null;
       if (comicAnimationsEnabled) {
         triggeredClash = checkSovereignClash(action, gameState, res.state);
-        setClashEvent(triggeredClash);
-        setIsClashPlaying(Boolean(triggeredClash));
+        if (triggeredClash) {
+          setClashEvent(triggeredClash);
+          setIsClashPlaying(true);
+        }
       }
 
       // Final Winner Only: display VICTORIA APLASTANTE exactly 2s after the last Fatality finishes!

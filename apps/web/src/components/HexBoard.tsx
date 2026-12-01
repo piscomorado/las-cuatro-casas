@@ -87,10 +87,11 @@ export const HexBoard: React.FC<HexBoardProps> = ({
           const soCoord = keyToCoord(p.cellKey);
           const soNeighbors = getNeighbors(soCoord);
 
-          // Check if touched by any piece arriving at a destination (at 'to' or 'from' in SwapPiece)
+          // Check if touched by any piece arriving at a destination (adjacent or climbing directly onto it)
           const isTouchedByMove = destinationCoords.some((dest) => {
+            const isSameCell = dest.q === soCoord.q && dest.r === soCoord.r;
             const isAdjacent = soNeighbors.some((nb) => nb.q === dest.q && nb.r === dest.r);
-            if (!isAdjacent) return false;
+            if (!isAdjacent && !isSameCell) return false;
             const destKey = coordToKey(dest);
             const topPieceId = state.board[destKey]?.[state.board[destKey]!.length - 1];
             const topPiece = topPieceId ? state.pieces[topPieceId] : null;
@@ -107,7 +108,7 @@ export const HexBoard: React.FC<HexBoardProps> = ({
 
           const currentSiege = sovereignSiegeCounts.get(p.cellKey) ?? 1;
 
-          if (isTouchedByMove || (isSovereignMoved && hasEnemyNeighbor) || currentSiege >= 4) {
+          if (isTouchedByMove || (isSovereignMoved && hasEnemyNeighbor)) {
             if (!sovereignsMap.has(p.cellKey) || sovereignsMap.get(p.cellKey)! < currentSiege) {
               sovereignsMap.set(p.cellKey, currentSiege);
             }

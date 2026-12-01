@@ -221,6 +221,19 @@ const PIECE_THEMES: Record<string, PieceStyleTheme> = {
     renderH: 232,
     groundOffsetY: 84,
   },
+  SO: {
+    auraStops: ['rgba(15, 10, 2, 0.55)', 'rgba(40, 24, 4, 0.40)', 'rgba(250, 204, 21, 0.22)', 'rgba(0, 0, 0, 0)'],
+    ringOuter: '#f59e0b',
+    ringInner: '#fef08a',
+    shockOuter: '#fbbf24',
+    shockInner: '#ffffff',
+    streakPrimary: '#facc15',
+    streakSecondary: '#f59e0b',
+    spriteGlow: 'rgba(250, 204, 21, 0.9)',
+    renderW: 412,
+    renderH: 232,
+    groundOffsetY: 84,
+  },
 };
 
 const HOUSE_BEAM_COLORS: Record<House, { core: string; mid: string; outer: string }> = {
@@ -281,14 +294,15 @@ function createElementalBurst(
   isFatal: boolean,
   now: number
 ): ParticleBurst {
-  const count = isFatal ? 140 : 38;
-  const durationSec = isFatal ? 10.0 : 2.8;
-  const fadeStartSec = isFatal ? 6.5 : 1.5;
+  // Both Sovereign Clashes and Fatalities keep their elemental particles on the board for 10 full seconds!
+  const count = isFatal ? 140 : 62;
+  const durationSec = 10.0;
+  const fadeStartSec = 6.5;
 
   const pieceCells = boardCells.filter((c) => c.hasPiece);
   const allCells = boardCells.length > 0 ? boardCells : [{ x: originX, y: originY, hasPiece: true }];
 
-  // Sort cells by distance from impact so normal clashes hit nearby pieces & fatalities sweep the whole board
+  // Sort cells by distance from impact so clashes hit nearby pieces & fatalities sweep the whole board
   const sortedPieceCells = [...pieceCells].sort(
     (a, b) => Math.hypot(a.x - originX, a.y - originY) - Math.hypot(b.x - originX, b.y - originY)
   );
@@ -321,15 +335,20 @@ function createElementalBurst(
         destY = originY + Math.sin(angle) * dist * 0.78;
       }
     } else {
-      // Compact elemental clash burst around the combat hex & adjacent pieces
-      const nearby = sortedAllCells.slice(0, Math.min(7, sortedAllCells.length));
-      if (i < 24 && nearby.length > 0) {
-        const cell = nearby[i % nearby.length];
-        destX = cell.x + (Math.random() - 0.5) * 42;
-        destY = cell.y + (Math.random() - 0.5) * 42;
+      // Sovereign Clash: spread across nearby pieces & surrounding hexes, lingering 10s for tension!
+      const nearbyPieces = sortedPieceCells.slice(0, Math.min(8, sortedPieceCells.length));
+      const nearbyCells = sortedAllCells.slice(0, Math.min(14, sortedAllCells.length));
+      if (i < 26 && nearbyPieces.length > 0) {
+        const cell = nearbyPieces[i % nearbyPieces.length];
+        destX = cell.x + (Math.random() - 0.5) * 40;
+        destY = cell.y + (Math.random() - 0.5) * 40;
+      } else if (i < 50 && nearbyCells.length > 0) {
+        const cell = nearbyCells[i % nearbyCells.length];
+        destX = cell.x + (Math.random() - 0.5) * 44;
+        destY = cell.y + (Math.random() - 0.5) * 44;
       } else {
         const angle = Math.random() * Math.PI * 2;
-        const dist = 55 + Math.random() * 115;
+        const dist = 70 + Math.random() * 145;
         destX = originX + Math.cos(angle) * dist;
         destY = originY + Math.sin(angle) * dist * 0.75;
       }
@@ -340,8 +359,8 @@ function createElementalBurst(
       startY: originY,
       destX,
       destY,
-      flightDuration: isFatal ? 1.0 + Math.random() * 1.3 : 0.55 + Math.random() * 0.65,
-      arcHeight: isFatal ? 35 + Math.random() * 75 : 22 + Math.random() * 42,
+      flightDuration: isFatal ? 1.0 + Math.random() * 1.3 : 0.8 + Math.random() * 1.0,
+      arcHeight: isFatal ? 35 + Math.random() * 75 : 28 + Math.random() * 52,
       wobbleFreq: 4 + Math.random() * 5,
       wobbleAmp: 5 + Math.random() * 10,
       spinSpeed: (Math.random() - 0.5) * 10,
@@ -522,6 +541,7 @@ interface ActiveClashState {
   lastFrameTime: number;
   durations: number[];
   burstTriggered: boolean;
+  fadeOutStartTime: number | null; // Smooth 380ms continuous dissolve after final frame!
   ended: boolean;
 }
 
@@ -550,7 +570,8 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
   const rafIdRef = useRef<number | null>(null);
   const sizeRef = useRef<{ w: number; h: number; dpr: number }>({ w: 0, h: 0, dpr: 1 });
 
-  // Sync canvas physical backing store to container size
+  // Sync canvas physical backing store using layout clientWidth/clientHeight
+  // (NEVER getBoundingClientRect, which fluctuates during CSS animate-comic-shake and wipes the canvas!)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -558,13 +579,14 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
     if (!parent) return;
 
     const updateSize = () => {
-      const rect = parent.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = Math.max(1, Math.round(rect.width));
-      const h = Math.max(1, Math.round(rect.height));
-      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-        canvas.width = Math.round(w * dpr);
-        canvas.height = Math.round(h * dpr);
+      const w = Math.max(1, Math.round(parent.clientWidth));
+      const h = Math.max(1, Math.round(parent.clientHeight));
+      const targetW = Math.round(w * dpr);
+      const targetH = Math.round(h * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
       }
       sizeRef.current = { w, h, dpr };
     };
@@ -603,30 +625,39 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
-      // Advance active clash animation frames
+      // Advance active clash animation frames with smooth end fade-out tail (380ms)
+      const FADE_OUT_TAIL_MS = 380;
       if (active && !active.ended) {
-        // If sprite is still downloading on a slow mobile network, wait briefly up to 1500ms before advancing past frame 0
-        const waitElapsed = now - active.lastFrameTime;
-        const canAdvance = !active.spriteUrl || active.spriteImg !== null || waitElapsed > 1500;
+        if (active.fadeOutStartTime !== null) {
+          if (now - active.fadeOutStartTime >= FADE_OUT_TAIL_MS) {
+            active.ended = true;
+            activeClashRef.current = null;
+            if (onAnimationEndRef.current) {
+              onAnimationEndRef.current();
+            }
+          }
+        } else {
+          // If sprite is still downloading on a slow mobile network, wait briefly up to 1500ms before advancing past frame 0
+          const waitElapsed = now - active.lastFrameTime;
+          const canAdvance = !active.spriteUrl || active.spriteImg !== null || waitElapsed > 1500;
 
-        if (canAdvance) {
-          const currentDur = active.durations[active.frameIndex] ?? 65;
-          if (waitElapsed >= currentDur) {
-            if (active.frameIndex < active.durations.length - 1) {
-              active.frameIndex += 1;
-              active.lastFrameTime = now;
-            } else {
-              active.ended = true;
-              activeClashRef.current = null;
-              if (onAnimationEndRef.current) {
-                onAnimationEndRef.current();
+          if (canAdvance) {
+            const currentDur = active.durations[active.frameIndex] ?? 65;
+            if (waitElapsed >= currentDur) {
+              if (active.frameIndex < active.durations.length - 1) {
+                active.frameIndex += 1;
+                active.lastFrameTime = now;
+              } else {
+                // Begin smooth fade-out tail instead of abruptly cutting off on Frame 29!
+                active.fadeOutStartTime = now;
               }
             }
           }
         }
 
-        // Trigger elemental particles on impact frame (Frame 13)
-        if (!active.burstTriggered && active.frameIndex >= 13) {
+        // Trigger elemental particles on impact frame (Frame 13, or Frame 6 for 12-frame SO shockwave)
+        const triggerFrame = active.durations.length >= 20 ? 13 : 5;
+        if (!active.burstTriggered && active.frameIndex >= triggerFrame) {
           active.burstTriggered = true;
           const c = active.clash;
           const isFatal = Boolean(c.isFatal || c.siegeCount === 6);
@@ -641,6 +672,25 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
           burstsRef.current.push(
             createElementalBurst(particleHouse, originX, originY, boardCellsRef.current, isFatal, now)
           );
+        }
+      }
+
+      // Compute smooth continuous fade envelope (smooth fade-in + gradual dissolve at end of every move & fatality)
+      let clashEnvelopeAlpha = 1.0;
+      if (activeClashRef.current && !activeClashRef.current.ended) {
+        const a = activeClashRef.current;
+        const totalFrames = a.durations.length;
+        if (a.fadeOutStartTime !== null) {
+          const tailProgress = Math.min(1, Math.max(0, (now - a.fadeOutStartTime) / FADE_OUT_TAIL_MS));
+          // Smooth quadratic ease-out dissolve from 0.45 -> 0.0 during the 380ms tail
+          clashEnvelopeAlpha = 0.45 * Math.pow(1 - tailProgress, 1.6);
+        } else if (a.frameIndex <= 2) {
+          // Gentle fade-in across first 3 frames
+          clashEnvelopeAlpha = 0.35 + (a.frameIndex / 2) * 0.65;
+        } else if (totalFrames >= 20 && a.frameIndex >= totalFrames - 5) {
+          // Gradual pre-dissolve across final 5 frames (1.0 -> 0.45) leading seamlessly into the 380ms fade tail
+          const p = (a.frameIndex - (totalFrames - 5)) / 5;
+          clashEnvelopeAlpha = 1.0 - p * 0.55;
         }
       }
 
@@ -707,13 +757,11 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
           ctx.restore();
         }
 
-        // 1B. Soft Translucent Theatrical Aura (keeps board hexes & tokens readable!)
+        // 1B. Soft Translucent Theatrical Aura (keeps board hexes & tokens readable, fades smoothly!)
         ctx.save();
         const auraRx = isFatal ? 225 : attackerType === 'GI' ? 210 : 180;
         const auraRy = isFatal ? 135 : attackerType === 'GI' ? 130 : 112;
-        const auraOpacity =
-          frameIdx < 3 ? 0.45 + frameIdx * 0.15 : frameIdx > 25 ? (29 - frameIdx) * 0.2 : 0.9;
-        ctx.globalAlpha = Math.max(0, auraOpacity);
+        ctx.globalAlpha = Math.max(0, 0.9 * clashEnvelopeAlpha);
         ctx.translate(centerX, centerY + giganteOffsetY);
         const auraGrad = ctx.createRadialGradient(0, 0, 18, 0, 0, auraRx);
         auraGrad.addColorStop(0, theme.auraStops[0]);
@@ -729,8 +777,7 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
         // 1C. Floor Rune Rings & Climax Ground Shockwaves
         ctx.save();
         const groundY = centerY + giganteOffsetY + (isFatal ? 76 : theme.groundOffsetY);
-        const runeAlpha =
-          frameIdx < 4 ? frameIdx * 0.24 : frameIdx > 26 ? (29 - frameIdx) * 0.28 : 0.9;
+        const runeAlpha = 0.9 * clashEnvelopeAlpha;
         ctx.globalAlpha = Math.max(0, runeAlpha);
         ctx.translate(centerX, groundY);
 
@@ -855,41 +902,63 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
         if (img && img.complete && img.naturalWidth > 0) {
           const { sx, sy, sw, sh } = getSpriteFrameRect(img, frameIdx, SOURCE_FRAME_W, SOURCE_FRAME_H);
 
-          // Apply soft top-edge feather on an isolated scratch canvas for Explorador Fatalities
-          // so the top beam blends cleanly into the sky without cutting off abruptly.
+          // Apply universal soft 4-edge feather on an isolated scratch canvas for ALL spritesheets
+          // so weapons, beams, and wings NEVER look harshly cropped at frame boundaries!
           let drawSource: CanvasImageSource = img;
           let drawSx = sx;
           let drawSy = sy;
           let drawSw = sw;
           let drawSh = sh;
 
-          if (isFatal && attackerType === 'EX') {
-            if (!scratchCanvasRef.current) {
-              const sc = document.createElement('canvas');
-              sc.width = SOURCE_FRAME_W;
-              sc.height = SOURCE_FRAME_H;
-              scratchCanvasRef.current = sc;
-            }
-            const sc = scratchCanvasRef.current;
-            const sctx = sc.getContext('2d');
-            if (sctx) {
-              sctx.clearRect(0, 0, SOURCE_FRAME_W, SOURCE_FRAME_H);
-              sctx.drawImage(img, sx, sy, sw, sh, 0, 0, SOURCE_FRAME_W, SOURCE_FRAME_H);
-              sctx.save();
-              sctx.globalCompositeOperation = 'destination-out';
-              const feather = sctx.createLinearGradient(0, 0, 0, 38);
-              feather.addColorStop(0, 'rgba(0,0,0,1)');
-              feather.addColorStop(0.45, 'rgba(0,0,0,0.55)');
-              feather.addColorStop(1, 'rgba(0,0,0,0)');
-              sctx.fillStyle = feather;
-              sctx.fillRect(0, 0, SOURCE_FRAME_W, 38);
-              sctx.restore();
-              drawSource = sc;
-              drawSx = 0;
-              drawSy = 0;
-              drawSw = SOURCE_FRAME_W;
-              drawSh = SOURCE_FRAME_H;
-            }
+          if (!scratchCanvasRef.current) {
+            const sc = document.createElement('canvas');
+            sc.width = SOURCE_FRAME_W;
+            sc.height = SOURCE_FRAME_H;
+            scratchCanvasRef.current = sc;
+          }
+          const sc = scratchCanvasRef.current;
+          const sctx = sc.getContext('2d');
+          if (sctx) {
+            sctx.clearRect(0, 0, SOURCE_FRAME_W, SOURCE_FRAME_H);
+            sctx.drawImage(img, sx, sy, sw, sh, 0, 0, SOURCE_FRAME_W, SOURCE_FRAME_H);
+            sctx.save();
+            sctx.globalCompositeOperation = 'destination-out';
+
+            // Top soft feather (38px for Fatalities/beams, 24px for combat moves)
+            const topH = isFatal ? 38 : 24;
+            const topGrad = sctx.createLinearGradient(0, 0, 0, topH);
+            topGrad.addColorStop(0, 'rgba(0,0,0,1)');
+            topGrad.addColorStop(0.45, 'rgba(0,0,0,0.45)');
+            topGrad.addColorStop(1, 'rgba(0,0,0,0)');
+            sctx.fillStyle = topGrad;
+            sctx.fillRect(0, 0, SOURCE_FRAME_W, topH);
+
+            // Bottom soft feather (18px)
+            const botGrad = sctx.createLinearGradient(0, SOURCE_FRAME_H, 0, SOURCE_FRAME_H - 18);
+            botGrad.addColorStop(0, 'rgba(0,0,0,1)');
+            botGrad.addColorStop(1, 'rgba(0,0,0,0)');
+            sctx.fillStyle = botGrad;
+            sctx.fillRect(0, SOURCE_FRAME_H - 18, SOURCE_FRAME_W, 18);
+
+            // Left & Right soft feather (24px each)
+            const leftGrad = sctx.createLinearGradient(0, 0, 24, 0);
+            leftGrad.addColorStop(0, 'rgba(0,0,0,1)');
+            leftGrad.addColorStop(1, 'rgba(0,0,0,0)');
+            sctx.fillStyle = leftGrad;
+            sctx.fillRect(0, 0, 24, SOURCE_FRAME_H);
+
+            const rightGrad = sctx.createLinearGradient(SOURCE_FRAME_W, 0, SOURCE_FRAME_W - 24, 0);
+            rightGrad.addColorStop(0, 'rgba(0,0,0,1)');
+            rightGrad.addColorStop(1, 'rgba(0,0,0,0)');
+            sctx.fillStyle = rightGrad;
+            sctx.fillRect(SOURCE_FRAME_W - 24, 0, 24, SOURCE_FRAME_H);
+
+            sctx.restore();
+            drawSource = sc;
+            drawSx = 0;
+            drawSy = 0;
+            drawSw = SOURCE_FRAME_W;
+            drawSh = SOURCE_FRAME_H;
           }
 
           ctx.save();
@@ -897,9 +966,11 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
           if (shouldFlip) {
             ctx.scale(-1, 1);
           }
-          // Universal mobile-safe rim glow (works on all iOS Safari & Android Chrome GPUs)
+          // Smooth fade-in and gradual dissolve filter at the end of EVERY movement & fatality!
+          ctx.globalAlpha = Math.max(0, Math.min(1, clashEnvelopeAlpha));
+          // Subtle crisp glow without heavy mobile shadow raster stalls
           ctx.shadowColor = theme.spriteGlow;
-          ctx.shadowBlur = 14;
+          ctx.shadowBlur = 10;
           ctx.drawImage(
             drawSource,
             drawSx,
@@ -913,18 +984,18 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
           );
           ctx.restore();
         } else if (!curActive.spriteUrl) {
-          // Fallback shockwave for piece types without custom spritesheets
+          // Dedicated Sovereign Golden Clash Shockwave with smooth fade-out
           ctx.save();
           ctx.translate(midX, midY);
-          ctx.fillStyle = 'rgba(2, 6, 23, 0.65)';
+          ctx.globalAlpha = Math.max(0, clashEnvelopeAlpha);
+          ctx.fillStyle = 'rgba(15, 10, 2, 0.45)';
           ctx.beginPath();
           ctx.arc(0, 0, 48, 0, Math.PI * 2);
           ctx.fill();
-          ctx.strokeStyle = '#f59e0b';
-          ctx.lineWidth = 3;
-          ctx.globalAlpha = frameIdx < 8 ? 0.85 : 0.3;
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 3.5;
           ctx.beginPath();
-          ctx.arc(0, 0, frameIdx < 6 ? 32 + frameIdx * 6 : 72, 0, Math.PI * 2);
+          ctx.arc(0, 0, frameIdx < 6 ? 32 + frameIdx * 7 : 76, 0, Math.PI * 2);
           ctx.stroke();
           ctx.restore();
         }
@@ -1017,6 +1088,7 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
       lastFrameTime: performance.now(),
       durations: durations.slice(0, spriteUrl ? SPRITE_FRAMES : durations.length),
       burstTriggered: false,
+      fadeOutStartTime: null,
       ended: false,
     };
 
