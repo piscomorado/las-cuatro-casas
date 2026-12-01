@@ -1,0 +1,1035 @@
+import React, { useEffect, useRef } from 'react';
+import { House } from '@lcch/engine';
+import type { ComicClashEvent } from './ComicClashOverlay';
+import {
+  CAZADOR_VAR1_B64,
+  CAZADOR_VAR2_B64,
+  CAZADOR_VAR3_B64,
+} from '../assets/vfx/cazador_b64';
+import {
+  EXPLORADOR_VAR1_B64,
+  EXPLORADOR_VAR2_B64,
+  EXPLORADOR_VAR3_B64,
+} from '../assets/vfx/explorador_b64';
+import {
+  BESTIA_VAR1_B64,
+  BESTIA_VAR2_B64,
+  BESTIA_VAR3_B64,
+} from '../assets/vfx/bestia_b64';
+import {
+  GIGANTE_VAR1_B64,
+  GIGANTE_VAR2_B64,
+  GIGANTE_VAR3_B64,
+} from '../assets/vfx/gigante_b64';
+import {
+  HECHICERO_VAR1_B64,
+  HECHICERO_VAR2_B64,
+  HECHICERO_VAR3_B64,
+} from '../assets/vfx/hechicero_b64';
+import {
+  NIGROMANTE_VAR1_B64,
+  NIGROMANTE_VAR2_B64,
+  NIGROMANTE_VAR3_B64,
+  NIGROMANTE_VAR4_B64,
+} from '../assets/vfx/nigromante_b64';
+import { getNigromanteFatality } from '../assets/vfx/fatality_nigromante_b64';
+import { getExploradorFatality } from '../assets/vfx/fatality_explorador_b64';
+import { SOVEREIGN_THEMES } from '../assets/vfx/sovereign_portraits_b64';
+import {
+  getCachedSpriteImage,
+  getSpriteFrameRect,
+  loadSpriteImage,
+} from '../utils/vfxSpriteCache';
+
+export interface BoardCellPixel {
+  x: number;
+  y: number;
+  hasPiece: boolean;
+}
+
+export interface CanvasClashVfxLayerProps {
+  clash: ComicClashEvent | null;
+  pan: { x: number; y: number };
+  zoom: number;
+  boardCells: BoardCellPixel[];
+  enabled: boolean;
+  onAnimationEnd?: () => void;
+}
+
+const SPRITE_FRAMES = 30;
+const SOURCE_FRAME_W = 540;
+const SOURCE_FRAME_H = 304;
+
+const STANDARD_COMBAT_DURATIONS = [
+  50, 50, 52, 52, 54, 54, 56, 56,
+  46, 44, 44, 42, 42,
+  65, 85, 120, 100, 75,
+  50, 50, 48, 48, 52, 52, 54,
+  56, 58, 60, 65, 70,
+];
+
+const FATALITY_DURATIONS = [
+  60, 60, 62, 62, 64, 64, 66, 68,
+  52, 50, 48, 46, 46,
+  90, 140, 180, 140, 100,
+  60, 60, 58, 58, 62, 65, 68,
+  70, 75, 80, 90, 110,
+];
+
+const GIGANTE_DURATIONS = [
+  54, 54, 54, 56, 56, 58, 58, 60,
+  48, 46, 46, 44, 44,
+  75, 100, 140, 110, 85,
+  54, 54, 50, 50, 54, 56, 56,
+  60, 62, 65, 70, 75,
+];
+
+interface ElementalParticle {
+  startX: number;
+  startY: number;
+  destX: number;
+  destY: number;
+  flightDuration: number;
+  arcHeight: number;
+  wobbleFreq: number;
+  wobbleAmp: number;
+  spinSpeed: number;
+  restingAngle: number;
+  scale: number;
+  seed: number;
+  thermalLift: number;
+}
+
+interface ParticleBurst {
+  house: House;
+  startTime: number;
+  durationSec: number;
+  fadeStartSec: number;
+  particles: ElementalParticle[];
+}
+
+interface PieceStyleTheme {
+  auraStops: [string, string, string, string];
+  ringOuter: string;
+  ringInner: string;
+  shockOuter: string;
+  shockInner: string;
+  streakPrimary: string;
+  streakSecondary?: string;
+  spriteGlow: string;
+  renderW: number;
+  renderH: number;
+  groundOffsetY: number;
+}
+
+const PIECE_THEMES: Record<string, PieceStyleTheme> = {
+  CZ: {
+    auraStops: ['rgba(3, 7, 18, 0.55)', 'rgba(15, 23, 42, 0.42)', 'rgba(245, 158, 11, 0.16)', 'rgba(0, 0, 0, 0)'],
+    ringOuter: '#f59e0b',
+    ringInner: '#fbbf24',
+    shockOuter: '#38bdf8',
+    shockInner: '#fbbf24',
+    streakPrimary: '#f59e0b',
+    spriteGlow: 'rgba(245, 158, 11, 0.85)',
+    renderW: 412,
+    renderH: 232,
+    groundOffsetY: 84,
+  },
+  EX: {
+    auraStops: ['rgba(2, 8, 23, 0.55)', 'rgba(8, 47, 73, 0.42)', 'rgba(6, 182, 212, 0.16)', 'rgba(0, 0, 0, 0)'],
+    ringOuter: '#06b6d4',
+    ringInner: '#fde047',
+    shockOuter: '#06b6d4',
+    shockInner: '#fde047',
+    streakPrimary: '#fbbf24',
+    streakSecondary: '#38bdf8',
+    spriteGlow: 'rgba(250, 204, 21, 0.85)',
+    renderW: 412,
+    renderH: 232,
+    groundOffsetY: 84,
+  },
+  BS: {
+    auraStops: ['rgba(5, 1, 10, 0.55)', 'rgba(26, 5, 13, 0.42)', 'rgba(239, 68, 68, 0.18)', 'rgba(0, 0, 0, 0)'],
+    ringOuter: '#ef4444',
+    ringInner: '#f97316',
+    shockOuter: '#ef4444',
+    shockInner: '#f59e0b',
+    streakPrimary: '#ef4444',
+    streakSecondary: '#f59e0b',
+    spriteGlow: 'rgba(239, 68, 68, 0.85)',
+    renderW: 412,
+    renderH: 232,
+    groundOffsetY: 84,
+  },
+  GI: {
+    auraStops: ['rgba(20, 11, 2, 0.58)', 'rgba(41, 21, 5, 0.45)', 'rgba(217, 119, 6, 0.2)', 'rgba(0, 0, 0, 0)'],
+    ringOuter: '#d97706',
+    ringInner: '#eab308',
+    shockOuter: '#d97706',
+    shockInner: '#fbbf24',
+    streakPrimary: '#d97706',
+    streakSecondary: '#fbbf24',
+    spriteGlow: 'rgba(234, 179, 8, 0.85)',
+    renderW: 480,
+    renderH: 270,
+    groundOffsetY: 98,
+  },
+  HE: {
+    auraStops: ['rgba(8, 2, 20, 0.55)', 'rgba(30, 11, 54, 0.42)', 'rgba(168, 85, 247, 0.18)', 'rgba(0, 0, 0, 0)'],
+    ringOuter: '#a855f7',
+    ringInner: '#38bdf8',
+    shockOuter: '#a855f7',
+    shockInner: '#38bdf8',
+    streakPrimary: '#eab308',
+    streakSecondary: '#ef4444',
+    spriteGlow: 'rgba(168, 85, 247, 0.85)',
+    renderW: 412,
+    renderH: 232,
+    groundOffsetY: 84,
+  },
+  NI: {
+    auraStops: ['rgba(2, 6, 23, 0.55)', 'rgba(15, 23, 42, 0.42)', 'rgba(16, 185, 129, 0.18)', 'rgba(0, 0, 0, 0)'],
+    ringOuter: '#10b981',
+    ringInner: '#a855f7',
+    shockOuter: '#10b981',
+    shockInner: '#a855f7',
+    streakPrimary: '#10b981',
+    streakSecondary: '#a855f7',
+    spriteGlow: 'rgba(16, 185, 129, 0.85)',
+    renderW: 412,
+    renderH: 232,
+    groundOffsetY: 84,
+  },
+};
+
+const HOUSE_BEAM_COLORS: Record<House, { core: string; mid: string; outer: string }> = {
+  red: { core: 'rgba(255, 255, 255, 0.95)', mid: 'rgba(253, 224, 71, 0.85)', outer: 'rgba(239, 68, 68, 0.45)' },
+  amber: { core: 'rgba(255, 255, 255, 0.95)', mid: 'rgba(251, 191, 36, 0.85)', outer: 'rgba(217, 119, 6, 0.45)' },
+  green: { core: 'rgba(255, 255, 255, 0.95)', mid: 'rgba(254, 240, 138, 0.85)', outer: 'rgba(16, 185, 129, 0.45)' },
+  blue: { core: 'rgba(255, 255, 255, 0.95)', mid: 'rgba(186, 230, 253, 0.85)', outer: 'rgba(56, 189, 248, 0.45)' },
+};
+
+function resolveSpriteUrl(clash: ComicClashEvent): string | null {
+  const { attackerType, variation, toPixel, targetHouse } = clash;
+  const isFatal = Boolean(clash.isFatal || clash.siegeCount === 6);
+
+  if (isFatal && attackerType === 'NI') {
+    return getNigromanteFatality(targetHouse);
+  }
+  if (isFatal && attackerType === 'EX') {
+    return getExploradorFatality(targetHouse);
+  }
+
+  const v3 =
+    (variation && variation <= 3 ? (variation as 1 | 2 | 3) : undefined) ??
+    ((((Math.abs(Math.round(toPixel.x * 7 + toPixel.y * 13))) % 3) + 1) as 1 | 2 | 3);
+
+  switch (attackerType) {
+    case 'CZ':
+      return v3 === 1 ? CAZADOR_VAR1_B64 : v3 === 2 ? CAZADOR_VAR2_B64 : CAZADOR_VAR3_B64;
+    case 'EX':
+      return v3 === 1 ? EXPLORADOR_VAR1_B64 : v3 === 2 ? EXPLORADOR_VAR2_B64 : EXPLORADOR_VAR3_B64;
+    case 'BS':
+      return v3 === 1 ? BESTIA_VAR1_B64 : v3 === 2 ? BESTIA_VAR2_B64 : BESTIA_VAR3_B64;
+    case 'GI':
+      return v3 === 1 ? GIGANTE_VAR1_B64 : v3 === 2 ? GIGANTE_VAR2_B64 : GIGANTE_VAR3_B64;
+    case 'HE':
+      return v3 === 1 ? HECHICERO_VAR1_B64 : v3 === 2 ? HECHICERO_VAR2_B64 : HECHICERO_VAR3_B64;
+    case 'NI': {
+      const v4 =
+        (variation as 1 | 2 | 3 | 4 | undefined) ??
+        ((((Math.abs(Math.round(toPixel.x * 7 + toPixel.y * 13))) % 4) + 1) as 1 | 2 | 3 | 4);
+      return v4 === 1
+        ? NIGROMANTE_VAR1_B64
+        : v4 === 2
+        ? NIGROMANTE_VAR2_B64
+        : v4 === 3
+        ? NIGROMANTE_VAR3_B64
+        : NIGROMANTE_VAR4_B64;
+    }
+    default:
+      return null;
+  }
+}
+
+function createElementalBurst(
+  house: House,
+  originX: number,
+  originY: number,
+  boardCells: BoardCellPixel[],
+  isFatal: boolean,
+  now: number
+): ParticleBurst {
+  const count = isFatal ? 140 : 38;
+  const durationSec = isFatal ? 10.0 : 2.8;
+  const fadeStartSec = isFatal ? 6.5 : 1.5;
+
+  const pieceCells = boardCells.filter((c) => c.hasPiece);
+  const allCells = boardCells.length > 0 ? boardCells : [{ x: originX, y: originY, hasPiece: true }];
+
+  // Sort cells by distance from impact so normal clashes hit nearby pieces & fatalities sweep the whole board
+  const sortedPieceCells = [...pieceCells].sort(
+    (a, b) => Math.hypot(a.x - originX, a.y - originY) - Math.hypot(b.x - originX, b.y - originY)
+  );
+  const sortedAllCells = [...allCells].sort(
+    (a, b) => Math.hypot(a.x - originX, a.y - originY) - Math.hypot(b.x - originX, b.y - originY)
+  );
+
+  const particles: ElementalParticle[] = [];
+
+  for (let i = 0; i < count; i++) {
+    let destX: number;
+    let destY: number;
+
+    if (isFatal) {
+      if (i < 60 && sortedPieceCells.length > 0) {
+        // Land directly on the real pieces on the board!
+        const cell = sortedPieceCells[i % sortedPieceCells.length];
+        destX = cell.x + (Math.random() - 0.5) * 38;
+        destY = cell.y + (Math.random() - 0.5) * 38;
+      } else if (i < 115 && sortedAllCells.length > 0) {
+        // Spread across all board hex tiles
+        const cell = sortedAllCells[i % sortedAllCells.length];
+        destX = cell.x + (Math.random() - 0.5) * 44;
+        destY = cell.y + (Math.random() - 0.5) * 44;
+      } else {
+        // Wide surroundings around the board
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 120 + Math.random() * 210;
+        destX = originX + Math.cos(angle) * dist;
+        destY = originY + Math.sin(angle) * dist * 0.78;
+      }
+    } else {
+      // Compact elemental clash burst around the combat hex & adjacent pieces
+      const nearby = sortedAllCells.slice(0, Math.min(7, sortedAllCells.length));
+      if (i < 24 && nearby.length > 0) {
+        const cell = nearby[i % nearby.length];
+        destX = cell.x + (Math.random() - 0.5) * 42;
+        destY = cell.y + (Math.random() - 0.5) * 42;
+      } else {
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 55 + Math.random() * 115;
+        destX = originX + Math.cos(angle) * dist;
+        destY = originY + Math.sin(angle) * dist * 0.75;
+      }
+    }
+
+    particles.push({
+      startX: originX,
+      startY: originY,
+      destX,
+      destY,
+      flightDuration: isFatal ? 1.0 + Math.random() * 1.3 : 0.55 + Math.random() * 0.65,
+      arcHeight: isFatal ? 35 + Math.random() * 75 : 22 + Math.random() * 42,
+      wobbleFreq: 4 + Math.random() * 5,
+      wobbleAmp: 5 + Math.random() * 10,
+      spinSpeed: (Math.random() - 0.5) * 10,
+      restingAngle: Math.random() * Math.PI * 2,
+      scale: 0.65 + Math.random() * 0.35, // Delicate 5-9px scale relative to characters
+      seed: i,
+      thermalLift: 14 + Math.random() * 26,
+    });
+  }
+
+  return {
+    house,
+    startTime: now,
+    durationSec,
+    fadeStartSec,
+    particles,
+  };
+}
+
+function drawParticleBurst(ctx: CanvasRenderingContext2D, burst: ParticleBurst, now: number): boolean {
+  const elapsed = (now - burst.startTime) / 1000;
+  if (elapsed >= burst.durationSec) return false;
+
+  let globalAlpha = 0.94;
+  if (elapsed > burst.fadeStartSec) {
+    globalAlpha = 0.94 * (1 - (elapsed - burst.fadeStartSec) / (burst.durationSec - burst.fadeStartSec));
+  }
+  if (globalAlpha <= 0.01) return false;
+
+  ctx.save();
+  for (let i = 0; i < burst.particles.length; i++) {
+    const p = burst.particles[i];
+    let x: number;
+    let y: number;
+    let angle: number;
+    let tumble = 1;
+
+    if (elapsed < p.flightDuration) {
+      const tNorm = elapsed / p.flightDuration;
+      const ease = 1 - Math.pow(1 - tNorm, 3);
+      x = p.startX + (p.destX - p.startX) * ease + Math.sin(elapsed * p.wobbleFreq) * p.wobbleAmp * (1 - tNorm);
+      y = p.startY + (p.destY - p.startY) * ease - Math.sin(tNorm * Math.PI) * p.arcHeight;
+      angle = elapsed * p.spinSpeed;
+      tumble = Math.cos(elapsed * p.wobbleFreq * 1.5);
+    } else {
+      const landedTime = elapsed - p.flightDuration;
+      x = p.destX + Math.sin(landedTime * 1.4 + p.seed) * 1.4;
+      y = p.destY + Math.cos(landedTime * 1.2 + p.seed) * 1.1;
+      angle = p.restingAngle + Math.sin(landedTime * 1.8 + p.seed) * 0.12;
+      tumble = Math.cos(p.restingAngle);
+    }
+
+    ctx.globalAlpha = Math.max(0, Math.min(1, globalAlpha));
+
+    if (burst.house === 'green') {
+      // CASA VERDE: Delicate dry autumn & emerald leaves (5-9px)
+      const leafLen = (6 + (p.seed % 4)) * p.scale;
+      const leafWid = (3 + (p.seed % 2.5)) * p.scale;
+      const leafColors = ['#15803d', '#16a34a', '#d97706', '#b45309', '#f59e0b', '#78350f', '#ea580c'];
+      const leafColor = leafColors[p.seed % leafColors.length];
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.scale(1, Math.max(0.22, Math.abs(tumble)));
+      ctx.fillStyle = leafColor;
+      ctx.beginPath();
+      ctx.moveTo(-leafLen / 2, 0);
+      ctx.bezierCurveTo(-leafLen / 4, -leafWid, leafLen / 4, -leafWid, leafLen / 2, 0);
+      ctx.bezierCurveTo(leafLen / 4, leafWid, -leafLen / 4, leafWid, -leafLen / 2, 0);
+      ctx.fill();
+
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 0.6;
+      ctx.globalAlpha = Math.min(1, globalAlpha * 0.7);
+      ctx.beginPath();
+      ctx.moveTo(-leafLen / 2 + 1.2, 0);
+      ctx.lineTo(leafLen / 2 - 1.2, 0);
+      ctx.stroke();
+      ctx.restore();
+    } else if (burst.house === 'red') {
+      // CASA ROJA: Fire embers & sparks (2.5-5px)
+      let emberY = y;
+      if (p.seed % 2 === 0) {
+        emberY -= elapsed * p.thermalLift * 0.45;
+      }
+      const size = (2.5 + (p.seed % 3)) * p.scale;
+
+      ctx.save();
+      ctx.translate(x, emberY);
+      const grad = ctx.createRadialGradient(0, 0, 0.4, 0, 0, size * 1.4);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.3, '#fde047');
+      grad.addColorStop(0.7, '#f97316');
+      grad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, size * 1.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (elapsed < p.flightDuration) {
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-Math.cos(angle) * size * 1.7, -Math.sin(angle) * size * 1.7);
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (burst.house === 'blue') {
+      // CASA AZUL: 6-point snow crystals & water droplets (3-6px)
+      const isSnow = p.seed % 3 !== 0;
+      if (isSnow) {
+        const snowSize = (4 + (p.seed % 3)) * p.scale;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 0.9;
+        for (let k = 0; k < 6; k++) {
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(0, snowSize);
+          ctx.moveTo(0, snowSize * 0.55);
+          ctx.lineTo(snowSize * 0.35, snowSize * 0.75);
+          ctx.moveTo(0, snowSize * 0.55);
+          ctx.lineTo(-snowSize * 0.35, snowSize * 0.75);
+          ctx.stroke();
+          ctx.rotate(Math.PI / 3);
+        }
+        ctx.restore();
+      } else {
+        const dropR = (2 + (p.seed % 2)) * p.scale;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(0, 0, dropR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-dropR * 0.3, -dropR * 0.3, dropR * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    } else {
+      // CASA ÁMBAR / NARANJA: Volcanic ash flakes & golden solar stone shards (3-5.5px)
+      const isShard = p.seed % 3 === 0;
+      const shardSize = (3.5 + (p.seed % 3)) * p.scale;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      if (isShard) {
+        ctx.fillStyle = p.seed % 2 === 0 ? '#f59e0b' : '#fbbf24';
+        ctx.beginPath();
+        ctx.moveTo(0, -shardSize);
+        ctx.lineTo(shardSize * 0.8, shardSize * 0.8);
+        ctx.lineTo(-shardSize * 0.8, shardSize * 0.8);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.fillStyle = p.seed % 2 === 0 ? '#78716c' : '#292524';
+        ctx.fillRect(-shardSize * 0.65, -shardSize * 0.4, shardSize * 1.3, shardSize * 0.8);
+      }
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+
+  return true;
+}
+
+interface ActiveClashState {
+  clash: ComicClashEvent;
+  spriteUrl: string | null;
+  spriteImg: HTMLImageElement | null;
+  frameIndex: number;
+  lastFrameTime: number;
+  durations: number[];
+  burstTriggered: boolean;
+  ended: boolean;
+}
+
+export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
+  clash,
+  pan,
+  zoom,
+  boardCells,
+  enabled,
+  onAnimationEnd,
+}) => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const scratchCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const panRef = useRef(pan);
+  const zoomRef = useRef(zoom);
+  const boardCellsRef = useRef(boardCells);
+  const onAnimationEndRef = useRef(onAnimationEnd);
+
+  panRef.current = pan;
+  zoomRef.current = zoom;
+  boardCellsRef.current = boardCells;
+  onAnimationEndRef.current = onAnimationEnd;
+
+  const activeClashRef = useRef<ActiveClashState | null>(null);
+  const burstsRef = useRef<ParticleBurst[]>([]);
+  const rafIdRef = useRef<number | null>(null);
+  const sizeRef = useRef<{ w: number; h: number; dpr: number }>({ w: 0, h: 0, dpr: 1 });
+
+  // Sync canvas physical backing store to container size
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const parent = canvas.parentElement;
+    if (!parent) return;
+
+    const updateSize = () => {
+      const rect = parent.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(1, Math.round(rect.width));
+      const h = Math.max(1, Math.round(rect.height));
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      sizeRef.current = { w, h, dpr };
+    };
+
+    updateSize();
+    const ro = new ResizeObserver(updateSize);
+    ro.observe(parent);
+    window.addEventListener('resize', updateSize);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', updateSize);
+    };
+  }, []);
+
+  // Ensure the RAF render loop is running whenever there's an active clash or active particle bursts
+  const ensureLoop = () => {
+    if (rafIdRef.current !== null) return;
+
+    const renderFrame = (now: number) => {
+      const canvas = canvasRef.current;
+      const active = activeClashRef.current;
+      const bursts = burstsRef.current;
+
+      if (!canvas) {
+        rafIdRef.current = null;
+        return;
+      }
+
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        rafIdRef.current = null;
+        return;
+      }
+
+      const { w, h, dpr } = sizeRef.current;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      // Advance active clash animation frames
+      if (active && !active.ended) {
+        // If sprite is still downloading on a slow mobile network, wait briefly up to 1500ms before advancing past frame 0
+        const waitElapsed = now - active.lastFrameTime;
+        const canAdvance = !active.spriteUrl || active.spriteImg !== null || waitElapsed > 1500;
+
+        if (canAdvance) {
+          const currentDur = active.durations[active.frameIndex] ?? 65;
+          if (waitElapsed >= currentDur) {
+            if (active.frameIndex < active.durations.length - 1) {
+              active.frameIndex += 1;
+              active.lastFrameTime = now;
+            } else {
+              active.ended = true;
+              activeClashRef.current = null;
+              if (onAnimationEndRef.current) {
+                onAnimationEndRef.current();
+              }
+            }
+          }
+        }
+
+        // Trigger elemental particles on impact frame (Frame 13)
+        if (!active.burstTriggered && active.frameIndex >= 13) {
+          active.burstTriggered = true;
+          const c = active.clash;
+          const isFatal = Boolean(c.isFatal || c.siegeCount === 6);
+          const originX = isFatal && c.sovereignPixel
+            ? c.sovereignPixel.x
+            : ((c.sovereignPixel ? c.sovereignPixel.x : c.toPixel.x) + c.toPixel.x) / 2;
+          const originY = isFatal && c.sovereignPixel
+            ? c.sovereignPixel.y
+            : ((c.sovereignPixel ? c.sovereignPixel.y : c.toPixel.y) + c.toPixel.y) / 2;
+          const particleHouse: House = c.targetHouse ?? c.attackerHouse;
+
+          burstsRef.current.push(
+            createElementalBurst(particleHouse, originX, originY, boardCellsRef.current, isFatal, now)
+          );
+        }
+      }
+
+      // Apply exact HexBoard pan & zoom transform
+      ctx.save();
+      ctx.translate(panRef.current.x, panRef.current.y);
+      ctx.scale(zoomRef.current, zoomRef.current);
+
+      const curActive = activeClashRef.current;
+      const curClash = curActive && !curActive.ended ? curActive.clash : null;
+      const frameIdx = curActive ? curActive.frameIndex : 0;
+
+      // =========================================================================
+      // LAYER 1: BACKDROP AURA, KINETIC STREAKS & FLOOR RUNE RINGS (Under Particles & Hero)
+      // =========================================================================
+      if (curClash) {
+        const { attackerType, fromPixel, toPixel, sovereignPixel } = curClash;
+        const isFatal = Boolean(curClash.isFatal || curClash.siegeCount === 6);
+        const targetX = sovereignPixel ? sovereignPixel.x : toPixel.x;
+        const targetY = sovereignPixel ? sovereignPixel.y : toPixel.y;
+        const midX = (toPixel.x + targetX) / 2;
+        const midY = (toPixel.y + targetY) / 2;
+        const centerX = isFatal && sovereignPixel ? sovereignPixel.x : midX;
+        const centerY = isFatal && sovereignPixel ? sovereignPixel.y : midY;
+
+        const theme = PIECE_THEMES[attackerType] ?? PIECE_THEMES.CZ;
+
+        const giganteOffsetY =
+          attackerType === 'GI'
+            ? curClash.stackAction === 'climb'
+              ? frameIdx < 14
+                ? -Math.round((frameIdx / 14) * 14)
+                : -14
+              : curClash.stackAction === 'descend'
+              ? frameIdx < 14
+                ? -Math.round(14 * (1 - frameIdx / 14))
+                : 0
+              : 0
+            : 0;
+
+        // 1A. Kinetic origin streak (Frames 0-7)
+        if (fromPixel && frameIdx < 8) {
+          ctx.save();
+          ctx.strokeStyle = theme.streakPrimary;
+          ctx.lineWidth = attackerType === 'GI' ? 4 : 3.5;
+          ctx.lineCap = 'round';
+          ctx.setLineDash([14, 7]);
+          ctx.globalAlpha = frameIdx < 3 ? 0.88 : 0.45;
+          ctx.beginPath();
+          ctx.moveTo(fromPixel.x, fromPixel.y);
+          ctx.lineTo(midX, midY);
+          ctx.stroke();
+
+          if (theme.streakSecondary) {
+            ctx.strokeStyle = theme.streakSecondary;
+            ctx.lineWidth = 1.8;
+            ctx.setLineDash([6, 6]);
+            ctx.globalAlpha = 0.65;
+            ctx.beginPath();
+            ctx.moveTo(fromPixel.x, fromPixel.y);
+            ctx.lineTo(midX, midY);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // 1B. Soft Translucent Theatrical Aura (keeps board hexes & tokens readable!)
+        ctx.save();
+        const auraRx = isFatal ? 225 : attackerType === 'GI' ? 210 : 180;
+        const auraRy = isFatal ? 135 : attackerType === 'GI' ? 130 : 112;
+        const auraOpacity =
+          frameIdx < 3 ? 0.45 + frameIdx * 0.15 : frameIdx > 25 ? (29 - frameIdx) * 0.2 : 0.9;
+        ctx.globalAlpha = Math.max(0, auraOpacity);
+        ctx.translate(centerX, centerY + giganteOffsetY);
+        const auraGrad = ctx.createRadialGradient(0, 0, 18, 0, 0, auraRx);
+        auraGrad.addColorStop(0, theme.auraStops[0]);
+        auraGrad.addColorStop(0.45, theme.auraStops[1]);
+        auraGrad.addColorStop(0.78, theme.auraStops[2]);
+        auraGrad.addColorStop(1, theme.auraStops[3]);
+        ctx.fillStyle = auraGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, auraRx, auraRy, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 1C. Floor Rune Rings & Climax Ground Shockwaves
+        ctx.save();
+        const groundY = centerY + giganteOffsetY + (isFatal ? 76 : theme.groundOffsetY);
+        const runeAlpha =
+          frameIdx < 4 ? frameIdx * 0.24 : frameIdx > 26 ? (29 - frameIdx) * 0.28 : 0.9;
+        ctx.globalAlpha = Math.max(0, runeAlpha);
+        ctx.translate(centerX, groundY);
+
+        const outerRx = isFatal ? 150 : attackerType === 'GI' ? 140 : 120;
+        const outerRy = isFatal ? 42 : attackerType === 'GI' ? 40 : 34;
+        ctx.strokeStyle = theme.ringOuter;
+        ctx.lineWidth = isFatal ? 2.8 : 2.2;
+        ctx.setLineDash([12, 7]);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, outerRx, outerRy, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = theme.ringInner;
+        ctx.lineWidth = isFatal ? 2.2 : 1.8;
+        ctx.setLineDash([]);
+        ctx.globalAlpha = Math.max(0, runeAlpha * 0.85);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, outerRx * 0.66, outerRy * 0.66, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Climax shockwave rings (Frames 13-18)
+        if (frameIdx >= 13 && frameIdx <= 18) {
+          const expand = (frameIdx - 13) * 10;
+          ctx.strokeStyle = theme.shockOuter;
+          ctx.lineWidth = frameIdx === 15 ? 4.2 : 2.5;
+          ctx.globalAlpha = frameIdx === 15 ? 0.96 : 0.65;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, outerRx + expand, outerRy + expand * 0.3, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = theme.shockInner;
+          ctx.lineWidth = frameIdx === 15 ? 3 : 2;
+          ctx.globalAlpha = frameIdx === 15 ? 0.9 : 0.55;
+          ctx.beginPath();
+          ctx.arc(0, 0, (isFatal ? 72 : 52) + expand * 0.45, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // 1D. Fatality Vertical Celestial Light Ray (Frames 12-24, BEHIND character & particles)
+        if (isFatal && frameIdx >= 12 && frameIdx <= 24) {
+          const beamHouse: House = curClash.targetHouse ?? curClash.attackerHouse;
+          const beamPalette = HOUSE_BEAM_COLORS[beamHouse];
+          const progress =
+            frameIdx < 15 ? (frameIdx - 11) * 0.25 : frameIdx > 21 ? (25 - frameIdx) * 0.25 : 0.95;
+          const beamW = frameIdx >= 14 && frameIdx <= 19 ? 84 : 52;
+          const beamTopY = centerY - 260;
+          const beamBottomY = centerY + 60;
+
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          ctx.globalAlpha = Math.max(0, progress * 0.85);
+
+          // Vertical light column fading softly at top and bottom
+          const beamGrad = ctx.createLinearGradient(centerX - beamW, 0, centerX + beamW, 0);
+          beamGrad.addColorStop(0, 'rgba(0,0,0,0)');
+          beamGrad.addColorStop(0.25, beamPalette.outer);
+          beamGrad.addColorStop(0.5, beamPalette.core);
+          beamGrad.addColorStop(0.75, beamPalette.outer);
+          beamGrad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = beamGrad;
+          ctx.fillRect(centerX - beamW, beamTopY, beamW * 2, beamBottomY - beamTopY);
+
+          // Soft vertical top-dissipation corona flare
+          const coronaGrad = ctx.createRadialGradient(centerX, centerY - 125, 6, centerX, centerY - 125, 110);
+          coronaGrad.addColorStop(0, beamPalette.core);
+          coronaGrad.addColorStop(0.3, beamPalette.mid);
+          coronaGrad.addColorStop(0.65, beamPalette.outer);
+          coronaGrad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = coronaGrad;
+          ctx.beginPath();
+          ctx.ellipse(centerX, centerY - 125, 110, 52, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // =========================================================================
+      // LAYER 2: PERSISTENT 10-SECOND ELEMENTAL BOARD PARTICLES (BEHIND CHARACTERS!)
+      // =========================================================================
+      const remainingBursts: ParticleBurst[] = [];
+      for (let i = 0; i < bursts.length; i++) {
+        if (drawParticleBurst(ctx, bursts[i], now)) {
+          remainingBursts.push(bursts[i]);
+        }
+      }
+      burstsRef.current = remainingBursts;
+
+      // =========================================================================
+      // LAYER 3: ACTION CHARACTER SPRITESHEET (ALWAYS IN FRONT — 100% VISIBLE ON MOBILE!)
+      // =========================================================================
+      if (curClash && curActive) {
+        const { attackerType, fromPixel, toPixel, sovereignPixel } = curClash;
+        const isFatal = Boolean(curClash.isFatal || curClash.siegeCount === 6);
+        const targetX = sovereignPixel ? sovereignPixel.x : toPixel.x;
+        const targetY = sovereignPixel ? sovereignPixel.y : toPixel.y;
+        const midX = (toPixel.x + targetX) / 2;
+        const midY = (toPixel.y + targetY) / 2;
+        const centerX = isFatal && sovereignPixel ? sovereignPixel.x : midX;
+        const centerY = isFatal && sovereignPixel ? sovereignPixel.y : midY;
+
+        const shouldFlip = Boolean(
+          (sovereignPixel && sovereignPixel.x < toPixel.x) ||
+          (fromPixel && fromPixel.x > toPixel.x)
+        );
+
+        const theme = PIECE_THEMES[attackerType] ?? PIECE_THEMES.CZ;
+        const giganteOffsetY =
+          attackerType === 'GI'
+            ? curClash.stackAction === 'climb'
+              ? frameIdx < 14
+                ? -Math.round((frameIdx / 14) * 14)
+                : -14
+              : curClash.stackAction === 'descend'
+              ? frameIdx < 14
+                ? -Math.round(14 * (1 - frameIdx / 14))
+                : 0
+              : 0
+            : 0;
+
+        const img = curActive.spriteImg;
+        if (img && img.complete && img.naturalWidth > 0) {
+          const { sx, sy, sw, sh } = getSpriteFrameRect(img, frameIdx, SOURCE_FRAME_W, SOURCE_FRAME_H);
+
+          // Apply soft top-edge feather on an isolated scratch canvas for Explorador Fatalities
+          // so the top beam blends cleanly into the sky without cutting off abruptly.
+          let drawSource: CanvasImageSource = img;
+          let drawSx = sx;
+          let drawSy = sy;
+          let drawSw = sw;
+          let drawSh = sh;
+
+          if (isFatal && attackerType === 'EX') {
+            if (!scratchCanvasRef.current) {
+              const sc = document.createElement('canvas');
+              sc.width = SOURCE_FRAME_W;
+              sc.height = SOURCE_FRAME_H;
+              scratchCanvasRef.current = sc;
+            }
+            const sc = scratchCanvasRef.current;
+            const sctx = sc.getContext('2d');
+            if (sctx) {
+              sctx.clearRect(0, 0, SOURCE_FRAME_W, SOURCE_FRAME_H);
+              sctx.drawImage(img, sx, sy, sw, sh, 0, 0, SOURCE_FRAME_W, SOURCE_FRAME_H);
+              sctx.save();
+              sctx.globalCompositeOperation = 'destination-out';
+              const feather = sctx.createLinearGradient(0, 0, 0, 38);
+              feather.addColorStop(0, 'rgba(0,0,0,1)');
+              feather.addColorStop(0.45, 'rgba(0,0,0,0.55)');
+              feather.addColorStop(1, 'rgba(0,0,0,0)');
+              sctx.fillStyle = feather;
+              sctx.fillRect(0, 0, SOURCE_FRAME_W, 38);
+              sctx.restore();
+              drawSource = sc;
+              drawSx = 0;
+              drawSy = 0;
+              drawSw = SOURCE_FRAME_W;
+              drawSh = SOURCE_FRAME_H;
+            }
+          }
+
+          ctx.save();
+          ctx.translate(centerX, centerY + giganteOffsetY);
+          if (shouldFlip) {
+            ctx.scale(-1, 1);
+          }
+          // Universal mobile-safe rim glow (works on all iOS Safari & Android Chrome GPUs)
+          ctx.shadowColor = theme.spriteGlow;
+          ctx.shadowBlur = 14;
+          ctx.drawImage(
+            drawSource,
+            drawSx,
+            drawSy,
+            drawSw,
+            drawSh,
+            -theme.renderW / 2,
+            -theme.renderH / 2,
+            theme.renderW,
+            theme.renderH
+          );
+          ctx.restore();
+        } else if (!curActive.spriteUrl) {
+          // Fallback shockwave for piece types without custom spritesheets
+          ctx.save();
+          ctx.translate(midX, midY);
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.65)';
+          ctx.beginPath();
+          ctx.arc(0, 0, 48, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 3;
+          ctx.globalAlpha = frameIdx < 8 ? 0.85 : 0.3;
+          ctx.beginPath();
+          ctx.arc(0, 0, frameIdx < 6 ? 32 + frameIdx * 6 : 72, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // =========================================================================
+        // LAYER 4: SHATTERING SOVEREIGN SHARDS & GIGANTE CLIMB BADGE
+        // =========================================================================
+        if (isFatal && curClash.targetHouse && frameIdx >= 14 && frameIdx <= 24) {
+          const accent = SOVEREIGN_THEMES[curClash.targetHouse]?.accent ?? '#f59e0b';
+          const shardOriginX = centerX + (shouldFlip ? -72 : 72);
+          ctx.save();
+          ctx.fillStyle = accent;
+          ctx.globalAlpha = Math.max(0, 1 - (frameIdx - 13) * 0.09);
+          for (let sIdx = 0; sIdx < 8; sIdx++) {
+            const rad = (sIdx * 45 * Math.PI) / 180;
+            const dist = (frameIdx - 13) * 11;
+            const sx = shardOriginX + Math.cos(rad) * dist;
+            const sy = centerY + Math.sin(rad) * dist * 0.7;
+            const sz = Math.max(2.5, 10 - (frameIdx - 13) * 0.75);
+            ctx.beginPath();
+            ctx.moveTo(sx, sy - sz);
+            ctx.lineTo(sx + sz, sy + sz);
+            ctx.lineTo(sx - sz, sy + sz);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        if (attackerType === 'GI' && curClash.stackAction === 'climb' && frameIdx >= 10) {
+          ctx.save();
+          ctx.translate(centerX, centerY + giganteOffsetY - 115);
+          ctx.globalAlpha = frameIdx >= 14 ? 0.9 : 0.5;
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath();
+          ctx.moveTo(0, -8);
+          ctx.lineTo(10, 6);
+          ctx.lineTo(-10, 6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      ctx.restore();
+
+      // Keep RAF loop alive ONLY while a clash OR any particle burst is active
+      if ((activeClashRef.current && !activeClashRef.current.ended) || burstsRef.current.length > 0) {
+        rafIdRef.current = requestAnimationFrame(renderFrame);
+      } else {
+        rafIdRef.current = null;
+      }
+    };
+
+    rafIdRef.current = requestAnimationFrame(renderFrame);
+  };
+
+  // Start new clash animation when clash.id changes
+  useEffect(() => {
+    if (!enabled || !clash) {
+      activeClashRef.current = null;
+      return;
+    }
+
+    const isFatal = Boolean(clash.isFatal || clash.siegeCount === 6);
+    const spriteUrl = resolveSpriteUrl(clash);
+    const cachedImg = spriteUrl ? getCachedSpriteImage(spriteUrl) : null;
+
+    const durations = isFatal
+      ? FATALITY_DURATIONS
+      : clash.attackerType === 'GI'
+      ? GIGANTE_DURATIONS
+      : spriteUrl
+      ? STANDARD_COMBAT_DURATIONS
+      : [40, 45, 50, 50, 55, 60, 180, 260, 140, 65, 60, 55];
+
+    const stateObj: ActiveClashState = {
+      clash,
+      spriteUrl,
+      spriteImg: cachedImg,
+      frameIndex: 0,
+      lastFrameTime: performance.now(),
+      durations: durations.slice(0, spriteUrl ? SPRITE_FRAMES : durations.length),
+      burstTriggered: false,
+      ended: false,
+    };
+
+    activeClashRef.current = stateObj;
+
+    let cancelled = false;
+    if (spriteUrl && !cachedImg) {
+      void loadSpriteImage(spriteUrl).then((loadedImg) => {
+        if (cancelled || !loadedImg) return;
+        if (activeClashRef.current === stateObj) {
+          stateObj.spriteImg = loadedImg;
+          // Reset timer on frame 0 so full animation plays cleanly once decoded!
+          if (stateObj.frameIndex === 0) {
+            stateObj.lastFrameTime = performance.now();
+          }
+          ensureLoop();
+        }
+      });
+    }
+
+    ensureLoop();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [clash?.id, enabled]);
+
+  // Cleanup RAF on unmount
+  useEffect(() => {
+    return () => {
+      if (rafIdRef.current !== null) {
+        cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = null;
+      }
+    };
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className="pointer-events-none absolute inset-0 w-full h-full z-20"
+      aria-hidden="true"
+    />
+  );
+};

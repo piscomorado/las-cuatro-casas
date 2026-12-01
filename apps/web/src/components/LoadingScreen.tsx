@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import savageGodsLogo from '../assets/savage_gods_logo.png';
 import '../assets/flame_animations.css';
+import { startVfxPreloading } from '../utils/vfxSpriteCache';
 
 interface LoadingScreenProps {
   onLoaded?: () => void;
@@ -17,6 +18,9 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
   const [isFadingOut, setIsFadingOut] = useState(false);
 
   useEffect(() => {
+    // Begin preloading all 6x5 mobile-safe combat & fatality spritesheets immediately
+    startVfxPreloading();
+
     // Switch from full logo to V with flame after 1.3 seconds
     const switchTimer = setTimeout(() => {
       setStage('v_flame');

@@ -2,7 +2,8 @@ import React, { useRef, useState, useEffect } from 'react';
 import { GameState, Action, CellKey, Piece, AxialCoord, getNeighbors, coordToKey, keyToCoord } from '@lcch/engine';
 import { BoardHex } from './BoardHex';
 import { hexToPixel, HEX_SIZE } from '../utils/hexMath';
-import { ComicClashOverlay, ComicClashEvent } from './ComicClashOverlay';
+import { ComicClashEvent } from './ComicClashOverlay';
+import { CanvasClashVfxLayer, BoardCellPixel } from './CanvasClashVfxLayer';
 
 export interface LastMoveInfo {
   action: Action;
@@ -317,6 +318,13 @@ export const HexBoard: React.FC<HexBoardProps> = ({
   };
   const ambient = HOUSE_AMBIENT_COLORS[currentHouse] ?? { inner: 'rgba(30, 41, 59, 0.4)', outer: '#020617' };
 
+  const boardCellPixels: BoardCellPixel[] = Array.from(displayCells).map((cellKey) => {
+    const coord = keyToCoord(cellKey);
+    const pos = hexToPixel(coord, HEX_SIZE);
+    const stack = state.board[cellKey] ?? [];
+    return { x: pos.x, y: pos.y, hasPiece: stack.length > 0 };
+  });
+
   return (
     <div
       ref={containerRef}
@@ -420,13 +428,18 @@ export const HexBoard: React.FC<HexBoardProps> = ({
             );
           })()}
 
-          {/* Comic Action Clash Overlay */}
-          <ComicClashOverlay
-            clash={comicAnimationsEnabled ? (clashEvent ?? null) : null}
-            onAnimationEnd={onClashAnimationEnd}
-          />
         </g>
       </svg>
+
+      {/* Mobile-Safe 60FPS Canvas Combat Sprites, Celestial Light Beam & 10s Elemental Particle Layer */}
+      <CanvasClashVfxLayer
+        clash={clashEvent ?? null}
+        pan={pan}
+        zoom={zoom}
+        boardCells={boardCellPixels}
+        enabled={comicAnimationsEnabled}
+        onAnimationEnd={onClashAnimationEnd}
+      />
 
       {/* Screen Danger Vignette Flash on 5/6 Sovereign Critical Siege */}
       {isShaking && clashEvent?.siegeCount === 5 && (

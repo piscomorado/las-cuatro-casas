@@ -27,10 +27,15 @@ import { LoadingScreen } from './components/LoadingScreen';
 import { hexToPixel, HEX_SIZE } from './utils/hexMath';
 import { sounds } from './utils/soundEffects';
 import { OnlineMultiplayerManager, OnlineRole, PlayerInfo } from './utils/onlineMultiplayer';
+import { startVfxPreloading } from './utils/vfxSpriteCache';
 
 export const App: React.FC = () => {
   // Initial App loading screen
   const [isLoadingApp, setIsLoadingApp] = useState(true);
+
+  useEffect(() => {
+    startVfxPreloading();
+  }, []);
 
   // Game setup configuration
   const [hasStartedGame, setHasStartedGame] = useState(false);
