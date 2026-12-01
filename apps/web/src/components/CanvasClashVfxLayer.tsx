@@ -309,7 +309,7 @@ function createElementalBurst(
   now: number
 ): ParticleBurst {
   // Both Sovereign Clashes and Fatalities keep their elemental particles on the board for 10 full seconds!
-  const count = isFatal ? 140 : 62;
+  const count = isFatal ? 165 : 78;
   const durationSec = 10.0;
   const fadeStartSec = 6.5;
 
@@ -400,19 +400,25 @@ function createElementalBurst(
   };
 }
 
-function drawParticleBurst(ctx: CanvasRenderingContext2D, burst: ParticleBurst, now: number): boolean {
+function drawParticleBurst(
+  ctx: CanvasRenderingContext2D,
+  burst: ParticleBurst,
+  now: number,
+  mobileScale = 1
+): boolean {
   const elapsed = (now - burst.startTime) / 1000;
   if (elapsed >= burst.durationSec) return false;
 
-  let globalAlpha = 0.94;
+  let globalAlpha = 0.96;
   if (elapsed > burst.fadeStartSec) {
-    globalAlpha = 0.94 * (1 - (elapsed - burst.fadeStartSec) / (burst.durationSec - burst.fadeStartSec));
+    globalAlpha = 0.96 * (1 - (elapsed - burst.fadeStartSec) / (burst.durationSec - burst.fadeStartSec));
   }
   if (globalAlpha <= 0.01) return false;
 
   ctx.save();
   for (let i = 0; i < burst.particles.length; i++) {
     const p = burst.particles[i];
+    const pScale = p.scale * mobileScale;
     let x: number;
     let y: number;
     let angle: number;
@@ -436,114 +442,167 @@ function drawParticleBurst(ctx: CanvasRenderingContext2D, burst: ParticleBurst, 
     ctx.globalAlpha = Math.max(0, Math.min(1, globalAlpha));
 
     if (burst.house === 'green') {
-      // CASA VERDE: Delicate dry autumn & emerald leaves (5-9px)
-      const leafLen = (6 + (p.seed % 4)) * p.scale;
-      const leafWid = (3 + (p.seed % 2.5)) * p.scale;
-      const leafColors = ['#15803d', '#16a34a', '#d97706', '#b45309', '#f59e0b', '#78350f', '#ea580c'];
-      const leafColor = leafColors[p.seed % leafColors.length];
+      // CASA VERDE: Crisp dual-tone autumn/emerald leaves + luminous forest spores
+      const isSpore = p.seed % 5 === 0;
+      if (isSpore) {
+        const sporeR = (2.4 + (p.seed % 2.2)) * pScale;
+        ctx.save();
+        ctx.translate(x, y - (elapsed < p.flightDuration ? 0 : Math.sin(elapsed * 2.5 + p.seed) * 2.5));
+        const grad = ctx.createRadialGradient(0, 0, 0.3, 0, 0, sporeR * 2.1);
+        grad.addColorStop(0, '#fef08a');
+        grad.addColorStop(0.35, '#4ade80');
+        grad.addColorStop(1, 'rgba(34, 197, 94, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, sporeR * 2.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else {
+        const leafLen = (6.8 + (p.seed % 4)) * pScale;
+        const leafWid = (3.4 + (p.seed % 2.6)) * pScale;
+        const leafColors = ['#15803d', '#16a34a', '#22c55e', '#d97706', '#b45309', '#f59e0b', '#ea580c'];
+        const leafColor = leafColors[p.seed % leafColors.length];
 
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(angle);
-      ctx.scale(1, Math.max(0.22, Math.abs(tumble)));
-      ctx.fillStyle = leafColor;
-      ctx.beginPath();
-      ctx.moveTo(-leafLen / 2, 0);
-      ctx.bezierCurveTo(-leafLen / 4, -leafWid, leafLen / 4, -leafWid, leafLen / 2, 0);
-      ctx.bezierCurveTo(leafLen / 4, leafWid, -leafLen / 4, leafWid, -leafLen / 2, 0);
-      ctx.fill();
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.scale(1, Math.max(0.24, Math.abs(tumble)));
+        ctx.fillStyle = leafColor;
+        ctx.beginPath();
+        ctx.moveTo(-leafLen / 2, 0);
+        ctx.bezierCurveTo(-leafLen / 4, -leafWid, leafLen / 4, -leafWid, leafLen / 2, 0);
+        ctx.bezierCurveTo(leafLen / 4, leafWid, -leafLen / 4, leafWid, -leafLen / 2, 0);
+        ctx.fill();
 
-      ctx.strokeStyle = '#fef08a';
-      ctx.lineWidth = 0.6;
-      ctx.globalAlpha = Math.min(1, globalAlpha * 0.7);
-      ctx.beginPath();
-      ctx.moveTo(-leafLen / 2 + 1.2, 0);
-      ctx.lineTo(leafLen / 2 - 1.2, 0);
-      ctx.stroke();
-      ctx.restore();
+        // Crisp golden-lime rim & central vein
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.85)';
+        ctx.lineWidth = 0.75 * mobileScale;
+        ctx.beginPath();
+        ctx.moveTo(-leafLen / 2 + 1.1, 0);
+        ctx.lineTo(leafLen / 2 - 1.1, 0);
+        ctx.stroke();
+        ctx.restore();
+      }
     } else if (burst.house === 'red') {
-      // CASA ROJA: Fire embers & sparks (2.5-5px)
+      // CASA ROJA: Multi-layered glowing fire embers, hot sparks & tapered streaks
       let emberY = y;
       if (p.seed % 2 === 0) {
-        emberY -= elapsed * p.thermalLift * 0.45;
+        emberY -= elapsed * p.thermalLift * 0.48;
       }
-      const size = (2.5 + (p.seed % 3)) * p.scale;
+      const pulse = 0.88 + 0.18 * Math.sin(elapsed * 8 + p.seed);
+      const size = (2.8 + (p.seed % 3.2)) * pScale * pulse;
 
       ctx.save();
       ctx.translate(x, emberY);
-      const grad = ctx.createRadialGradient(0, 0, 0.4, 0, 0, size * 1.4);
+      const grad = ctx.createRadialGradient(0, 0, 0.3, 0, 0, size * 1.9);
       grad.addColorStop(0, '#ffffff');
-      grad.addColorStop(0.3, '#fde047');
-      grad.addColorStop(0.7, '#f97316');
+      grad.addColorStop(0.26, '#fef08a');
+      grad.addColorStop(0.58, '#f97316');
+      grad.addColorStop(0.85, 'rgba(239, 68, 68, 0.35)');
       grad.addColorStop(1, 'rgba(239, 68, 68, 0)');
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(0, 0, size * 1.4, 0, Math.PI * 2);
+      ctx.arc(0, 0, size * 1.9, 0, Math.PI * 2);
       ctx.fill();
 
       if (elapsed < p.flightDuration) {
-        ctx.strokeStyle = '#fde047';
-        ctx.lineWidth = 0.9;
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 1.1 * mobileScale;
+        ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(0, 0);
-        ctx.lineTo(-Math.cos(angle) * size * 1.7, -Math.sin(angle) * size * 1.7);
+        ctx.lineTo(-Math.cos(angle) * size * 2.4, -Math.sin(angle) * size * 2.4);
         ctx.stroke();
       }
       ctx.restore();
     } else if (burst.house === 'blue') {
-      // CASA AZUL: 6-point snow crystals & water droplets (3-6px)
+      // CASA AZUL: Crisp 6-point snow crystals with frosty halo & gleaming water droplets
       const isSnow = p.seed % 3 !== 0;
       if (isSnow) {
-        const snowSize = (4 + (p.seed % 3)) * p.scale;
+        const snowSize = (4.5 + (p.seed % 3.2)) * pScale;
         ctx.save();
         ctx.translate(x, y);
+        // Subtle frosty glint halo behind snowflake
+        const frostGrad = ctx.createRadialGradient(0, 0, 0.4, 0, 0, snowSize * 1.55);
+        frostGrad.addColorStop(0, 'rgba(224, 242, 254, 0.55)');
+        frostGrad.addColorStop(0.6, 'rgba(56, 189, 248, 0.2)');
+        frostGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = frostGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, snowSize * 1.55, 0, Math.PI * 2);
+        ctx.fill();
+
         ctx.rotate(angle);
-        ctx.strokeStyle = '#e0f2fe';
-        ctx.lineWidth = 0.9;
+        ctx.strokeStyle = '#f0f9ff';
+        ctx.lineWidth = 1.05 * mobileScale;
+        ctx.lineCap = 'round';
         for (let k = 0; k < 6; k++) {
           ctx.beginPath();
           ctx.moveTo(0, 0);
           ctx.lineTo(0, snowSize);
-          ctx.moveTo(0, snowSize * 0.55);
-          ctx.lineTo(snowSize * 0.35, snowSize * 0.75);
-          ctx.moveTo(0, snowSize * 0.55);
-          ctx.lineTo(-snowSize * 0.35, snowSize * 0.75);
+          ctx.moveTo(0, snowSize * 0.52);
+          ctx.lineTo(snowSize * 0.36, snowSize * 0.76);
+          ctx.moveTo(0, snowSize * 0.52);
+          ctx.lineTo(-snowSize * 0.36, snowSize * 0.76);
           ctx.stroke();
           ctx.rotate(Math.PI / 3);
         }
         ctx.restore();
       } else {
-        const dropR = (2 + (p.seed % 2)) * p.scale;
+        const dropR = (2.4 + (p.seed % 2.2)) * pScale;
         ctx.save();
         ctx.translate(x, y);
-        ctx.fillStyle = '#38bdf8';
+        const dropGrad = ctx.createRadialGradient(-dropR * 0.25, -dropR * 0.25, 0.2, 0, 0, dropR * 1.35);
+        dropGrad.addColorStop(0, '#e0f2fe');
+        dropGrad.addColorStop(0.5, '#38bdf8');
+        dropGrad.addColorStop(1, 'rgba(2, 132, 199, 0.6)');
+        ctx.fillStyle = dropGrad;
         ctx.beginPath();
-        ctx.arc(0, 0, dropR, 0, Math.PI * 2);
+        ctx.arc(0, 0, dropR * 1.2, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.arc(-dropR * 0.3, -dropR * 0.3, dropR * 0.35, 0, Math.PI * 2);
+        ctx.arc(-dropR * 0.32, -dropR * 0.32, dropR * 0.38, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
     } else {
-      // CASA ÁMBAR / NARANJA: Volcanic ash flakes & golden solar stone shards (3-5.5px)
-      const isShard = p.seed % 3 === 0;
-      const shardSize = (3.5 + (p.seed % 3)) * p.scale;
+      // CASA ÁMBAR / NARANJA: Faceted golden solar shards with specular edge + magma sparks & ash
+      const variant = p.seed % 4;
+      const shardSize = (3.9 + (p.seed % 3.2)) * pScale;
       ctx.save();
       ctx.translate(x, y);
-      ctx.rotate(angle);
-      if (isShard) {
-        ctx.fillStyle = p.seed % 2 === 0 ? '#f59e0b' : '#fbbf24';
+      if (variant === 0 || variant === 1) {
+        ctx.rotate(angle);
+        ctx.fillStyle = variant === 0 ? '#f59e0b' : '#fbbf24';
         ctx.beginPath();
-        ctx.moveTo(0, -shardSize);
-        ctx.lineTo(shardSize * 0.8, shardSize * 0.8);
-        ctx.lineTo(-shardSize * 0.8, shardSize * 0.8);
+        ctx.moveTo(0, -shardSize * 1.15);
+        ctx.lineTo(shardSize * 0.85, shardSize * 0.75);
+        ctx.lineTo(-shardSize * 0.85, shardSize * 0.75);
         ctx.closePath();
         ctx.fill();
+        // Crisp bright golden specular edge
+        ctx.strokeStyle = '#fef3c7';
+        ctx.lineWidth = 0.75 * mobileScale;
+        ctx.beginPath();
+        ctx.moveTo(0, -shardSize * 1.15);
+        ctx.lineTo(shardSize * 0.85, shardSize * 0.75);
+        ctx.stroke();
+      } else if (variant === 2) {
+        // Glowing solar magma spark
+        const grad = ctx.createRadialGradient(0, 0, 0.3, 0, 0, shardSize * 1.35);
+        grad.addColorStop(0, '#fffbeb');
+        grad.addColorStop(0.35, '#fbbf24');
+        grad.addColorStop(0.75, 'rgba(217, 119, 6, 0.45)');
+        grad.addColorStop(1, 'rgba(217, 119, 6, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, shardSize * 1.35, 0, Math.PI * 2);
+        ctx.fill();
       } else {
+        ctx.rotate(angle);
         ctx.fillStyle = p.seed % 2 === 0 ? '#78716c' : '#292524';
-        ctx.fillRect(-shardSize * 0.65, -shardSize * 0.4, shardSize * 1.3, shardSize * 0.8);
+        ctx.fillRect(-shardSize * 0.7, -shardSize * 0.42, shardSize * 1.4, shardSize * 0.84);
       }
       ctx.restore();
     }
@@ -600,7 +659,8 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
     if (!parent) return;
 
     const updateSize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // Support full 3x Retina DPR on modern phones (2.25x more physical pixels than 2x cap!)
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
       const w = Math.max(1, Math.round(parent.clientWidth));
       const h = Math.max(1, Math.round(parent.clientHeight));
       const targetW = Math.round(w * dpr);
@@ -616,9 +676,11 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
     const ro = new ResizeObserver(updateSize);
     ro.observe(parent);
     window.addEventListener('resize', updateSize);
+    window.visualViewport?.addEventListener('resize', updateSize);
     return () => {
       ro.disconnect();
       window.removeEventListener('resize', updateSize);
+      window.visualViewport?.removeEventListener('resize', updateSize);
     };
   }, []);
 
@@ -644,7 +706,20 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
 
       const { w, h, dpr } = sizeRef.current;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       ctx.clearRect(0, 0, w, h);
+
+      // Mobile clarity boost: on narrow phone screens, preserve dramatic sprite & particle clarity
+      // even when the user zooms out to see the whole board!
+      const isMobileViewport = w < 640;
+      const curZoom = zoomRef.current;
+      const mobileClarityBoost = isMobileViewport
+        ? Math.min(1.24, Math.max(1.0, 0.92 / Math.max(0.45, curZoom)))
+        : 1.0;
+      const particleMobileScale = isMobileViewport
+        ? Math.min(1.28, Math.max(1.12, 0.95 / Math.max(0.5, curZoom)))
+        : 1.0;
 
       // Advance active clash animation frames with smooth end fade-out tail (460ms combat / 520ms fatality)
       const FADE_OUT_TAIL_MS = active?.clash?.isFatal || active?.clash?.siegeCount === 6 ? 520 : 460;
@@ -752,29 +827,44 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
               : 0
             : 0;
 
-        // 1A. Kinetic origin streak (Frames 0-7)
+        // 1A. Dual-pass glowing kinetic slash streak (Frames 0-7)
         if (fromPixel && frameIdx < 8) {
+          const trailAlpha = frameIdx < 3 ? 0.92 : Math.max(0.18, 0.85 - (frameIdx - 2) * 0.14);
+          const streakGrad = ctx.createLinearGradient(fromPixel.x, fromPixel.y, midX, midY);
+          streakGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+          streakGrad.addColorStop(0.55, theme.streakPrimary);
+          streakGrad.addColorStop(1, '#ffffff');
+
           ctx.save();
+          // Outer soft energy glow
           ctx.strokeStyle = theme.streakPrimary;
-          ctx.lineWidth = attackerType === 'GI' ? 4 : 3.5;
+          ctx.lineWidth = (attackerType === 'GI' ? 11 : 8.5) * mobileClarityBoost;
           ctx.lineCap = 'round';
-          ctx.setLineDash([14, 7]);
-          ctx.globalAlpha = frameIdx < 3 ? 0.88 : 0.45;
+          ctx.globalAlpha = trailAlpha * 0.35;
           ctx.beginPath();
           ctx.moveTo(fromPixel.x, fromPixel.y);
           ctx.lineTo(midX, midY);
           ctx.stroke();
 
-          if (theme.streakSecondary) {
-            ctx.strokeStyle = theme.streakSecondary;
-            ctx.lineWidth = 1.8;
-            ctx.setLineDash([6, 6]);
-            ctx.globalAlpha = 0.65;
-            ctx.beginPath();
-            ctx.moveTo(fromPixel.x, fromPixel.y);
-            ctx.lineTo(midX, midY);
-            ctx.stroke();
-          }
+          // Crisp primary kinetic slash
+          ctx.strokeStyle = streakGrad;
+          ctx.lineWidth = (attackerType === 'GI' ? 4.4 : 3.6) * mobileClarityBoost;
+          ctx.setLineDash([16, 6]);
+          ctx.globalAlpha = trailAlpha;
+          ctx.beginPath();
+          ctx.moveTo(fromPixel.x, fromPixel.y);
+          ctx.lineTo(midX, midY);
+          ctx.stroke();
+
+          // Razor-sharp white-hot core
+          ctx.strokeStyle = theme.streakSecondary ?? '#fef08a';
+          ctx.lineWidth = 1.6 * mobileClarityBoost;
+          ctx.setLineDash([8, 5]);
+          ctx.globalAlpha = trailAlpha * 0.85;
+          ctx.beginPath();
+          ctx.moveTo(fromPixel.x, fromPixel.y);
+          ctx.lineTo(midX, midY);
+          ctx.stroke();
           ctx.restore();
         }
 
@@ -795,46 +885,81 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
         ctx.fill();
         ctx.restore();
 
-        // 1C. Floor Rune Rings & Climax Ground Shockwaves
+        // 1C. Floor Rune Rings, Rotating Arcane Ticks & Climax Ground Shockwaves
         ctx.save();
-        const groundY = centerY + giganteOffsetY + (isFatal ? 76 : theme.groundOffsetY);
-        const runeAlpha = 0.9 * clashEnvelopeAlpha;
+        const groundY = centerY + giganteOffsetY + (isFatal ? 76 : theme.groundOffsetY) * mobileClarityBoost;
+        const runeAlpha = 0.92 * clashEnvelopeAlpha;
         ctx.globalAlpha = Math.max(0, runeAlpha);
         ctx.translate(centerX, groundY);
 
-        const outerRx = isFatal ? 150 : attackerType === 'GI' ? 140 : 120;
-        const outerRy = isFatal ? 42 : attackerType === 'GI' ? 40 : 34;
+        const outerRx = (isFatal ? 150 : attackerType === 'GI' ? 140 : 120) * mobileClarityBoost;
+        const outerRy = (isFatal ? 42 : attackerType === 'GI' ? 40 : 34) * mobileClarityBoost;
         ctx.strokeStyle = theme.ringOuter;
-        ctx.lineWidth = isFatal ? 2.8 : 2.2;
+        ctx.lineWidth = isFatal ? 3.0 : 2.3;
         ctx.setLineDash([12, 7]);
         ctx.beginPath();
         ctx.ellipse(0, 0, outerRx, outerRy, 0, 0, Math.PI * 2);
         ctx.stroke();
 
-        ctx.strokeStyle = theme.ringInner;
-        ctx.lineWidth = isFatal ? 2.2 : 1.8;
+        // Crisp 3x-DPR rotating arcane rune ticks around the outer floor sigil
         ctx.setLineDash([]);
-        ctx.globalAlpha = Math.max(0, runeAlpha * 0.85);
+        ctx.strokeStyle = theme.ringInner;
+        ctx.lineWidth = 1.6;
+        ctx.globalAlpha = Math.max(0, runeAlpha * 0.78);
+        const tickSpin = (now * 0.0009) % (Math.PI * 2);
+        for (let t = 0; t < 12; t++) {
+          const ang = tickSpin + (t * Math.PI * 2) / 12;
+          const x1 = Math.cos(ang) * outerRx * 0.88;
+          const y1 = Math.sin(ang) * outerRy * 0.88;
+          const x2 = Math.cos(ang) * outerRx * 1.04;
+          const y2 = Math.sin(ang) * outerRy * 1.04;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        }
+
+        ctx.strokeStyle = theme.ringInner;
+        ctx.lineWidth = isFatal ? 2.4 : 1.9;
+        ctx.globalAlpha = Math.max(0, runeAlpha * 0.88);
         ctx.beginPath();
         ctx.ellipse(0, 0, outerRx * 0.66, outerRy * 0.66, 0, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Climax shockwave rings (Frames 13-18)
+        // Climax shockwave rings & crisp radial comic burst spikes (Frames 13-18)
         if (frameIdx >= 13 && frameIdx <= 18) {
-          const expand = (frameIdx - 13) * 10;
+          const expand = (frameIdx - 13) * 11 * mobileClarityBoost;
           ctx.strokeStyle = theme.shockOuter;
-          ctx.lineWidth = frameIdx === 15 ? 4.2 : 2.5;
-          ctx.globalAlpha = frameIdx === 15 ? 0.96 : 0.65;
+          ctx.lineWidth = frameIdx === 15 ? 4.4 : 2.6;
+          ctx.globalAlpha = frameIdx === 15 ? 0.98 : 0.68;
           ctx.beginPath();
           ctx.ellipse(0, 0, outerRx + expand, outerRy + expand * 0.3, 0, 0, Math.PI * 2);
           ctx.stroke();
 
           ctx.strokeStyle = theme.shockInner;
-          ctx.lineWidth = frameIdx === 15 ? 3 : 2;
-          ctx.globalAlpha = frameIdx === 15 ? 0.9 : 0.55;
+          ctx.lineWidth = frameIdx === 15 ? 3.2 : 2.1;
+          ctx.globalAlpha = frameIdx === 15 ? 0.92 : 0.58;
           ctx.beginPath();
-          ctx.arc(0, 0, (isFatal ? 72 : 52) + expand * 0.45, 0, Math.PI * 2);
+          ctx.arc(0, 0, (isFatal ? 72 : 52) * mobileClarityBoost + expand * 0.45, 0, Math.PI * 2);
           ctx.stroke();
+
+          // Crisp radial impact burst spikes behind the hero on hitstop frames
+          if (frameIdx >= 14 && frameIdx <= 17) {
+            const spikeAlpha = frameIdx === 15 ? 0.85 : 0.52;
+            const spikeInner = (isFatal ? 46 : 34) * mobileClarityBoost;
+            const spikeOuter = (isFatal ? 168 : 128) * mobileClarityBoost + expand * 0.4;
+            ctx.strokeStyle = theme.shockInner;
+            ctx.lineWidth = frameIdx === 15 ? 2.4 : 1.6;
+            ctx.lineCap = 'round';
+            ctx.globalAlpha = spikeAlpha;
+            for (let rIdx = 0; rIdx < 10; rIdx++) {
+              const ang = (rIdx * Math.PI * 2) / 10 + 0.18;
+              ctx.beginPath();
+              ctx.moveTo(Math.cos(ang) * spikeInner, Math.sin(ang) * spikeInner * 0.42);
+              ctx.lineTo(Math.cos(ang) * spikeOuter, Math.sin(ang) * spikeOuter * 0.42);
+              ctx.stroke();
+            }
+          }
         }
         ctx.restore();
 
@@ -949,6 +1074,8 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
           const sc = scratchCanvasRef.current;
           const sctx = sc.getContext('2d');
           if (sctx) {
+            sctx.imageSmoothingEnabled = true;
+            sctx.imageSmoothingQuality = 'high';
             sctx.clearRect(0, 0, SOURCE_FRAME_W, SOURCE_FRAME_H);
             sctx.drawImage(img, sx, sy, sw, sh, 0, 0, SOURCE_FRAME_W, SOURCE_FRAME_H);
             sctx.save();
@@ -1056,6 +1183,8 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
         const pctx = pCanvas.getContext('2d');
         if (pctx) {
           pctx.setTransform(1, 0, 0, 1, 0, 0);
+          pctx.imageSmoothingEnabled = true;
+          pctx.imageSmoothingQuality = 'high';
           pctx.clearRect(0, 0, pCanvas.width, pCanvas.height);
 
           pctx.save();
@@ -1064,7 +1193,7 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
           pctx.scale(zoomRef.current, zoomRef.current);
 
           for (let i = 0; i < bursts.length; i++) {
-            if (drawParticleBurst(pctx, bursts[i], now)) {
+            if (drawParticleBurst(pctx, bursts[i], now, particleMobileScale)) {
               remainingBursts.push(bursts[i]);
             }
           }
@@ -1072,6 +1201,8 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
 
           // Punch out the character's exact silhouette from the particle layer (2 passes)
           // so bright embers/snowflakes/shards NEVER shine through semi-transparent character pixels!
+          const occW = charRenderInfo.theme.renderW * mobileClarityBoost;
+          const occH = charRenderInfo.theme.renderH * mobileClarityBoost;
           pctx.save();
           pctx.translate(charRenderInfo.centerX, charRenderInfo.centerY + charRenderInfo.giganteOffsetY);
           if (charRenderInfo.shouldFlip) {
@@ -1087,10 +1218,10 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
               charRenderInfo.drawSy,
               charRenderInfo.drawSw,
               charRenderInfo.drawSh,
-              -charRenderInfo.theme.renderW / 2,
-              -charRenderInfo.theme.renderH / 2,
-              charRenderInfo.theme.renderW,
-              charRenderInfo.theme.renderH
+              -occW / 2,
+              -occH / 2,
+              occW,
+              occH
             );
           }
           pctx.restore();
@@ -1099,11 +1230,13 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
           // Composite occluded particle layer cleanly onto main canvas BEFORE drawing the character
           ctx.save();
           ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
           ctx.drawImage(pCanvas, 0, 0);
           ctx.restore();
         } else {
           for (let i = 0; i < bursts.length; i++) {
-            if (drawParticleBurst(ctx, bursts[i], now)) {
+            if (drawParticleBurst(ctx, bursts[i], now, particleMobileScale)) {
               remainingBursts.push(bursts[i]);
             }
           }
@@ -1111,7 +1244,7 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
         }
       } else {
         for (let i = 0; i < bursts.length; i++) {
-          if (drawParticleBurst(ctx, bursts[i], now)) {
+          if (drawParticleBurst(ctx, bursts[i], now, particleMobileScale)) {
             remainingBursts.push(bursts[i]);
           }
         }
@@ -1120,31 +1253,67 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
       burstsRef.current = remainingBursts;
 
       // =========================================================================
-      // LAYER 3: ACTION CHARACTER SPRITESHEET (ALWAYS 100% IN FRONT!)
+      // LAYER 3: ACTION CHARACTER SPRITESHEET (ALWAYS 100% IN FRONT, RAZOR-SHARP 3x DPR!)
       // =========================================================================
       if (curClash && curActive) {
         if (charRenderInfo) {
+          const drawW = charRenderInfo.theme.renderW * mobileClarityBoost;
+          const drawH = charRenderInfo.theme.renderH * mobileClarityBoost;
+
           ctx.save();
           ctx.translate(charRenderInfo.centerX, charRenderInfo.centerY + charRenderInfo.giganteOffsetY);
+
+          // Crisp behind-sprite rim halo (replaces mobile-blurry ctx.shadowBlur so sprite pixels stay 100% razor-sharp!)
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          ctx.globalAlpha = Math.max(0, 0.34 * clashEnvelopeAlpha);
+          const rimGrad = ctx.createRadialGradient(0, 0, drawH * 0.08, 0, 0, drawW * 0.44);
+          rimGrad.addColorStop(0, charRenderInfo.theme.spriteGlow);
+          rimGrad.addColorStop(0.65, charRenderInfo.theme.auraStops[2]);
+          rimGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = rimGrad;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, drawW * 0.44, drawH * 0.48, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
           if (charRenderInfo.shouldFlip) {
             ctx.scale(-1, 1);
           }
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
           // Smooth fade-in and gradual dissolve filter at the end of EVERY movement & fatality!
           ctx.globalAlpha = Math.max(0, Math.min(1, clashEnvelopeAlpha));
-          // Subtle crisp glow without heavy mobile shadow raster stalls
-          ctx.shadowColor = charRenderInfo.theme.spriteGlow;
-          ctx.shadowBlur = 10;
           ctx.drawImage(
             charRenderInfo.drawSource,
             charRenderInfo.drawSx,
             charRenderInfo.drawSy,
             charRenderInfo.drawSw,
             charRenderInfo.drawSh,
-            -charRenderInfo.theme.renderW / 2,
-            -charRenderInfo.theme.renderH / 2,
-            charRenderInfo.theme.renderW,
-            charRenderInfo.theme.renderH
+            -drawW / 2,
+            -drawH / 2,
+            drawW,
+            drawH
           );
+
+          // Subtle crisp screen-blended impact punch on hitstop climax frames (14-16)
+          if (frameIdx >= 14 && frameIdx <= 16) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'screen';
+            ctx.globalAlpha = frameIdx === 15 ? 0.22 * clashEnvelopeAlpha : 0.11 * clashEnvelopeAlpha;
+            ctx.drawImage(
+              charRenderInfo.drawSource,
+              charRenderInfo.drawSx,
+              charRenderInfo.drawSy,
+              charRenderInfo.drawSw,
+              charRenderInfo.drawSh,
+              -drawW / 2,
+              -drawH / 2,
+              drawW,
+              drawH
+            );
+            ctx.restore();
+          }
           ctx.restore();
         } else if (!curActive.spriteUrl) {
           const targetX = curClash.sovereignPixel ? curClash.sovereignPixel.x : curClash.toPixel.x;
