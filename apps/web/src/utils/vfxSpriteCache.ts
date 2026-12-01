@@ -42,7 +42,7 @@ import {
 
 // Bump this query parameter when spritesheets change layout or artwork
 // so mobile browsers never reuse an old cached texture!
-export const VFX_GRID_VERSION = 'g6x5v2';
+export const VFX_GRID_VERSION = 'g6x5v3';
 
 export function versionedSpriteUrl(url: string): string {
   if (!url || url.startsWith('data:')) return url;
