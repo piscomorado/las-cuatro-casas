@@ -18,28 +18,28 @@ const VICTORY_ASSETS: Record<
   }
 > = {
   red: {
-    image: '/assets/victory_red.webp',
+    image: '/assets/victory_red.webp?v=chroma1',
     label: 'Casa Roja — El Herrero Forjador',
     glow: 'radial-gradient(circle at 50% 45%, rgba(249, 115, 22, 0.38) 0%, rgba(185, 28, 28, 0.18) 45%, rgba(0, 0, 0, 0) 75%)',
     btnGradient: 'from-amber-500 via-orange-600 to-red-700 hover:from-amber-400 hover:to-red-600',
     borderAccent: 'border-orange-500/60',
   },
   blue: {
-    image: '/assets/victory_blue.webp',
+    image: '/assets/victory_blue.webp?v=chroma1',
     label: 'Casa Azul — El Señor del Mar',
     glow: 'radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.38) 0%, rgba(29, 78, 216, 0.18) 45%, rgba(0, 0, 0, 0) 75%)',
     btnGradient: 'from-cyan-500 via-blue-600 to-indigo-700 hover:from-cyan-400 hover:to-indigo-600',
     borderAccent: 'border-cyan-400/60',
   },
   green: {
-    image: '/assets/victory_green.webp?v=2',
+    image: '/assets/victory_green.webp?v=chroma1',
     label: 'Casa Verde — La Emperatriz Druida',
     glow: 'radial-gradient(circle at 50% 45%, rgba(34, 197, 94, 0.35) 0%, rgba(21, 128, 61, 0.18) 45%, rgba(0, 0, 0, 0) 75%)',
     btnGradient: 'from-emerald-500 via-green-600 to-teal-800 hover:from-emerald-400 hover:to-teal-700',
     borderAccent: 'border-emerald-400/60',
   },
   amber: {
-    image: '/assets/victory_amber.webp',
+    image: '/assets/victory_amber.webp?v=chroma1',
     label: 'Casa Ámbar — El Coloso de Piedra',
     glow: 'radial-gradient(circle at 50% 45%, rgba(251, 191, 36, 0.4) 0%, rgba(180, 83, 9, 0.2) 45%, rgba(0, 0, 0, 0) 75%)',
     btnGradient: 'from-yellow-500 via-amber-600 to-orange-700 hover:from-yellow-400 hover:to-orange-600',
