@@ -32,7 +32,7 @@ const VICTORY_ASSETS: Record<
     borderAccent: 'border-cyan-400/60',
   },
   green: {
-    image: '/assets/victory_green.webp',
+    image: '/assets/victory_green.webp?v=2',
     label: 'Casa Verde — La Emperatriz Druida',
     glow: 'radial-gradient(circle at 50% 45%, rgba(34, 197, 94, 0.35) 0%, rgba(21, 128, 61, 0.18) 45%, rgba(0, 0, 0, 0) 75%)',
     btnGradient: 'from-emerald-500 via-green-600 to-teal-800 hover:from-emerald-400 hover:to-teal-700',
