@@ -219,5 +219,48 @@ html, body, #root {
   transform-origin: center;
 }
 
+/* Smooth 380ms Hex Piece Glide (from origin hex to destination hex with graceful lift) */
+@keyframes hexPieceGlide {
+  0% {
+    transform: translate(var(--glide-dx, 0px), var(--glide-dy, 0px)) scale(1);
+  }
+  45% {
+    transform: translate(
+        calc(var(--glide-dx, 0px) * 0.42),
+        calc(var(--glide-dy, 0px) * 0.42 + var(--glide-arc-y, -10px))
+      )
+      scale(var(--glide-mid-scale, 1.08));
+  }
+  100% {
+    transform: translate(0px, 0px) scale(1);
+  }
+}
+
+.hex-piece-glide {
+  animation: hexPieceGlide 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: 0px 0px;
+}
+
+/* Crisp 280ms Drop-In Settle when placing a new piece from hand onto the board */
+@keyframes hexPiecePlace {
+  0% {
+    opacity: 0.35;
+    transform: translate(0px, -14px) scale(1.14);
+  }
+  65% {
+    opacity: 1;
+    transform: translate(0px, 1px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0px, 0px) scale(1);
+  }
+}
+
+.hex-piece-place {
+  animation: hexPiecePlace 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  transform-origin: 0px 0px;
+}
+
 
 

@@ -4,6 +4,15 @@ import { getHexCornerPoints, HEX_SIZE } from '../utils/hexMath';
 import { SvgPieceIcon } from './PieceIcon';
 import { getSovereignPortrait, SOVEREIGN_THEMES } from '../assets/vfx/sovereign_portraits_b64';
 
+export interface HexGlideAnimation {
+  id: number;
+  mode: 'glide' | 'place';
+  dx: number;
+  dy: number;
+  arcY: number;
+  midScale: number;
+}
+
 export interface BoardHexProps {
   q: number;
   r: number;
@@ -18,6 +27,7 @@ export interface BoardHexProps {
   isSovereignReactionActive?: boolean;
   sovereignReactionLevel?: number;
   sovereignReactionTriggerId?: number;
+  glideAnimation?: HexGlideAnimation;
   candidateType?: 'place' | 'move' | 'swap' | 'exile' | 'climb';
   candidatePieceType?: Piece['type']; // For previewing piece icon on empty candidate hex
   onClick?: (e: React.MouseEvent) => void;
@@ -45,6 +55,7 @@ export const BoardHex: React.FC<BoardHexProps> = ({
   isSovereignReactionActive = false,
   sovereignReactionLevel,
   sovereignReactionTriggerId,
+  glideAnimation,
   candidateType = 'place',
   candidatePieceType,
   onClick,
@@ -136,6 +147,25 @@ export const BoardHex: React.FC<BoardHexProps> = ({
       {/* 3. Top Piece */}
       {topPiece && (
         <g transform={stackHeight > 1 ? 'translate(0, -6)' : undefined}>
+          <g
+            className={
+              glideAnimation
+                ? glideAnimation.mode === 'glide'
+                  ? 'hex-piece-glide'
+                  : 'hex-piece-place'
+                : undefined
+            }
+            style={
+              glideAnimation && glideAnimation.mode === 'glide'
+                ? ({
+                    ['--glide-dx' as any]: `${glideAnimation.dx}px`,
+                    ['--glide-dy' as any]: `${glideAnimation.dy}px`,
+                    ['--glide-arc-y' as any]: `${glideAnimation.arcY}px`,
+                    ['--glide-mid-scale' as any]: `${glideAnimation.midScale}`,
+                  } as React.CSSProperties)
+                : undefined
+            }
+          >
           {/* Drop shadow */}
           <polygon
             points={hexPoints}
@@ -319,6 +349,7 @@ export const BoardHex: React.FC<BoardHexProps> = ({
               </text>
             </g>
           )}
+          </g>
         </g>
       )}
 

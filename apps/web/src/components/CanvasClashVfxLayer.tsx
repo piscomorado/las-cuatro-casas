@@ -81,28 +81,30 @@ const SPRITE_FRAMES = 30;
 const SOURCE_FRAME_W = 540;
 const SOURCE_FRAME_H = 304;
 
+// Cinematic balanced timings (~3.0s combat, ~3.35s Gigante, ~4.15s Fatality)
+// with readable wind-up, crisp strike arc, and fighting-game impact hitstop (Frames 13-17)
 const STANDARD_COMBAT_DURATIONS = [
-  50, 50, 52, 52, 54, 54, 56, 56,
-  46, 44, 44, 42, 42,
-  65, 85, 120, 100, 75,
-  50, 50, 48, 48, 52, 52, 54,
-  56, 58, 60, 65, 70,
+  84, 84, 86, 86, 88, 90, 92, 92,
+  78, 76, 74, 72, 74,
+  125, 170, 245, 190, 145,
+  84, 84, 82, 82, 84, 86, 88,
+  90, 94, 98, 104, 112,
 ];
 
 const FATALITY_DURATIONS = [
-  60, 60, 62, 62, 64, 64, 66, 68,
-  52, 50, 48, 46, 46,
-  90, 140, 180, 140, 100,
-  60, 60, 58, 58, 62, 65, 68,
-  70, 75, 80, 90, 110,
+  108, 108, 112, 112, 116, 118, 122, 124,
+  96, 92, 88, 86, 90,
+  175, 250, 360, 265, 195,
+  110, 110, 108, 108, 114, 118, 124,
+  130, 136, 144, 152, 165,
 ];
 
 const GIGANTE_DURATIONS = [
-  54, 54, 54, 56, 56, 58, 58, 60,
-  48, 46, 46, 44, 44,
-  75, 100, 140, 110, 85,
-  54, 54, 50, 50, 54, 56, 56,
-  60, 62, 65, 70, 75,
+  92, 92, 94, 96, 96, 98, 100, 102,
+  84, 80, 78, 78, 82,
+  145, 195, 275, 215, 160,
+  90, 90, 88, 88, 92, 94, 96,
+  100, 104, 108, 114, 122,
 ];
 
 interface ElementalParticle {
@@ -632,8 +634,8 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
-      // Advance active clash animation frames with smooth end fade-out tail (380ms)
-      const FADE_OUT_TAIL_MS = 380;
+      // Advance active clash animation frames with smooth end fade-out tail (460ms combat / 520ms fatality)
+      const FADE_OUT_TAIL_MS = active?.clash?.isFatal || active?.clash?.siegeCount === 6 ? 520 : 460;
       if (active && !active.ended) {
         if (active.fadeOutStartTime !== null) {
           if (now - active.fadeOutStartTime >= FADE_OUT_TAIL_MS) {
@@ -1206,7 +1208,7 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
       ? GIGANTE_DURATIONS
       : spriteUrl
       ? STANDARD_COMBAT_DURATIONS
-      : [40, 45, 50, 50, 55, 60, 180, 260, 140, 65, 60, 55];
+      : [70, 75, 80, 85, 95, 110, 240, 320, 210, 130, 110, 100];
 
     const stateObj: ActiveClashState = {
       clash,

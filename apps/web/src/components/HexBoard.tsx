@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { GameState, Action, CellKey, Piece, AxialCoord, getNeighbors, coordToKey, keyToCoord } from '@lcch/engine';
-import { BoardHex } from './BoardHex';
+import { BoardHex, HexGlideAnimation } from './BoardHex';
 import { hexToPixel, HEX_SIZE } from '../utils/hexMath';
 import { CanvasClashVfxLayer, BoardCellPixel, ComicClashEvent } from './CanvasClashVfxLayer';
 
@@ -184,8 +184,8 @@ export const HexBoard: React.FC<HexBoardProps> = ({
 
     if (sovereignsToAwaken.length === 0) return;
 
-    // 650ms delay if there is a fresh clash combat VFX, or 50ms immediate delay
-    const delay = (comicAnimationsEnabled && isFreshClash) ? 650 : 50;
+    // 1050ms delay synced with cinematic impact hitstop frame (~1.08s), or 50ms immediate delay
+    const delay = (comicAnimationsEnabled && isFreshClash) ? 1050 : 50;
 
     // Awaken ALL touched sovereigns with independent timers and fresh triggerIds
     for (const { cellKey, level } of sovereignsToAwaken) {
@@ -217,6 +217,93 @@ export const HexBoard: React.FC<HexBoardProps> = ({
       sovereignReactionTimersRef.current.set(cellKey, cellTimers);
     }
   }, [clashEvent?.id, lastMove]);
+
+  // Smooth 380ms hex piece glide / 280ms placement settle state
+  const [activeGlides, setActiveGlides] = useState<Record<CellKey, HexGlideAnimation>>({});
+  const glideSeqRef = useRef(0);
+  const glideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (glideTimerRef.current) {
+      clearTimeout(glideTimerRef.current);
+      glideTimerRef.current = null;
+    }
+
+    if (!lastMove?.action || !lastMove.to) {
+      setActiveGlides({});
+      return;
+    }
+
+    const action = lastMove.action;
+    const nextGlides: Record<CellKey, HexGlideAnimation> = {};
+
+    if (action.type === 'SwapPiece' && lastMove.from) {
+      const fromKey = coordToKey(lastMove.from);
+      const toKey = coordToKey(lastMove.to);
+      const fromPos = hexToPixel(lastMove.from, HEX_SIZE);
+      const toPos = hexToPixel(lastMove.to, HEX_SIZE);
+      const idA = ++glideSeqRef.current;
+      const idB = ++glideSeqRef.current;
+      nextGlides[toKey] = {
+        id: idA,
+        mode: 'glide',
+        dx: fromPos.x - toPos.x,
+        dy: fromPos.y - toPos.y,
+        arcY: -20,
+        midScale: 1.12,
+      };
+      nextGlides[fromKey] = {
+        id: idB,
+        mode: 'glide',
+        dx: toPos.x - fromPos.x,
+        dy: toPos.y - fromPos.y,
+        arcY: 20,
+        midScale: 1.08,
+      };
+    } else if (lastMove.from) {
+      const toKey = coordToKey(lastMove.to);
+      const fromPos = hexToPixel(lastMove.from, HEX_SIZE);
+      const toPos = hexToPixel(lastMove.to, HEX_SIZE);
+      const isElevated =
+        action.type === 'ClimbStack' ||
+        action.type === 'DescendStack' ||
+        (action.type === 'MovePiece' &&
+          (action.moveKind === 'cz' || action.moveKind === 'bs' || action.moveKind === 'ex'));
+      nextGlides[toKey] = {
+        id: ++glideSeqRef.current,
+        mode: 'glide',
+        dx: fromPos.x - toPos.x,
+        dy: fromPos.y - toPos.y,
+        arcY: isElevated ? -18 : -7,
+        midScale: isElevated ? 1.12 : 1.06,
+      };
+    } else if (action.type === 'PlacePiece') {
+      const toKey = coordToKey(lastMove.to);
+      nextGlides[toKey] = {
+        id: ++glideSeqRef.current,
+        mode: 'place',
+        dx: 0,
+        dy: 0,
+        arcY: 0,
+        midScale: 1,
+      };
+    }
+
+    setActiveGlides(nextGlides);
+    if (Object.keys(nextGlides).length > 0) {
+      glideTimerRef.current = setTimeout(() => {
+        setActiveGlides({});
+        glideTimerRef.current = null;
+      }, 440);
+    }
+
+    return () => {
+      if (glideTimerRef.current) {
+        clearTimeout(glideTimerRef.current);
+        glideTimerRef.current = null;
+      }
+    };
+  }, [lastMove]);
 
   useEffect(() => {
     return () => {
@@ -580,7 +667,13 @@ export const HexBoard: React.FC<HexBoardProps> = ({
         <rect width="100%" height="100%" fill="url(#bg-glow)" pointerEvents="none" />
 
         <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>
-          {Array.from(displayCells).map((cellKey) => {
+          {Array.from(displayCells)
+            .sort((a, b) => {
+              const aGlide = activeGlides[a] ? 1 : 0;
+              const bGlide = activeGlides[b] ? 1 : 0;
+              return aGlide - bGlide;
+            })
+            .map((cellKey) => {
             const coord = keyToCoord(cellKey);
             const pos = hexToPixel(coord, HEX_SIZE);
             const stack = state.board[cellKey] ?? [];
@@ -634,6 +727,7 @@ export const HexBoard: React.FC<HexBoardProps> = ({
                 isSovereignReactionActive={isSovereignReactionActive}
                 sovereignReactionLevel={reaction?.level}
                 sovereignReactionTriggerId={reaction?.triggerId}
+                glideAnimation={activeGlides[cellKey]}
                 onClick={handleCellClick}
               />
             );
