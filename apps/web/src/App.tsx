@@ -25,6 +25,7 @@ import { ComicClashEvent } from './components/CanvasClashVfxLayer';
 import { ComicStartScreen } from './components/ComicStartScreen';
 import { LoadingScreen } from './components/LoadingScreen';
 import { FinalVictoryOverlay } from './components/FinalVictoryOverlay';
+import { DefeatOverlay } from './components/DefeatOverlay';
 import { hexToPixel, HEX_SIZE } from './utils/hexMath';
 import { sounds } from './utils/soundEffects';
 import { OnlineMultiplayerManager, OnlineRole, PlayerInfo } from './utils/onlineMultiplayer';
@@ -61,15 +62,26 @@ export const App: React.FC = () => {
   const [onlineErrorMessage, setOnlineErrorMessage] = useState<string | null>(null);
   const multiplayerManagerRef = useRef<OnlineMultiplayerManager | null>(null);
 
-  // Comic Clash Animation State
+  // Comic Clash Animation & Outcome Overlays State
   const [clashEvent, setClashEvent] = useState<ComicClashEvent | null>(null);
   const [isClashPlaying, setIsClashPlaying] = useState(false);
   const [showFinalVictory, setShowFinalVictory] = useState(false);
+  const [defeatedBannerHouse, setDefeatedBannerHouse] = useState<House | null>(null);
+  const [isAwaitingDefeatBanner, setIsAwaitingDefeatBanner] = useState(false);
+  const [isSpectatingAfterDefeat, setIsSpectatingAfterDefeat] = useState(false);
   const victoryDelayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const defeatDelayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const awaitingFinalFatalityEndRef = useRef(false);
+  const pendingDefeatHouseRef = useRef<House | null>(null);
   const [comicAnimationsEnabled, setComicAnimationsEnabled] = useState(true);
   const comicAnimationsEnabledRef = useRef(comicAnimationsEnabled);
   comicAnimationsEnabledRef.current = comicAnimationsEnabled;
+  const gameModeRef = useRef(gameMode);
+  gameModeRef.current = gameMode;
+  const humanHouseRef = useRef(humanHouse);
+  humanHouseRef.current = humanHouse;
+  const onlineMyHouseRef = useRef(onlineMyHouse);
+  onlineMyHouseRef.current = onlineMyHouse;
   const [logoExpanded, setLogoExpanded] = useState(false);
 
   const clearFinalVictoryState = () => {
@@ -77,8 +89,16 @@ export const App: React.FC = () => {
       clearTimeout(victoryDelayTimerRef.current);
       victoryDelayTimerRef.current = null;
     }
+    if (defeatDelayTimerRef.current) {
+      clearTimeout(defeatDelayTimerRef.current);
+      defeatDelayTimerRef.current = null;
+    }
     awaitingFinalFatalityEndRef.current = false;
+    pendingDefeatHouseRef.current = null;
     setShowFinalVictory(false);
+    setDefeatedBannerHouse(null);
+    setIsAwaitingDefeatBanner(false);
+    setIsSpectatingAfterDefeat(false);
   };
 
   const scheduleFinalVictoryAfter2s = () => {
@@ -93,9 +113,66 @@ export const App: React.FC = () => {
     }, 2000);
   };
 
+  const scheduleDefeatAfter2s = (house: House) => {
+    if (defeatDelayTimerRef.current) {
+      clearTimeout(defeatDelayTimerRef.current);
+    }
+    setIsAwaitingDefeatBanner(true);
+    defeatDelayTimerRef.current = setTimeout(() => {
+      defeatDelayTimerRef.current = null;
+      setIsAwaitingDefeatBanner(false);
+      setDefeatedBannerHouse(house);
+    }, 2000);
+  };
+
+  const handlePostActionOutcomes = (
+    prevState: GameState,
+    nextState: GameState,
+    triggeredClash: ComicClashEvent | null,
+    isOnline: boolean
+  ) => {
+    const newlyDefeated = prevState.aliveHouses.filter((h) => !nextState.aliveHouses.includes(h));
+
+    let defeatHouseToShow: House | null = null;
+    if (isOnline) {
+      if (newlyDefeated.includes(onlineMyHouseRef.current)) {
+        defeatHouseToShow = onlineMyHouseRef.current;
+      }
+    } else if (gameModeRef.current === 'bot') {
+      if (newlyDefeated.includes(humanHouseRef.current)) {
+        defeatHouseToShow = humanHouseRef.current;
+      }
+    } else {
+      // Local PVP (3-4 Casas): show Derrota Monumental when a house falls while the match continues
+      if (nextState.status === 'playing' && newlyDefeated.length > 0) {
+        defeatHouseToShow = newlyDefeated[0];
+      }
+    }
+
+    if (defeatHouseToShow) {
+      setIsAwaitingDefeatBanner(true);
+      if (comicAnimationsEnabledRef.current && triggeredClash) {
+        pendingDefeatHouseRef.current = defeatHouseToShow;
+      } else {
+        scheduleDefeatAfter2s(defeatHouseToShow);
+      }
+      return;
+    }
+
+    // Final Winner Only: display VICTORIA APLASTANTE exactly 2s after the last Fatality finishes!
+    if (nextState.status === 'finished' && nextState.winner) {
+      if (comicAnimationsEnabledRef.current && triggeredClash) {
+        awaitingFinalFatalityEndRef.current = true;
+      } else {
+        scheduleFinalVictoryAfter2s();
+      }
+    }
+  };
+
   useEffect(() => {
     return () => {
       if (victoryDelayTimerRef.current) clearTimeout(victoryDelayTimerRef.current);
+      if (defeatDelayTimerRef.current) clearTimeout(defeatDelayTimerRef.current);
     };
   }, []);
   const cazadorMoveCounter = useRef(0);
@@ -381,13 +458,7 @@ export const App: React.FC = () => {
             setIsClashPlaying(true);
           }
         }
-        if (nextState.status === 'finished' && nextState.winner) {
-          if (comicAnimationsEnabledRef.current && triggeredClash) {
-            awaitingFinalFatalityEndRef.current = true;
-          } else {
-            scheduleFinalVictoryAfter2s();
-          }
-        }
+        handlePostActionOutcomes(prevStateSnapshot, nextState, triggeredClash, true);
       },
       onPlayerConnected: (player) => {
         setConnectedPlayers((prev) => {
@@ -602,14 +673,8 @@ export const App: React.FC = () => {
         }
       }
 
-      // Final Winner Only: display VICTORIA APLASTANTE exactly 2s after the last Fatality finishes!
-      if (res.state.status === 'finished' && res.state.winner) {
-        if (comicAnimationsEnabled && triggeredClash) {
-          awaitingFinalFatalityEndRef.current = true;
-        } else {
-          scheduleFinalVictoryAfter2s();
-        }
-      }
+      // Schedule DERROTA MONUMENTAL or VICTORIA APLASTANTE exactly 2s after the Fatality ends!
+      handlePostActionOutcomes(gameState, res.state, triggeredClash, isOnlineSession);
 
       // Broadcast action to online peers
       if (isOnlineSession) {
@@ -653,9 +718,17 @@ export const App: React.FC = () => {
     }
   };
 
-  // Bot Turn Automation with natural turn delay (waits cleanly while a clash/fatality animation is playing)
+  // Bot Turn Automation with natural turn delay (pauses during clash/fatality animations and Derrota Monumental modal)
   useEffect(() => {
-    if (gameState.status !== 'playing' || !isCurrentPlayerBot || isClashPlaying) return;
+    if (
+      gameState.status !== 'playing' ||
+      !isCurrentPlayerBot ||
+      isClashPlaying ||
+      isAwaitingDefeatBanner ||
+      defeatedBannerHouse !== null
+    ) {
+      return;
+    }
     if (isBotThinking.current) return;
 
     isBotThinking.current = true;
@@ -673,7 +746,7 @@ export const App: React.FC = () => {
       clearTimeout(timer);
       isBotThinking.current = false;
     };
-  }, [gameState, isCurrentPlayerBot, currentHouse, botDifficulty, isClashPlaying]);
+  }, [gameState, isCurrentPlayerBot, currentHouse, botDifficulty, isClashPlaying, isAwaitingDefeatBanner, defeatedBannerHouse]);
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-slate-950 select-none">
@@ -885,6 +958,12 @@ export const App: React.FC = () => {
           onClashAnimationEnd={() => {
             setIsClashPlaying(false);
             setClashEvent(null);
+            if (pendingDefeatHouseRef.current) {
+              const fallenHouse = pendingDefeatHouseRef.current;
+              pendingDefeatHouseRef.current = null;
+              scheduleDefeatAfter2s(fallenHouse);
+              return;
+            }
             if (
               awaitingFinalFatalityEndRef.current &&
               gameStateRef.current.status === 'finished' &&
@@ -914,6 +993,52 @@ export const App: React.FC = () => {
               ⏳ Esperando la jugada de tu rival (<span className="uppercase text-cyan-400">Casa {currentHouse}</span>)...
             </span>
           </div>
+        )}
+
+        {/* Spectator Mode Pill (when defeated player chose "Seguir mirando partida" in Bot/Online match) */}
+        {isSpectatingAfterDefeat &&
+          gameState.status === 'playing' &&
+          !defeatedBannerHouse &&
+          (gameMode === 'bot' || isOnlineSession) && (
+            <div className="fixed top-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 pointer-events-auto animate-fade-in">
+              <div className="px-3.5 py-2 rounded-xl bg-slate-950/90 border border-slate-700/80 text-slate-300 font-bold text-xs shadow-xl flex items-center gap-2">
+                <span>👁️</span>
+                <span>Mirando partida</span>
+              </div>
+              <button
+                onClick={() => {
+                  if (isOnlineSession && onlineRole === 'guest') {
+                    clearFinalVictoryState();
+                    setIsSetupOpen(true);
+                  } else {
+                    handleRestart();
+                  }
+                }}
+                className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs shadow-xl transition-transform active:scale-95"
+              >
+                ⚔️ Comenzar nueva partida
+              </button>
+            </div>
+          )}
+
+        {/* Defeat Overlay — DERROTA MONUMENTAL (appears 2s after the Fatality ends) */}
+        {defeatedBannerHouse && !showFinalVictory && (
+          <DefeatOverlay
+            defeatedHouse={defeatedBannerHouse}
+            isMatchFinished={gameState.status === 'finished'}
+            onContinueWatching={() => {
+              setDefeatedBannerHouse(null);
+              setIsSpectatingAfterDefeat(true);
+            }}
+            onStartNewGame={() => {
+              if (isOnlineSession && onlineRole === 'guest') {
+                clearFinalVictoryState();
+                setIsSetupOpen(true);
+              } else {
+                handleRestart();
+              }
+            }}
+          />
         )}
 
         {/* Final Winner Overlay — VICTORIA APLASTANTE (appears 2s after the final Fatality ends) */}
