@@ -21,6 +21,12 @@ import {
   FATALITY_NIGROMANTE_GREEN_B64,
   FATALITY_NIGROMANTE_AMBER_B64,
 } from '../assets/vfx/fatality_nigromante_b64';
+import {
+  FATALITY_CAZADOR_RED_B64,
+  FATALITY_CAZADOR_BLUE_B64,
+  FATALITY_CAZADOR_GREEN_B64,
+  FATALITY_CAZADOR_AMBER_B64,
+} from '../assets/vfx/fatality_cazador_b64';
 
 // Bump this query parameter when spritesheets change layout (e.g. 1x30 -> 6x5 mobile grid)
 // so mobile browsers never reuse an old 16200x304 cached texture!
@@ -135,6 +141,10 @@ const WAVE_1_SPRITES = [
   FATALITY_NIGROMANTE_BLUE_B64,
   FATALITY_NIGROMANTE_GREEN_B64,
   FATALITY_NIGROMANTE_AMBER_B64,
+  FATALITY_CAZADOR_RED_B64,
+  FATALITY_CAZADOR_BLUE_B64,
+  FATALITY_CAZADOR_GREEN_B64,
+  FATALITY_CAZADOR_AMBER_B64,
 ];
 
 const WAVE_2_SPRITES = [
@@ -155,6 +165,10 @@ const WAVE_2_SPRITES = [
   '/assets/victory_blue.webp?v=chroma1',
   '/assets/victory_green.webp?v=chroma1',
   '/assets/victory_amber.webp?v=chroma1',
+  '/assets/defeat_red.webp?v=chroma1',
+  '/assets/defeat_blue.webp?v=chroma1',
+  '/assets/defeat_green.webp?v=chroma1',
+  '/assets/defeat_amber.webp?v=chroma1',
 ];
 
 async function preloadBatch(urls: string[], concurrency: number): Promise<void> {
