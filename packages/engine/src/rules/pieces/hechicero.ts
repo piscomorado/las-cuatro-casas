@@ -4,7 +4,7 @@ import { getSoberanoMoves } from './soberano.js';
 import { getExploradorMoves } from './explorador.js';
 import { getCazadorMoves } from './cazador.js';
 import { getBestiaMoves } from './bestia.js';
-import { getGiganteMoves, GiganteMoves } from './gigante.js';
+import { getGiganteMoves } from './gigante.js';
 
 export interface HechiceroCopyOptions {
   copiedPieceType: string;
@@ -41,7 +41,6 @@ export function getHechiceroMoves(
   }
 
   const copies: HechiceroCopyOptions[] = [];
-  const currentKey = coordToKey(coord);
 
   // Look at all neighboring stacks
   for (const nb of getNeighbors(coord)) {

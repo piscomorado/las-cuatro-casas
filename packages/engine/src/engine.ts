@@ -6,12 +6,11 @@ import {
   GameEvent,
   Piece,
   CellKey,
-  AxialCoord,
   HOUSES,
   PieceType,
   PendingReturn,
 } from './types.js';
-import { coordToKey, keyToCoord } from './coords.js';
+import { coordToKey } from './coords.js';
 import { evaluateVictory } from './rules/victory.js';
 import { isAdjacentToAnySovereign } from './rules/placement.js';
 

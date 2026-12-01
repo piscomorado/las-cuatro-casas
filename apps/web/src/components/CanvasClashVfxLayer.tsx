@@ -1,6 +1,27 @@
 import React, { useEffect, useRef } from 'react';
-import { House } from '@lcch/engine';
-import type { ComicClashEvent } from './ComicClashOverlay';
+import { House, PieceType, CellKey } from '@lcch/engine';
+
+export interface BesiegedSovereignInfo {
+  house: House;
+  cellKey: CellKey;
+  siegeCount: number;
+}
+
+export interface ComicClashEvent {
+  id: string;
+  attackerType: PieceType;
+  attackerHouse: House;
+  targetHouse?: House;
+  fromPixel?: { x: number; y: number };
+  toPixel: { x: number; y: number };
+  sovereignPixel?: { x: number; y: number };
+  siegeCount?: number;
+  isFatal?: boolean;
+  moveDistance?: number;
+  variation?: 1 | 2 | 3 | 4;
+  stackAction?: 'climb' | 'descend';
+  besiegedSovereigns?: BesiegedSovereignInfo[];
+}
 import {
   CAZADOR_VAR1_B64,
   CAZADOR_VAR2_B64,
@@ -964,7 +985,15 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
   // Start new clash animation when clash.id changes
   useEffect(() => {
     if (!enabled || !clash) {
-      activeClashRef.current = null;
+      if (activeClashRef.current && !activeClashRef.current.ended) {
+        activeClashRef.current.ended = true;
+        activeClashRef.current = null;
+        if (onAnimationEndRef.current) {
+          onAnimationEndRef.current();
+        }
+      } else {
+        activeClashRef.current = null;
+      }
       return;
     }
 

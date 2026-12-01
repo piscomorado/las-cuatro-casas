@@ -2,7 +2,6 @@ import {
   GameState,
   House,
   Action,
-  AxialCoord,
   CellKey,
   Piece,
 } from './types.js';

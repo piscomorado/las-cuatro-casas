@@ -17,7 +17,7 @@ function freeNb(state: GameState, cell: AxialCoord): number {
 }
 
 function siegeDelta(
-  state: GameState,
+  _state: GameState,
   actingHouse: House,
   cell: AxialCoord,
   fill: boolean,

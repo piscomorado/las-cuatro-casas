@@ -2,8 +2,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import { GameState, Action, CellKey, Piece, AxialCoord, getNeighbors, coordToKey, keyToCoord } from '@lcch/engine';
 import { BoardHex } from './BoardHex';
 import { hexToPixel, HEX_SIZE } from '../utils/hexMath';
-import { ComicClashEvent } from './ComicClashOverlay';
-import { CanvasClashVfxLayer, BoardCellPixel } from './CanvasClashVfxLayer';
+import { CanvasClashVfxLayer, BoardCellPixel, ComicClashEvent } from './CanvasClashVfxLayer';
 
 export interface LastMoveInfo {
   action: Action;

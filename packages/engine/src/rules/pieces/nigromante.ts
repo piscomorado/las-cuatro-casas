@@ -25,7 +25,6 @@ export function getNigromanteActions(
   occupiedKeys: ReadonlySet<CellKey>,
   house: House
 ): NigromanteActions {
-  const currentKey = coordToKey(coord);
   const result: NigromanteActions = {
     slideMoves: [],
     swaps: [],

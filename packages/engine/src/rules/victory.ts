@@ -1,4 +1,4 @@
-import { GameState, House, AxialCoord, CellKey, GameEvent, Piece } from '../types.js';
+import { GameState, House, AxialCoord, CellKey, GameEvent } from '../types.js';
 import { coordToKey, getNeighbors } from '../coords.js';
 
 export interface DefeatEvaluationResult {

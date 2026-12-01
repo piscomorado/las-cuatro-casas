@@ -21,7 +21,7 @@ import { HexBoard, LastMoveInfo } from './components/HexBoard';
 import { HandTray } from './components/HandTray';
 import { ManualModal } from './components/ManualModal';
 import { OnlineLobbyModal } from './components/OnlineLobbyModal';
-import { ComicClashEvent } from './components/ComicClashOverlay';
+import { ComicClashEvent } from './components/CanvasClashVfxLayer';
 import { ComicStartScreen } from './components/ComicStartScreen';
 import { LoadingScreen } from './components/LoadingScreen';
 import { FinalVictoryOverlay } from './components/FinalVictoryOverlay';
@@ -63,6 +63,7 @@ export const App: React.FC = () => {
 
   // Comic Clash Animation State
   const [clashEvent, setClashEvent] = useState<ComicClashEvent | null>(null);
+  const [isClashPlaying, setIsClashPlaying] = useState(false);
   const [showFinalVictory, setShowFinalVictory] = useState(false);
   const victoryDelayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const awaitingFinalFatalityEndRef = useRef(false);
@@ -353,6 +354,8 @@ export const App: React.FC = () => {
       onStateSync: (syncedState, assignedHouse, roomHouses) => {
         setGameState(syncedState);
         setSelectedPiece(null);
+        setClashEvent(null);
+        setIsClashPlaying(false);
         clearFinalVictoryState();
         if (assignedHouse) {
           setOnlineMyHouse(assignedHouse);
@@ -399,6 +402,7 @@ export const App: React.FC = () => {
         if (comicAnimationsEnabledRef.current) {
           triggeredClash = checkSovereignClash(action, prevStateSnapshot, nextState);
           setClashEvent(triggeredClash);
+          setIsClashPlaying(Boolean(triggeredClash));
         }
         if (nextState.status === 'finished' && nextState.winner) {
           if (comicAnimationsEnabledRef.current && triggeredClash) {
@@ -531,14 +535,9 @@ export const App: React.FC = () => {
   const gameStateRef = useRef(gameState);
   gameStateRef.current = gameState;
   const [selectedPiece, setSelectedPiece] = useState<Piece | null>(null);
-  const [undoGrace, setUndoGrace] = useState<{
-    secondsLeft: number;
-    actingHouse: House;
-    prevSnapshot: { gameState: GameState; lastMove: LastMoveInfo | null };
-  } | null>(null);
   const isBotThinking = useRef(false);
 
-  const currentHouse = gameState.aliveHouses[gameState.currentHouseIndex] as House;
+  const currentHouse: House = (gameState.aliveHouses[gameState.currentHouseIndex] ?? gameState.winner ?? 'red') as House;
   const isCurrentPlayerBot = gameMode === 'bot' && currentHouse !== humanHouse;
   const hasPiecesOnBoard = Object.values(gameState.pieces).some((p) => p.location === 'board');
   const showCollapsedLogo = (hasPiecesOnBoard || gameState.turn > 1 || gameState.phase === 'play') && !logoExpanded;
@@ -550,7 +549,6 @@ export const App: React.FC = () => {
   }, [gameState, currentHouse]);
 
   const handleSelectPiece = (piece: Piece | null) => {
-    if (undoGrace !== null) return; // Prevent selection while 5s grace window is ticking
     if (isCurrentPlayerBot) return; // Prevent human selection during bot turn
     if (isOnlineSession && currentHouse !== onlineMyHouse) return; // In online mode, only select on your turn
     setSelectedPiece(piece);
@@ -558,9 +556,7 @@ export const App: React.FC = () => {
 
   const handleExecuteAction = (action: Action) => {
     if (isOnlineSession && currentHouse !== onlineMyHouse) return; // In online mode, only act on your turn
-    if (undoGrace !== null) return; // Wait during 5s undo grace period
 
-    const prevSnapshot = { gameState, lastMove };
     const res = applyAction(gameState, action);
     if (res.success) {
       // Sound feedback based on action type
@@ -623,6 +619,7 @@ export const App: React.FC = () => {
       if (comicAnimationsEnabled) {
         triggeredClash = checkSovereignClash(action, gameState, res.state);
         setClashEvent(triggeredClash);
+        setIsClashPlaying(Boolean(triggeredClash));
       }
 
       // Final Winner Only: display VICTORIA APLASTANTE exactly 2s after the last Fatality finishes!
@@ -632,15 +629,6 @@ export const App: React.FC = () => {
         } else {
           scheduleFinalVictoryAfter2s();
         }
-      }
-
-      // 5-second undo grace window (for testing moves & animations before passing turn)
-      if (!isOnlineSession) {
-        setUndoGrace({
-          secondsLeft: 5,
-          actingHouse: action.house,
-          prevSnapshot,
-        });
       }
 
       // Broadcast action to online peers
@@ -675,8 +663,8 @@ export const App: React.FC = () => {
     setGameState(newState);
     setSelectedPiece(null);
     setLastMove(null);
-    setUndoGrace(null);
     setClashEvent(null);
+    setIsClashPlaying(false);
     clearFinalVictoryState();
     isBotThinking.current = false;
 
@@ -685,52 +673,9 @@ export const App: React.FC = () => {
     }
   };
 
-  // 5-second countdown timer for undo grace period
+  // Bot Turn Automation with natural turn delay (waits cleanly while a clash/fatality animation is playing)
   useEffect(() => {
-    if (!undoGrace) return;
-
-    const timer = setInterval(() => {
-      setUndoGrace((prev) => {
-        if (!prev) return null;
-        if (prev.secondsLeft <= 1) {
-          return null; // Grace period expired -> turn passes to next player
-        }
-        return { ...prev, secondsLeft: prev.secondsLeft - 1 };
-      });
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [undoGrace?.secondsLeft]);
-
-  const handleUndo = () => {
-    if (!undoGrace || isOnlineSession) return;
-
-    const { prevSnapshot } = undoGrace;
-    setUndoGrace(null);
-    setGameState(prevSnapshot.gameState);
-    setLastMove(prevSnapshot.lastMove);
-    setSelectedPiece(null);
-    setClashEvent(null);
-    clearFinalVictoryState();
-    isBotThinking.current = false;
-    sounds.playSlide();
-  };
-
-  // Keyboard shortcut: Ctrl+Z / Cmd+Z to undo during the 5s window
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
-        e.preventDefault();
-        handleUndo();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [undoGrace, isOnlineSession]);
-
-  // Bot Turn Automation with natural turn delay (waits for undo grace window to finish)
-  useEffect(() => {
-    if (gameState.status !== 'playing' || !isCurrentPlayerBot || undoGrace !== null) return;
+    if (gameState.status !== 'playing' || !isCurrentPlayerBot || isClashPlaying) return;
     if (isBotThinking.current) return;
 
     isBotThinking.current = true;
@@ -742,13 +687,13 @@ export const App: React.FC = () => {
         handlePass();
       }
       isBotThinking.current = false;
-    }, 500);
+    }, 550);
 
     return () => {
       clearTimeout(timer);
       isBotThinking.current = false;
     };
-  }, [gameState, isCurrentPlayerBot, currentHouse, botDifficulty, undoGrace]);
+  }, [gameState, isCurrentPlayerBot, currentHouse, botDifficulty, isClashPlaying]);
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-slate-950 select-none">
@@ -901,7 +846,16 @@ export const App: React.FC = () => {
 
                 {/* Comic Clash Animations Toggle */}
                 <button
-                  onClick={() => setComicAnimationsEnabled((prev) => !prev)}
+                  onClick={() =>
+                    setComicAnimationsEnabled((prev) => {
+                      const next = !prev;
+                      if (!next) {
+                        setIsClashPlaying(false);
+                        setClashEvent(null);
+                      }
+                      return next;
+                    })
+                  }
                   className="w-full px-3 py-2 rounded-xl hover:bg-slate-800/80 text-left text-xs font-semibold text-slate-200 flex items-center justify-between transition-colors"
                 >
                   <div className="flex items-center gap-2.5">
@@ -949,6 +903,7 @@ export const App: React.FC = () => {
           onSelectPiece={handleSelectPiece}
           onExecuteAction={handleExecuteAction}
           onClashAnimationEnd={() => {
+            setIsClashPlaying(false);
             if (
               awaitingFinalFatalityEndRef.current &&
               gameStateRef.current.status === 'finished' &&
@@ -996,23 +951,19 @@ export const App: React.FC = () => {
       {/* Floating Bottom Active Hand Tray & Action Bar */}
       <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 max-w-3xl w-[95vw] pointer-events-auto">
         <HandTray
-          house={undoGrace ? undoGrace.actingHouse : currentHouse}
+          house={currentHouse}
           pieces={Object.values(gameState.pieces)}
-          isActive={undoGrace ? true : (gameState.status === 'playing' && (!isOnlineSession || onlineMyHouse === currentHouse))}
+          isActive={gameState.status === 'playing' && !isCurrentPlayerBot && (!isOnlineSession || onlineMyHouse === currentHouse)}
           selectedPiece={selectedPiece}
           onSelectPiece={handleSelectPiece}
-          ownTurn={gameState.ownTurns[undoGrace ? undoGrace.actingHouse : currentHouse] ?? 0}
+          ownTurn={gameState.ownTurns[currentHouse] ?? 0}
           hasSovereignOnBoard={
             Object.values(gameState.pieces).some(
-              (p) => p.house === (undoGrace ? undoGrace.actingHouse : currentHouse) && p.type === 'SO' && p.location === 'board'
+              (p) => p.house === currentHouse && p.type === 'SO' && p.location === 'board'
             )
           }
           phase={gameState.phase}
-          setupCount={gameState.setupCount[undoGrace ? undoGrace.actingHouse : currentHouse] ?? 0}
-          onUndo={handleUndo}
-          canUndo={undoGrace !== null && !isOnlineSession}
-          undoSecondsLeft={undoGrace?.secondsLeft ?? null}
-          onSkipUndo={() => setUndoGrace(null)}
+          setupCount={gameState.setupCount[currentHouse] ?? 0}
         />
       </div>
 
