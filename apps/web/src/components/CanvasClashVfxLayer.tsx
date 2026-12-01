@@ -824,39 +824,43 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
         }
         ctx.restore();
 
-        // 1D. Fatality Vertical Celestial Light Ray (Frames 12-24, BEHIND character & particles)
+        // 1D. Fatality Vertical Celestial Light Ray (Frames 12-24, BEHIND character & particles,
+        // rendered as a smooth vertical elliptical gradient so it NEVER cuts off as a rectangle!)
         if (isFatal && frameIdx >= 12 && frameIdx <= 24) {
           const beamHouse: House = curClash.targetHouse ?? curClash.attackerHouse;
           const beamPalette = HOUSE_BEAM_COLORS[beamHouse];
           const progress =
             frameIdx < 15 ? (frameIdx - 11) * 0.25 : frameIdx > 21 ? (25 - frameIdx) * 0.25 : 0.95;
           const beamW = frameIdx >= 14 && frameIdx <= 19 ? 84 : 52;
-          const beamTopY = centerY - 260;
-          const beamBottomY = centerY + 60;
 
           ctx.save();
           ctx.globalCompositeOperation = 'screen';
-          ctx.globalAlpha = Math.max(0, progress * 0.85);
+          ctx.globalAlpha = Math.max(0, progress * 0.78 * clashEnvelopeAlpha);
 
-          // Vertical light column fading softly at top and bottom
-          const beamGrad = ctx.createLinearGradient(centerX - beamW, 0, centerX + beamW, 0);
-          beamGrad.addColorStop(0, 'rgba(0,0,0,0)');
-          beamGrad.addColorStop(0.25, beamPalette.outer);
-          beamGrad.addColorStop(0.5, beamPalette.core);
-          beamGrad.addColorStop(0.75, beamPalette.outer);
-          beamGrad.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = beamGrad;
-          ctx.fillRect(centerX - beamW, beamTopY, beamW * 2, beamBottomY - beamTopY);
+          // Tall smooth vertical light pillar (fades smoothly to 0 on top, bottom, left & right)
+          ctx.save();
+          ctx.translate(centerX, centerY - 75);
+          ctx.scale(beamW, 220);
+          const pillarGrad = ctx.createRadialGradient(0, 0, 0.04, 0, 0, 1);
+          pillarGrad.addColorStop(0, beamPalette.core);
+          pillarGrad.addColorStop(0.28, beamPalette.mid);
+          pillarGrad.addColorStop(0.65, beamPalette.outer);
+          pillarGrad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = pillarGrad;
+          ctx.beginPath();
+          ctx.arc(0, 0, 1, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
 
-          // Soft vertical top-dissipation corona flare
-          const coronaGrad = ctx.createRadialGradient(centerX, centerY - 125, 6, centerX, centerY - 125, 110);
+          // Soft celestial corona flare
+          const coronaGrad = ctx.createRadialGradient(centerX, centerY - 95, 6, centerX, centerY - 95, 110);
           coronaGrad.addColorStop(0, beamPalette.core);
           coronaGrad.addColorStop(0.3, beamPalette.mid);
           coronaGrad.addColorStop(0.65, beamPalette.outer);
           coronaGrad.addColorStop(1, 'rgba(0,0,0,0)');
           ctx.fillStyle = coronaGrad;
           ctx.beginPath();
-          ctx.ellipse(centerX, centerY - 125, 110, 52, 0, 0, Math.PI * 2);
+          ctx.ellipse(centerX, centerY - 95, 110, 52, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }
