@@ -1,10 +1,28 @@
-import { GameState, House, AxialCoord, CellKey, IllegalReason } from '../types.js';
+import { GameState, House, AxialCoord, CellKey, IllegalReason, PieceType } from '../types.js';
 import { coordToKey, getNeighbors } from '../coords.js';
+
+/**
+ * Permanent Opening Rule: checks whether 'coord' is adjacent to any Sovereign ('SO')
+ * currently on the board. No house may place its Sovereign adjacent to another Sovereign
+ * during the initial 3 setup moves.
+ */
+export function isAdjacentToAnySovereign(state: GameState, coord: AxialCoord): boolean {
+  const neighborKeys = new Set(getNeighbors(coord).map(coordToKey));
+  for (const piece of Object.values(state.pieces)) {
+    if (piece.type === 'SO' && piece.location === 'board' && piece.cellKey) {
+      if (neighborKeys.has(piece.cellKey)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
 
 export function validatePlacement(
   state: GameState,
   house: House,
-  coord: AxialCoord
+  coord: AxialCoord,
+  pieceType?: PieceType
 ): { valid: boolean; reason?: IllegalReason } {
   const targetKey = coordToKey(coord);
 
@@ -12,6 +30,12 @@ export function validatePlacement(
   const existingStack = state.board[targetKey];
   if (existingStack && existingStack.length > 0) {
     return { valid: false, reason: 'CELL_OCCUPIED' };
+  }
+
+  // Permanent Rule: No house may place a Sovereign adjacent to another Sovereign
+  // during the opening 3 moves (or any Sovereign placement).
+  if (pieceType === 'SO' && isAdjacentToAnySovereign(state, coord)) {
+    return { valid: false, reason: 'SOVEREIGN_ADJACENT_SETUP_FORBIDDEN' };
   }
 
   const occupiedKeys = new Set(Object.keys(state.board).filter((k) => (state.board[k as CellKey]?.length ?? 0) > 0));

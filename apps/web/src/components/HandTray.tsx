@@ -130,13 +130,19 @@ export const HandTray: React.FC<HandTrayProps> = ({
       {/* Clear contextual badge according to turn / phase */}
       {isActive && isSetup && (
         <div className="mb-2 text-xs font-semibold text-emerald-200 bg-emerald-950/80 border border-emerald-500/40 rounded-xl px-3 py-1.5 flex items-center gap-2">
-          <span>🚀</span>
+          <span>{selectedPiece?.type === 'SO' ? '👑' : '🚀'}</span>
           <span>
-            {setupCount === 0 && 'Coloca tu 1.ª ficha (Soberano u otra).'}
-            {setupCount === 1 && 'Coloca tu 2.ª ficha contigua a tus fichas.'}
-            {setupCount === 2 && !hasSovereignOnBoard && '¡Última ficha de apertura! Es obligatorio colocar al Soberano 👑'}
-            {setupCount === 2 && hasSovereignOnBoard && 'Coloca tu 3.ª y última ficha inicial.'}
-            {setupCount >= 3 && 'Apertura completada. Pasando al siguiente jugador...'}
+            {selectedPiece?.type === 'SO'
+              ? 'Regla de Apertura: ningún Soberano puede colocarse junto a otro Soberano.'
+              : (
+                <>
+                  {setupCount === 0 && 'Coloca tu 1.ª ficha (Soberano u otra).'}
+                  {setupCount === 1 && 'Coloca tu 2.ª ficha contigua a tus fichas.'}
+                  {setupCount === 2 && !hasSovereignOnBoard && '¡Última ficha de apertura! Es obligatorio colocar al Soberano 👑'}
+                  {setupCount === 2 && hasSovereignOnBoard && 'Coloca tu 3.ª y última ficha inicial.'}
+                  {setupCount >= 3 && 'Apertura completada. Pasando al siguiente jugador...'}
+                </>
+              )}
           </span>
         </div>
       )}

@@ -24,6 +24,7 @@ const PIECE_MANUAL: {
     details: [
       'Si sus 6 casillas vecinas quedan ocupadas (cerco de cualquier color o ruinas), tu casa cae inmediatamente.',
       'Debe colocarse en el tablero dentro de las 3 primeras fichas de la Apertura.',
+      'Regla permanente: ninguna casa puede colocar su Soberano junto a otro Soberano durante sus 3 movimientos iniciales.',
       'No se pueden mover otras fichas hasta que tu Soberano esté en el tablero.',
     ],
   },
@@ -193,7 +194,7 @@ export const ManualModal: React.FC<ManualModalProps> = ({
                   <span>⚔️</span> Las Reglas de Oro
                 </div>
                 <p>
-                  • <strong className="text-white">Fase de Apertura (3 fichas iniciales):</strong> Cada casa despliega obligatoriamente 3 fichas en su zona antes de comenzar la fase de desarrollo. Entre esas 3 fichas DEBE estar su Soberano.
+                  • <strong className="text-white">Fase de Apertura (3 fichas iniciales):</strong> Cada casa despliega obligatoriamente 3 fichas en su zona antes de comenzar la fase de desarrollo. Entre esas 3 fichas DEBE estar su Soberano, y <strong>ninguna casa puede colocar su Soberano junto a otro Soberano</strong> en estos 3 movimientos iniciales.
                 </p>
                 <p>
                   • <strong className="text-white">Colocación Estricta:</strong> Cada ficha nueva colocada desde la reserva debe tocar al menos una ficha propia y NO PUEDE tocar fichas de otras casas vivas (excepto la primera ficha de cada casa).

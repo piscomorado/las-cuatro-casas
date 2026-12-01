@@ -91,9 +91,9 @@ export function getLegalMoves(state: GameState, house: House): LegalMovesResult 
 
     for (const cellKey of candidateCells) {
       const coord = keyToCoord(cellKey);
-      const val = validatePlacement(state, house, coord);
-      if (val.valid) {
-        for (const p of uniqueTypePieces) {
+      for (const p of uniqueTypePieces) {
+        const val = validatePlacement(state, house, coord, p.type);
+        if (val.valid) {
           actions.push({
             type: 'PlacePiece',
             house,

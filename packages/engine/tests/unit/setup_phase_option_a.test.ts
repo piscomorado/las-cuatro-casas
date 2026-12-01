@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { initGame, applyAction } from '../../src/engine.js';
 import { getLegalMoves } from '../../src/getLegalMoves.js';
+import { getNeighbors, coordToKey, keyToCoord } from '../../src/coords.js';
 
 describe('Option A: Regla de Apertura (3 fichas iniciales con Soberano obligatorio)', () => {
   it('begins game in setup phase with each house deploying 3 pieces consecutively', () => {
@@ -128,5 +129,72 @@ describe('Option A: Regla de Apertura (3 fichas iniciales con Soberano obligator
     for (const h of state.aliveHouses) {
       expect(state.setupCount[h]).toBe(3);
     }
+
+    // Verify permanent rule: NO two Sovereigns are adjacent after setup!
+    const sovereigns = Object.values(state.pieces).filter((p) => p.type === 'SO' && p.location === 'board');
+    expect(sovereigns.length).toBe(4);
+    for (let i = 0; i < sovereigns.length; i++) {
+      const a = sovereigns[i]!;
+      const neighborsA = new Set(getNeighbors(keyToCoord(a.cellKey!)).map(coordToKey));
+      for (let j = i + 1; j < sovereigns.length; j++) {
+        const b = sovereigns[j]!;
+        expect(neighborsA.has(b.cellKey!)).toBe(false);
+      }
+    }
+  });
+
+  it('forbids placing any Sovereign adjacent to another Sovereign during the initial 3 moves', () => {
+    let state = initGame({ houses: ['red', 'blue'] });
+
+    // Red places SO at (0,0), EX at (-1,0), CZ at (-2,0)
+    state = applyAction(state, { type: 'PlacePiece', house: 'red', pieceId: 'red-SO-0', to: { q: 0, r: 0 } }).state;
+    state = applyAction(state, { type: 'PlacePiece', house: 'red', pieceId: 'red-EX-1', to: { q: -1, r: 0 } }).state;
+    state = applyAction(state, { type: 'PlacePiece', house: 'red', pieceId: 'red-CZ-4', to: { q: -2, r: 0 } }).state;
+
+    // Now it's Blue's setup (3 initial moves)
+    expect(state.phase).toBe('setup');
+    expect(state.aliveHouses[state.currentHouseIndex]).toBe('blue');
+
+    const redSoNeighbors = new Set(getNeighbors({ q: 0, r: 0 }).map(coordToKey));
+
+    // Legal moves for Blue MUST NOT include placing blue-SO-0 adjacent to red-SO-0 at (0,0)
+    const blueLegal = getLegalMoves(state, 'blue');
+    const blueSoPlacements = blueLegal.actions.filter(
+      (a): a is Extract<typeof a, { type: 'PlacePiece' }> =>
+        a.type === 'PlacePiece' && a.pieceId.includes('SO')
+    );
+    expect(blueSoPlacements.length).toBeGreaterThan(0);
+    for (const act of blueSoPlacements) {
+      expect(redSoNeighbors.has(coordToKey(act.to))).toBe(false);
+    }
+
+    // Direct attempt to place Blue SO adjacent to Red SO at (1,0) MUST be rejected!
+    const illegal = applyAction(state, {
+      type: 'PlacePiece',
+      house: 'blue',
+      pieceId: 'blue-SO-0',
+      to: { q: 1, r: 0 },
+    });
+    expect(illegal.success).toBe(false);
+    expect(illegal.error).toBe('SOVEREIGN_ADJACENT_SETUP_FORBIDDEN');
+
+    // Non-Sovereign placement adjacent to Red SO IS still allowed on Blue's 1st move
+    const legalNonSo = applyAction(state, {
+      type: 'PlacePiece',
+      house: 'blue',
+      pieceId: 'blue-EX-1',
+      to: { q: 1, r: 0 },
+    });
+    expect(legalNonSo.success).toBe(true);
+    state = legalNonSo.state;
+
+    // Blue's 2nd move: placing Blue SO at (2,0) (adjacent to blue-EX-1, NOT adjacent to red-SO-0) succeeds!
+    const legalSo = applyAction(state, {
+      type: 'PlacePiece',
+      house: 'blue',
+      pieceId: 'blue-SO-0',
+      to: { q: 2, r: 0 },
+    });
+    expect(legalSo.success).toBe(true);
   });
 });

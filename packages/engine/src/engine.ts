@@ -13,6 +13,7 @@ import {
 } from './types.js';
 import { coordToKey, keyToCoord } from './coords.js';
 import { evaluateVictory } from './rules/victory.js';
+import { isAdjacentToAnySovereign } from './rules/placement.js';
 
 export const COMPOSITION: readonly [PieceType, number][] = [
   ['SO', 1],
@@ -174,6 +175,9 @@ export function applyAction(state: GameState, action: Action): ActionResult {
     case 'PlacePiece': {
       const piece = nextPieces[action.pieceId];
       if (!piece) return { success: false, state, events: [], error: 'PIECE_NOT_IN_HAND' };
+      if (piece.type === 'SO' && isAdjacentToAnySovereign(state, action.to)) {
+        return { success: false, state, events: [], error: 'SOVEREIGN_ADJACENT_SETUP_FORBIDDEN' };
+      }
 
       const toKey = coordToKey(action.to);
       pushToBoard(toKey, piece.id);
