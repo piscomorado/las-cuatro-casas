@@ -727,6 +727,12 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
 
       // Advance active clash animation frames with smooth end fade-out tail (460ms combat / 520ms fatality)
       const FADE_OUT_TAIL_MS = active?.clash?.isFatal || active?.clash?.siegeCount === 6 ? 520 : 460;
+      const isSpriteReady = Boolean(
+        active &&
+        (!active.spriteUrl ||
+          (active.spriteImg !== null && active.spriteImg.complete && active.spriteImg.naturalWidth > 0))
+      );
+
       if (active && !active.ended) {
         if (active.fadeOutStartTime !== null) {
           if (now - active.fadeOutStartTime >= FADE_OUT_TAIL_MS) {
@@ -737,11 +743,17 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
             }
           }
         } else {
-          // If sprite is still downloading on a slow mobile network, wait briefly up to 1500ms before advancing past frame 0
           const waitElapsed = now - active.lastFrameTime;
-          const canAdvance = !active.spriteUrl || active.spriteImg !== null || waitElapsed > 1500;
-
-          if (canAdvance) {
+          if (!isSpriteReady) {
+            // Wait cleanly for priority mobile sprite download — NEVER advance frames or fire ghost particles without the sprite!
+            if (waitElapsed > 5500) {
+              active.ended = true;
+              activeClashRef.current = null;
+              if (onAnimationEndRef.current) {
+                onAnimationEndRef.current();
+              }
+            }
+          } else {
             const currentDur = active.durations[active.frameIndex] ?? 65;
             if (waitElapsed >= currentDur) {
               if (active.frameIndex < active.durations.length - 1) {
@@ -755,9 +767,9 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
           }
         }
 
-        // Trigger elemental particles on impact frame (Frame 13, or Frame 6 for 12-frame SO shockwave)
+        // Trigger elemental particles on impact frame ONLY when the sprite is actually loaded & visible!
         const triggerFrame = active.durations.length >= 20 ? 13 : 5;
-        if (!active.burstTriggered && active.frameIndex >= triggerFrame) {
+        if (isSpriteReady && !active.burstTriggered && active.frameIndex >= triggerFrame) {
           active.burstTriggered = true;
           const c = active.clash;
           const isFatal = Boolean(c.isFatal || c.siegeCount === 6);
@@ -800,8 +812,37 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
       ctx.scale(zoomRef.current, zoomRef.current);
 
       const curActive = activeClashRef.current;
-      const curClash = curActive && !curActive.ended ? curActive.clash : null;
+      const curClash = curActive && !curActive.ended && isSpriteReady ? curActive.clash : null;
       const frameIdx = curActive ? curActive.frameIndex : 0;
+
+      // Mobile viewport fit helper: keeps 100% of the action-figure sprite & Fatality inside phone edges!
+      const fitMobileVfxBox = (rawCenterX: number, rawCenterY: number, baseW: number, baseH: number) => {
+        let drawW = baseW * mobileClarityBoost;
+        let drawH = baseH * mobileClarityBoost;
+        let cx = rawCenterX;
+        let cy = rawCenterY;
+        if (isMobileViewport && curZoom > 0.05) {
+          const maxWorldW = (w * 0.94) / curZoom;
+          if (drawW > maxWorldW) {
+            const ratio = maxWorldW / drawW;
+            drawW *= ratio;
+            drawH *= ratio;
+          }
+          const panX = panRef.current.x;
+          const panY = panRef.current.y;
+          const halfScreenW = (drawW * curZoom) / 2;
+          const halfScreenH = (drawH * curZoom) / 2;
+          const screenX = cx * curZoom + panX;
+          const screenY = cy * curZoom + panY;
+          const minSX = Math.min(w / 2, halfScreenW + 6);
+          const maxSX = Math.max(w / 2, w - halfScreenW - 6);
+          const minSY = Math.min(h / 2, halfScreenH + 56);
+          const maxSY = Math.max(h / 2, h - halfScreenH - 115);
+          cx = (Math.max(minSX, Math.min(maxSX, screenX)) - panX) / curZoom;
+          cy = (Math.max(minSY, Math.min(maxSY, screenY)) - panY) / curZoom;
+        }
+        return { cx, cy, drawW, drawH };
+      };
 
       // =========================================================================
       // LAYER 1: BACKDROP AURA, KINETIC STREAKS & FLOOR RUNE RINGS (Under Particles & Hero)
@@ -813,10 +854,13 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
         const targetY = sovereignPixel ? sovereignPixel.y : toPixel.y;
         const midX = (toPixel.x + targetX) / 2;
         const midY = (toPixel.y + targetY) / 2;
-        const centerX = isFatal && sovereignPixel ? sovereignPixel.x : midX;
-        const centerY = isFatal && sovereignPixel ? sovereignPixel.y : midY;
+        const rawCenterX = isFatal && sovereignPixel ? sovereignPixel.x : midX;
+        const rawCenterY = isFatal && sovereignPixel ? sovereignPixel.y : midY;
 
         const theme = PIECE_THEMES[attackerType] ?? PIECE_THEMES.CZ;
+        const fitted = fitMobileVfxBox(rawCenterX, rawCenterY, theme.renderW, theme.renderH);
+        const centerX = fitted.cx;
+        const centerY = fitted.cy;
 
         const giganteOffsetY =
           attackerType === 'GI'
@@ -1020,6 +1064,8 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
         drawSh: number;
         centerX: number;
         centerY: number;
+        drawW: number;
+        drawH: number;
         giganteOffsetY: number;
         shouldFlip: boolean;
         theme: PieceStyleTheme;
@@ -1035,8 +1081,8 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
         const targetY = sovereignPixel ? sovereignPixel.y : toPixel.y;
         const midX = (toPixel.x + targetX) / 2;
         const midY = (toPixel.y + targetY) / 2;
-        const centerX = isFatal && sovereignPixel ? sovereignPixel.x : midX;
-        const centerY = isFatal && sovereignPixel ? sovereignPixel.y : midY;
+        const rawCenterX = isFatal && sovereignPixel ? sovereignPixel.x : midX;
+        const rawCenterY = isFatal && sovereignPixel ? sovereignPixel.y : midY;
 
         const shouldFlip = Boolean(
           (sovereignPixel && sovereignPixel.x < toPixel.x) ||
@@ -1044,6 +1090,9 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
         );
 
         const theme = PIECE_THEMES[attackerType] ?? PIECE_THEMES.CZ;
+        const fitted = fitMobileVfxBox(rawCenterX, rawCenterY, theme.renderW, theme.renderH);
+        const centerX = fitted.cx;
+        const centerY = fitted.cy;
         const giganteOffsetY =
           attackerType === 'GI'
             ? curClash.stackAction === 'climb'
@@ -1130,6 +1179,8 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
             drawSh,
             centerX,
             centerY,
+            drawW: fitted.drawW,
+            drawH: fitted.drawH,
             giganteOffsetY,
             shouldFlip,
             theme,
@@ -1205,8 +1256,8 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
 
           // Punch out the character's exact silhouette from the particle layer (2 passes)
           // so bright embers/snowflakes/shards NEVER shine through semi-transparent character pixels!
-          const occW = charRenderInfo.theme.renderW * mobileClarityBoost;
-          const occH = charRenderInfo.theme.renderH * mobileClarityBoost;
+          const occW = charRenderInfo.drawW;
+          const occH = charRenderInfo.drawH;
           pctx.save();
           pctx.translate(charRenderInfo.centerX, charRenderInfo.centerY + charRenderInfo.giganteOffsetY);
           if (charRenderInfo.shouldFlip) {
@@ -1261,8 +1312,8 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
       // =========================================================================
       if (curClash && curActive) {
         if (charRenderInfo) {
-          const drawW = charRenderInfo.theme.renderW * mobileClarityBoost;
-          const drawH = charRenderInfo.theme.renderH * mobileClarityBoost;
+          const drawW = charRenderInfo.drawW;
+          const drawH = charRenderInfo.drawH;
 
           ctx.save();
           ctx.translate(charRenderInfo.centerX, charRenderInfo.centerY + charRenderInfo.giganteOffsetY);
@@ -1411,14 +1462,13 @@ export const CanvasClashVfxLayer: React.FC<CanvasClashVfxLayerProps> = ({
 
     let cancelled = false;
     if (spriteUrl && !cachedImg) {
-      void loadSpriteImage(spriteUrl).then((loadedImg) => {
+      void loadSpriteImage(spriteUrl, true).then((loadedImg) => {
         if (cancelled || !loadedImg) return;
         if (activeClashRef.current === stateObj) {
           stateObj.spriteImg = loadedImg;
-          // Reset timer on frame 0 so full animation plays cleanly once decoded!
-          if (stateObj.frameIndex === 0) {
-            stateObj.lastFrameTime = performance.now();
-          }
+          // Always start cleanly from frame 0 once the sprite is decoded so it NEVER plays cut off!
+          stateObj.frameIndex = 0;
+          stateObj.lastFrameTime = performance.now();
           ensureLoop();
         }
       });

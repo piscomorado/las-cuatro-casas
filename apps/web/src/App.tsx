@@ -276,6 +276,12 @@ export const App: React.FC = () => {
       prevState.aliveHouses.filter((h) => !nextState.aliveHouses.includes(h))
     );
 
+    // Simply placing a piece from the hand tray (PlacePiece) should NOT pop up a combat clash animation
+    // unless that placement actually completes a 6/6 Fatality!
+    if (action.type === 'PlacePiece' && newlyDefeatedHouses.size === 0) {
+      return null;
+    }
+
     for (const p of Object.values(prevState.pieces)) {
       if (
         p.type === 'SO' &&

@@ -64,8 +64,25 @@ interface CacheEntry {
 
 const spriteCache = new Map<string, CacheEntry>();
 let preloadStarted = false;
+let activePriorityLoads = 0;
+const priorityWaiters: Array<() => void> = [];
 
-export function loadSpriteImage(rawUrl: string): Promise<HTMLImageElement | null> {
+function waitForPriorityIdle(): Promise<void> {
+  if (activePriorityLoads <= 0) return Promise.resolve();
+  return new Promise((resolve) => {
+    priorityWaiters.push(resolve);
+  });
+}
+
+function notifyPriorityIdle(): void {
+  if (activePriorityLoads > 0) return;
+  while (priorityWaiters.length > 0) {
+    const fn = priorityWaiters.shift();
+    if (fn) fn();
+  }
+}
+
+export function loadSpriteImage(rawUrl: string, priority = false): Promise<HTMLImageElement | null> {
   const url = versionedSpriteUrl(rawUrl);
   const existing = spriteCache.get(url);
   if (existing) {
@@ -76,6 +93,10 @@ export function loadSpriteImage(rawUrl: string): Promise<HTMLImageElement | null
     } else {
       return existing.promise;
     }
+  }
+
+  if (priority) {
+    activePriorityLoads += 1;
   }
 
   const img = new Image();
@@ -89,9 +110,17 @@ export function loadSpriteImage(rawUrl: string): Promise<HTMLImageElement | null
   const entry: CacheEntry = { img, loaded: false, failed: false, promise };
   spriteCache.set(url, entry);
 
+  const releasePriority = () => {
+    if (priority) {
+      activePriorityLoads = Math.max(0, activePriorityLoads - 1);
+      notifyPriorityIdle();
+    }
+  };
+
   img.onload = () => {
     const finish = () => {
       entry.loaded = true;
+      releasePriority();
       resolveFn(img);
     };
     if (typeof img.decode === 'function') {
@@ -103,6 +132,7 @@ export function loadSpriteImage(rawUrl: string): Promise<HTMLImageElement | null
 
   img.onerror = () => {
     entry.failed = true;
+    releasePriority();
     resolveFn(null);
   };
 
@@ -144,6 +174,7 @@ export function getSpriteFrameRect(
   };
 }
 
+// Wave 1: Primary combat sprites (small batch so mobile bandwidth is never choked!)
 const WAVE_1_SPRITES = [
   CAZADOR_VAR1_B64,
   EXPLORADOR_VAR1_B64,
@@ -151,6 +182,35 @@ const WAVE_1_SPRITES = [
   GIGANTE_VAR1_B64,
   HECHICERO_VAR1_B64,
   NIGROMANTE_VAR1_B64,
+];
+
+// Wave 2: Secondary combat variations + victory/defeat banners
+const WAVE_2_SPRITES = [
+  CAZADOR_VAR2_B64,
+  CAZADOR_VAR3_B64,
+  EXPLORADOR_VAR2_B64,
+  EXPLORADOR_VAR3_B64,
+  BESTIA_VAR2_B64,
+  BESTIA_VAR3_B64,
+  GIGANTE_VAR2_B64,
+  GIGANTE_VAR3_B64,
+  HECHICERO_VAR2_B64,
+  HECHICERO_VAR3_B64,
+  NIGROMANTE_VAR2_B64,
+  NIGROMANTE_VAR3_B64,
+  NIGROMANTE_VAR4_B64,
+  '/assets/victory_red.webp?v=chroma1',
+  '/assets/victory_blue.webp?v=chroma1',
+  '/assets/victory_green.webp?v=chroma1',
+  '/assets/victory_amber.webp?v=chroma1',
+  '/assets/defeat_red.webp?v=chroma1',
+  '/assets/defeat_blue.webp?v=chroma1',
+  '/assets/defeat_green.webp?v=chroma1',
+  '/assets/defeat_amber.webp?v=chroma1',
+];
+
+// Wave 3: 24 Fatalities trickled gently at concurrency 1 so they never starve live moves on mobile
+const WAVE_3_FATALITIES = [
   FATALITY_EXPLORADOR_RED_B64,
   FATALITY_EXPLORADOR_BLUE_B64,
   FATALITY_EXPLORADOR_GREEN_B64,
@@ -177,36 +237,13 @@ const WAVE_1_SPRITES = [
   FATALITY_HECHICERO_AMBER_B64,
 ];
 
-const WAVE_2_SPRITES = [
-  CAZADOR_VAR2_B64,
-  CAZADOR_VAR3_B64,
-  EXPLORADOR_VAR2_B64,
-  EXPLORADOR_VAR3_B64,
-  BESTIA_VAR2_B64,
-  BESTIA_VAR3_B64,
-  GIGANTE_VAR2_B64,
-  GIGANTE_VAR3_B64,
-  HECHICERO_VAR2_B64,
-  HECHICERO_VAR3_B64,
-  NIGROMANTE_VAR2_B64,
-  NIGROMANTE_VAR3_B64,
-  NIGROMANTE_VAR4_B64,
-  '/assets/victory_red.webp?v=chroma1',
-  '/assets/victory_blue.webp?v=chroma1',
-  '/assets/victory_green.webp?v=chroma1',
-  '/assets/victory_amber.webp?v=chroma1',
-  '/assets/defeat_red.webp?v=chroma1',
-  '/assets/defeat_blue.webp?v=chroma1',
-  '/assets/defeat_green.webp?v=chroma1',
-  '/assets/defeat_amber.webp?v=chroma1',
-];
-
 async function preloadBatch(urls: string[], concurrency: number): Promise<void> {
   let idx = 0;
   const worker = async () => {
     while (idx < urls.length) {
+      await waitForPriorityIdle();
       const url = urls[idx++];
-      await loadSpriteImage(url);
+      await loadSpriteImage(url, false);
     }
   };
   await Promise.all(Array.from({ length: Math.min(concurrency, urls.length) }, worker));
@@ -214,14 +251,15 @@ async function preloadBatch(urls: string[], concurrency: number): Promise<void> 
 
 /**
  * Starts prioritized background preloading of all 6x5 mobile spritesheets.
- * Safe to call multiple times (runs once).
+ * Automatically pauses whenever a live clash sprite is loading so mobile never starves!
  */
 export function startVfxPreloading(): void {
   if (preloadStarted || typeof window === 'undefined') return;
   preloadStarted = true;
 
   void (async () => {
-    await preloadBatch(WAVE_1_SPRITES, 4);
-    await preloadBatch(WAVE_2_SPRITES, 2);
+    await preloadBatch(WAVE_1_SPRITES, 2);
+    await preloadBatch(WAVE_2_SPRITES, 1);
+    await preloadBatch(WAVE_3_FATALITIES, 1);
   })();
 }
