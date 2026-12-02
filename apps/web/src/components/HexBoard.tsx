@@ -733,26 +733,47 @@ export const HexBoard: React.FC<HexBoardProps> = ({
             );
           })}
 
-          {/* Last Move Trajectory Curved Arc */}
+          {/* Last Move Trajectory Curved Arc (Animated directional flow + glowing traveler orb + arrowhead) */}
           {lastMove?.from && lastMove?.to && (() => {
             const fromPos = hexToPixel(lastMove.from, HEX_SIZE);
             const toPos = hexToPixel(lastMove.to, HEX_SIZE);
             const midX = (fromPos.x + toPos.x) / 2;
-            const midY = (fromPos.y + toPos.y) / 2 - 28; // Arc curvature elevation
+            const midY = (fromPos.y + toPos.y) / 2 - 30; // Arc curvature elevation
             const pathD = `M ${fromPos.x} ${fromPos.y} Q ${midX} ${midY} ${toPos.x} ${toPos.y}`;
+            // Tangent angle arriving at toPos from quadratic Bezier control point (midX, midY)
+            const angleDeg = (Math.atan2(toPos.y - midY, toPos.x - midX) * 180) / Math.PI;
 
             return (
-              <g pointerEvents="none" className="transition-opacity duration-500">
+              <g pointerEvents="none">
+                {/* Soft amber glow under-path */}
                 <path
                   d={pathD}
                   fill="none"
-                  stroke="rgba(245, 158, 11, 0.4)"
-                  strokeWidth="3.5"
-                  strokeDasharray="6 4"
-                  className="animate-pulse"
+                  stroke="rgba(245, 158, 11, 0.28)"
+                  strokeWidth="7"
+                  strokeLinecap="round"
                 />
-                <circle cx={fromPos.x} cy={fromPos.y} r="3" fill="#f59e0b" opacity="0.8" />
-                <circle cx={toPos.x} cy={toPos.y} r="4" fill="#fbbf24" />
+                {/* Animated directional flowing dashed trajectory */}
+                <path
+                  d={pathD}
+                  fill="none"
+                  stroke="#fbbf24"
+                  strokeWidth="2.8"
+                  strokeDasharray="8 5"
+                  strokeLinecap="round"
+                  className="trajectory-arc-flow"
+                />
+                {/* Glowing traveler comet gliding from origin to destination */}
+                <circle r="4.2" fill="#fef08a" opacity="0.95">
+                  <animateMotion dur="1.15s" repeatCount="indefinite" path={pathD} />
+                </circle>
+                {/* Origin anchor ring */}
+                <circle cx={fromPos.x} cy={fromPos.y} r="5.5" fill="rgba(245, 158, 11, 0.25)" stroke="#f59e0b" strokeWidth="1.8" />
+                <circle cx={fromPos.x} cy={fromPos.y} r="2.2" fill="#fef08a" />
+                {/* Directional arrowhead at destination */}
+                <g transform={`translate(${toPos.x}, ${toPos.y}) rotate(${angleDeg})`}>
+                  <polygon points="2,0 -9,-5.5 -6.5,0 -9,5.5" fill="#fbbf24" stroke="#78350f" strokeWidth="0.9" />
+                </g>
               </g>
             );
           })()}

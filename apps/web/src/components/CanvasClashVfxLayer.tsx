@@ -313,7 +313,7 @@ function createElementalBurst(
   now: number
 ): ParticleBurst {
   // Both Sovereign Clashes and Fatalities keep their elemental particles on the board for 10 full seconds!
-  const count = isFatal ? 165 : 78;
+  const count = isFatal ? 125 : 58;
   const durationSec = 10.0;
   const fadeStartSec = 6.5;
 
@@ -413,9 +413,9 @@ function drawParticleBurst(
   const elapsed = (now - burst.startTime) / 1000;
   if (elapsed >= burst.durationSec) return false;
 
-  let globalAlpha = 0.96;
+  let globalAlpha = 0.7;
   if (elapsed > burst.fadeStartSec) {
-    globalAlpha = 0.96 * (1 - (elapsed - burst.fadeStartSec) / (burst.durationSec - burst.fadeStartSec));
+    globalAlpha = 0.7 * (1 - (elapsed - burst.fadeStartSec) / (burst.durationSec - burst.fadeStartSec));
   }
   if (globalAlpha <= 0.01) return false;
 

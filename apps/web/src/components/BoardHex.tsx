@@ -148,6 +148,7 @@ export const BoardHex: React.FC<BoardHexProps> = ({
       {topPiece && (
         <g transform={stackHeight > 1 ? 'translate(0, -6)' : undefined}>
           <g
+            key={glideAnimation ? `glide-${glideAnimation.id}` : 'static'}
             className={
               glideAnimation
                 ? glideAnimation.mode === 'glide'
@@ -160,7 +161,8 @@ export const BoardHex: React.FC<BoardHexProps> = ({
                 ? ({
                     ['--glide-dx' as any]: `${glideAnimation.dx}px`,
                     ['--glide-dy' as any]: `${glideAnimation.dy}px`,
-                    ['--glide-arc-y' as any]: `${glideAnimation.arcY}px`,
+                    ['--glide-mid-x' as any]: `${Math.round(glideAnimation.dx * 0.42)}px`,
+                    ['--glide-mid-y' as any]: `${Math.round(glideAnimation.dy * 0.42 + glideAnimation.arcY)}px`,
                     ['--glide-mid-scale' as any]: `${glideAnimation.midScale}`,
                   } as React.CSSProperties)
                 : undefined
