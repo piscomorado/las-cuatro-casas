@@ -39,6 +39,12 @@ import {
   FATALITY_GIGANTE_GREEN_B64,
   FATALITY_GIGANTE_AMBER_B64,
 } from '../assets/vfx/fatality_gigante_b64';
+import {
+  FATALITY_HECHICERO_RED_B64,
+  FATALITY_HECHICERO_BLUE_B64,
+  FATALITY_HECHICERO_GREEN_B64,
+  FATALITY_HECHICERO_AMBER_B64,
+} from '../assets/vfx/fatality_hechicero_b64';
 
 // Bump this query parameter when spritesheets change layout or artwork
 // so mobile browsers never reuse an old cached texture!
@@ -165,6 +171,10 @@ const WAVE_1_SPRITES = [
   FATALITY_GIGANTE_BLUE_B64,
   FATALITY_GIGANTE_GREEN_B64,
   FATALITY_GIGANTE_AMBER_B64,
+  FATALITY_HECHICERO_RED_B64,
+  FATALITY_HECHICERO_BLUE_B64,
+  FATALITY_HECHICERO_GREEN_B64,
+  FATALITY_HECHICERO_AMBER_B64,
 ];
 
 const WAVE_2_SPRITES = [

@@ -58,6 +58,7 @@ import { getExploradorFatality } from '../assets/vfx/fatality_explorador_b64';
 import { getCazadorFatality } from '../assets/vfx/fatality_cazador_b64';
 import { getBestiaFatality } from '../assets/vfx/fatality_bestia_b64';
 import { getGiganteFatality } from '../assets/vfx/fatality_gigante_b64';
+import { getHechiceroFatality } from '../assets/vfx/fatality_hechicero_b64';
 import { SOVEREIGN_THEMES } from '../assets/vfx/sovereign_portraits_b64';
 import {
   getCachedSpriteImage,
@@ -266,6 +267,9 @@ function resolveSpriteUrl(clash: ComicClashEvent): string | null {
   }
   if (isFatal && attackerType === 'GI') {
     return getGiganteFatality(targetHouse);
+  }
+  if (isFatal && attackerType === 'HE') {
+    return getHechiceroFatality(targetHouse);
   }
 
   const v3 =
