@@ -26,7 +26,7 @@ import { ComicStartScreen } from './components/ComicStartScreen';
 import { LoadingScreen } from './components/LoadingScreen';
 import { FinalVictoryOverlay } from './components/FinalVictoryOverlay';
 import { DefeatOverlay } from './components/DefeatOverlay';
-import { PrimordialFlameGuide } from './components/PrimordialFlameGuide';
+import { OracleTutorialModal } from './components/OracleTutorialModal';
 import { hexToPixel, HEX_SIZE } from './utils/hexMath';
 import { sounds } from './utils/soundEffects';
 import { OnlineMultiplayerManager, OnlineRole, PlayerInfo } from './utils/onlineMultiplayer';
@@ -47,6 +47,7 @@ export const App: React.FC = () => {
   const [humanHouse, setHumanHouse] = useState<House>('red');
   const [botDifficulty, setBotDifficulty] = useState<BotDifficulty>('medium');
   const [isManualOpen, setIsManualOpen] = useState(false);
+  const [isOracleTutorialOpen, setIsOracleTutorialOpen] = useState(false);
   const [isSetupOpen, setIsSetupOpen] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -77,24 +78,6 @@ export const App: React.FC = () => {
   const [comicAnimationsEnabled, setComicAnimationsEnabled] = useState(true);
   const comicAnimationsEnabledRef = useRef(comicAnimationsEnabled);
   comicAnimationsEnabledRef.current = comicAnimationsEnabled;
-
-  // Primordial Flame Spirit Guide (contextual helper for new players, persisted in localStorage)
-  const [isFlameGuideVisible, setIsFlameGuideVisible] = useState<boolean>(() => {
-    try {
-      const saved = localStorage.getItem('sg_flame_guide_visible');
-      return saved === null ? true : saved === 'true';
-    } catch {
-      return true;
-    }
-  });
-  const [isFlameGuideExpanded, setIsFlameGuideExpanded] = useState<boolean>(() => {
-    try {
-      const saved = localStorage.getItem('sg_flame_guide_expanded');
-      return saved === null ? true : saved === 'true';
-    } catch {
-      return true;
-    }
-  });
   const gameModeRef = useRef(gameMode);
   gameModeRef.current = gameMode;
   const humanHouseRef = useRef(humanHouse);
@@ -834,30 +817,6 @@ export const App: React.FC = () => {
               </button>
             )}
 
-            {/* Always-accessible 1-tap Primordial Flame Guide Toggle */}
-            <button
-              onClick={() =>
-                setIsFlameGuideVisible((prev) => {
-                  const next = !prev;
-                  try { localStorage.setItem('sg_flame_guide_visible', String(next)); } catch {}
-                  if (next) {
-                    setIsFlameGuideExpanded(true);
-                    try { localStorage.setItem('sg_flame_guide_expanded', 'true'); } catch {}
-                  }
-                  return next;
-                })
-              }
-              title={isFlameGuideVisible ? 'Desactivar Llama Guía' : 'Activar Llama Guía'}
-              className={`px-2.5 sm:px-3 py-2 rounded-xl border transition-all duration-200 text-xs font-bold flex items-center gap-1.5 shadow-xl cursor-pointer ${
-                isFlameGuideVisible
-                  ? 'bg-amber-950/75 border-amber-500/60 text-amber-200 hover:bg-amber-900/75 shadow-[0_0_14px_rgba(245,158,11,0.3)]'
-                  : 'bg-slate-900/90 border-slate-700 text-slate-400 hover:text-slate-200 hover:border-slate-500'
-              }`}
-            >
-              <span>🔥</span>
-              <span>Guía</span>
-            </button>
-
             <button
               onClick={() => setIsMenuOpen((prev) => !prev)}
               className={`px-3.5 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border transition-all duration-200 text-xs font-bold flex items-center gap-2 shadow-xl ${
@@ -898,6 +857,20 @@ export const App: React.FC = () => {
                 </button>
 
                 <div className="my-0.5 border-t border-slate-800/80" />
+
+                <button
+                  onClick={() => {
+                    setIsOracleTutorialOpen(true);
+                    setIsMenuOpen(false);
+                  }}
+                  className="w-full px-3 py-2.5 rounded-xl hover:bg-purple-950/50 text-left text-xs font-bold text-purple-200 flex items-center gap-2.5 transition-colors"
+                >
+                  <span className="text-base">✨</span>
+                  <div className="flex flex-col">
+                    <span>Tutorial del Oráculo</span>
+                    <span className="text-[10px] text-slate-400 font-normal">Guía interactiva y 7 guerreros</span>
+                  </div>
+                </button>
 
                 <button
                   onClick={() => {
@@ -971,35 +944,6 @@ export const App: React.FC = () => {
                   </div>
                   <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${comicAnimationsEnabled ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' : 'bg-slate-800 text-slate-400'}`}>
                     {comicAnimationsEnabled ? 'ON' : 'OFF'}
-                  </span>
-                </button>
-
-                {/* Primordial Flame Spirit Guide Toggle */}
-                <button
-                  onClick={() =>
-                    setIsFlameGuideVisible((prev) => {
-                      const next = !prev;
-                      try { localStorage.setItem('sg_flame_guide_visible', String(next)); } catch {}
-                      if (next) {
-                        setIsFlameGuideExpanded(true);
-                        try { localStorage.setItem('sg_flame_guide_expanded', 'true'); } catch {}
-                      }
-                      return next;
-                    })
-                  }
-                  className="w-full px-3 py-2 rounded-xl hover:bg-slate-800/80 text-left text-xs font-semibold text-slate-200 flex items-center justify-between transition-colors"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className="text-base">🔥</span>
-                    <div className="flex flex-col">
-                      <span>Llama Guía</span>
-                      <span className="text-[10px] text-slate-400 font-normal">
-                        {isFlameGuideVisible ? 'Consejos en vivo en el tablero' : 'Oculta en el tablero'}
-                      </span>
-                    </div>
-                  </div>
-                  <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${isFlameGuideVisible ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' : 'bg-slate-800 text-slate-400'}`}>
-                    {isFlameGuideVisible ? 'ON' : 'OFF'}
                   </span>
                 </button>
 
@@ -1156,37 +1100,6 @@ export const App: React.FC = () => {
         <LoadingScreen onLoaded={() => setIsLoadingApp(false)} minDurationMs={2600} />
       )}
 
-      {/* Primordial Flame Spirit Guide (contextual live mentor for new players) */}
-      {hasStartedGame && !isSetupOpen && isFlameGuideVisible && (
-        <PrimordialFlameGuide
-          gameState={gameState}
-          currentHouse={currentHouse}
-          selectedPiece={selectedPiece}
-          selectedPieceMoveCount={
-            selectedPiece
-              ? legalMoveResult.actions.filter(
-                  (a) => 'pieceId' in a && a.pieceId === selectedPiece.id
-                ).length
-              : 0
-          }
-          canPass={legalMoveResult.canPass}
-          isBotTurn={isCurrentPlayerBot}
-          isExpanded={isFlameGuideExpanded}
-          onToggleExpand={() =>
-            setIsFlameGuideExpanded((prev) => {
-              const next = !prev;
-              try { localStorage.setItem('sg_flame_guide_expanded', String(next)); } catch {}
-              return next;
-            })
-          }
-          onDisableGuide={() => {
-            setIsFlameGuideVisible(false);
-            try { localStorage.setItem('sg_flame_guide_visible', 'false'); } catch {}
-          }}
-          onOpenManual={() => setIsManualOpen(true)}
-        />
-      )}
-
       {/* Initial Start Screen / Comic Setup Screen */}
       {(!hasStartedGame || isSetupOpen) && (
         <ComicStartScreen
@@ -1204,11 +1117,29 @@ export const App: React.FC = () => {
             handleRestart(numHouses, chosenHouse || humanHouse);
             setHasStartedGame(true);
             setIsSetupOpen(false);
+            try {
+              if (localStorage.getItem('sg_oracle_tutorial_seen') !== 'true') {
+                setIsOracleTutorialOpen(true);
+              }
+            } catch {}
           }}
           onOpenOnlineModal={() => setIsOnlineModalOpen(true)}
           onOpenManual={() => setIsManualOpen(true)}
+          onOpenTutorial={() => setIsOracleTutorialOpen(true)}
         />
       )}
+
+      {/* Oracle of the Ruins — Visual-Novel Narrative Tutorial */}
+      <OracleTutorialModal
+        isOpen={isOracleTutorialOpen}
+        onClose={(dontShowAgain) => {
+          setIsOracleTutorialOpen(false);
+          if (dontShowAgain) {
+            try { localStorage.setItem('sg_oracle_tutorial_seen', 'true'); } catch {}
+          }
+        }}
+        onOpenPdfManual={() => setIsManualOpen(true)}
+      />
 
       {/* Manual Modal */}
       <ManualModal isOpen={isManualOpen} onClose={() => setIsManualOpen(false)} />

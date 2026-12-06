@@ -19,6 +19,7 @@ interface ComicStartScreenProps {
   onStartGame: (startingHouse?: House) => void;
   onOpenOnlineModal?: () => void;
   onOpenManual?: () => void;
+  onOpenTutorial?: () => void;
   isInitialScreen?: boolean;
   onClose?: () => void;
 }
@@ -94,6 +95,7 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
   onStartGame,
   onOpenOnlineModal,
   onOpenManual,
+  onOpenTutorial,
   isInitialScreen = true,
   onClose,
 }) => {
@@ -297,6 +299,18 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
                   {copiedLink ? '¡Enlace copiado!' : 'Invita a tus amigos'}
                 </span>
               </button>
+
+              {/* Quick access to Oracle Visual-Novel Tutorial from Start Screen */}
+              {onOpenTutorial && (
+                <button
+                  onClick={onOpenTutorial}
+                  title="Aprende a jugar con El Oráculo de las Ruinas"
+                  className="px-2.5 sm:px-3 py-1.5 rounded-lg border border-purple-400/50 bg-purple-950/50 hover:bg-purple-900/60 text-purple-200 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
+                >
+                  <span>✨</span>
+                  <span className="whitespace-nowrap">Cómo Jugar</span>
+                </button>
+              )}
 
               {/* Quick access to Official Illustrated Manual (PDF) from Start Screen */}
               {onOpenManual && (
