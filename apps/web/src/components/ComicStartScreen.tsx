@@ -18,6 +18,7 @@ interface ComicStartScreenProps {
   setBotDifficulty: (d: 'easy' | 'medium' | 'hard') => void;
   onStartGame: (startingHouse?: House) => void;
   onOpenOnlineModal?: () => void;
+  onOpenManual?: () => void;
   isInitialScreen?: boolean;
   onClose?: () => void;
 }
@@ -92,6 +93,7 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
   setBotDifficulty,
   onStartGame,
   onOpenOnlineModal,
+  onOpenManual,
   isInitialScreen = true,
   onClose,
 }) => {
@@ -295,6 +297,18 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
                   {copiedLink ? '¡Enlace copiado!' : 'Invita a tus amigos'}
                 </span>
               </button>
+
+              {/* Quick access to Official Illustrated Manual (PDF) from Start Screen */}
+              {onOpenManual && (
+                <button
+                  onClick={onOpenManual}
+                  title="Ver y descargar el Manual Oficial Ilustrado"
+                  className="px-2.5 sm:px-3 py-1.5 rounded-lg border border-amber-500/50 bg-amber-950/45 hover:bg-amber-900/60 text-amber-300 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
+                >
+                  <span>📖</span>
+                  <span className="whitespace-nowrap">Manual</span>
+                </button>
+              )}
             </div>
           </div>
 

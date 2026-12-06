@@ -26,6 +26,7 @@ import { ComicStartScreen } from './components/ComicStartScreen';
 import { LoadingScreen } from './components/LoadingScreen';
 import { FinalVictoryOverlay } from './components/FinalVictoryOverlay';
 import { DefeatOverlay } from './components/DefeatOverlay';
+import { PrimordialFlameGuide } from './components/PrimordialFlameGuide';
 import { hexToPixel, HEX_SIZE } from './utils/hexMath';
 import { sounds } from './utils/soundEffects';
 import { OnlineMultiplayerManager, OnlineRole, PlayerInfo } from './utils/onlineMultiplayer';
@@ -76,6 +77,24 @@ export const App: React.FC = () => {
   const [comicAnimationsEnabled, setComicAnimationsEnabled] = useState(true);
   const comicAnimationsEnabledRef = useRef(comicAnimationsEnabled);
   comicAnimationsEnabledRef.current = comicAnimationsEnabled;
+
+  // Primordial Flame Spirit Guide (contextual helper for new players, persisted in localStorage)
+  const [isFlameGuideVisible, setIsFlameGuideVisible] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('sg_flame_guide_visible');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+  const [isFlameGuideExpanded, setIsFlameGuideExpanded] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('sg_flame_guide_expanded');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
   const gameModeRef = useRef(gameMode);
   gameModeRef.current = gameMode;
   const humanHouseRef = useRef(humanHouse);
@@ -866,7 +885,7 @@ export const App: React.FC = () => {
                   <span className="text-base">📜</span>
                   <div className="flex flex-col">
                     <span>Manual Oficial</span>
-                    <span className="text-[10px] text-slate-400 font-normal">Reglamento v0.4</span>
+                    <span className="text-[10px] text-slate-400 font-normal">PDF Ilustrado · AMA Studios</span>
                   </div>
                 </button>
 
@@ -928,6 +947,35 @@ export const App: React.FC = () => {
                   </div>
                   <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${comicAnimationsEnabled ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' : 'bg-slate-800 text-slate-400'}`}>
                     {comicAnimationsEnabled ? 'ON' : 'OFF'}
+                  </span>
+                </button>
+
+                {/* Primordial Flame Spirit Guide Toggle */}
+                <button
+                  onClick={() =>
+                    setIsFlameGuideVisible((prev) => {
+                      const next = !prev;
+                      try { localStorage.setItem('sg_flame_guide_visible', String(next)); } catch {}
+                      if (next) {
+                        setIsFlameGuideExpanded(true);
+                        try { localStorage.setItem('sg_flame_guide_expanded', 'true'); } catch {}
+                      }
+                      return next;
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl hover:bg-slate-800/80 text-left text-xs font-semibold text-slate-200 flex items-center justify-between transition-colors"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-base">🔥</span>
+                    <div className="flex flex-col">
+                      <span>Llama Guía</span>
+                      <span className="text-[10px] text-slate-400 font-normal">
+                        {isFlameGuideVisible ? 'Consejos en vivo en el tablero' : 'Oculta en el tablero'}
+                      </span>
+                    </div>
+                  </div>
+                  <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${isFlameGuideVisible ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' : 'bg-slate-800 text-slate-400'}`}>
+                    {isFlameGuideVisible ? 'ON' : 'OFF'}
                   </span>
                 </button>
 
@@ -1084,6 +1132,33 @@ export const App: React.FC = () => {
         <LoadingScreen onLoaded={() => setIsLoadingApp(false)} minDurationMs={2600} />
       )}
 
+      {/* Primordial Flame Spirit Guide (contextual live mentor for new players) */}
+      {hasStartedGame && !isSetupOpen && isFlameGuideVisible && (
+        <PrimordialFlameGuide
+          gameState={gameState}
+          currentHouse={currentHouse}
+          selectedPiece={selectedPiece}
+          selectedPieceMoveCount={
+            selectedPiece
+              ? legalMoveResult.actions.filter(
+                  (a) => 'pieceId' in a && a.pieceId === selectedPiece.id
+                ).length
+              : 0
+          }
+          canPass={legalMoveResult.canPass}
+          isBotTurn={isCurrentPlayerBot}
+          isExpanded={isFlameGuideExpanded}
+          onToggleExpand={() =>
+            setIsFlameGuideExpanded((prev) => {
+              const next = !prev;
+              try { localStorage.setItem('sg_flame_guide_expanded', String(next)); } catch {}
+              return next;
+            })
+          }
+          onOpenManual={() => setIsManualOpen(true)}
+        />
+      )}
+
       {/* Initial Start Screen / Comic Setup Screen */}
       {(!hasStartedGame || isSetupOpen) && (
         <ComicStartScreen
@@ -1103,6 +1178,7 @@ export const App: React.FC = () => {
             setIsSetupOpen(false);
           }}
           onOpenOnlineModal={() => setIsOnlineModalOpen(true)}
+          onOpenManual={() => setIsManualOpen(true)}
         />
       )}
 

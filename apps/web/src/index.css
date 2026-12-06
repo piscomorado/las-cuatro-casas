@@ -258,6 +258,58 @@ html, body, #root {
   animation: trajectoryFlow 0.75s linear infinite;
 }
 
+/* Primordial Flame Spirit Guide Animations (60fps GPU-friendly) */
+@keyframes flameFloat {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-2.5px) scale(1.03); }
+}
+@keyframes flameAlertPulse {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-3px) scale(1.09); }
+}
+@keyframes flameFlicker {
+  0%, 100% { transform: scaleX(1) scaleY(1); }
+  33% { transform: scaleX(0.96) scaleY(1.04); }
+  66% { transform: scaleX(1.04) scaleY(0.97); }
+}
+@keyframes flameEyeBlink {
+  0%, 44%, 48%, 94%, 100% { transform: scaleY(1); }
+  46%, 96% { transform: scaleY(0.12); }
+}
+@keyframes flameSparkRise {
+  0% { transform: translateY(4px); opacity: 0; }
+  30% { opacity: 0.95; }
+  100% { transform: translateY(-10px); opacity: 0; }
+}
+
+.flame-spirit-float {
+  animation: flameFloat 2.6s ease-in-out infinite;
+  transform-origin: center;
+}
+.flame-spirit-alert {
+  animation: flameAlertPulse 1.1s ease-in-out infinite;
+  transform-origin: center;
+}
+.flame-body-flicker {
+  animation: flameFlicker 1.5s ease-in-out infinite;
+  transform-origin: 32px 50px;
+}
+.flame-tongue-l {
+  animation: flameFlicker 1.9s ease-in-out infinite reverse;
+  transform-origin: 27px 52px;
+}
+.flame-tongue-r {
+  animation: flameFlicker 1.7s ease-in-out infinite;
+  transform-origin: 36px 52px;
+}
+.flame-eyes-blink {
+  animation: flameEyeBlink 5.2s ease-in-out infinite;
+  transform-origin: 32px 39px;
+}
+.flame-spark-1 { animation: flameSparkRise 2.0s ease-out infinite; }
+.flame-spark-2 { animation: flameSparkRise 2.5s ease-out 0.6s infinite; }
+.flame-spark-3 { animation: flameSparkRise 2.2s ease-out 1.2s infinite; }
+
 /* Crisp 280ms Drop-In Settle when placing a new piece from hand onto the board */
 @keyframes hexPiecePlace {
   0% {
