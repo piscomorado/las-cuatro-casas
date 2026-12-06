@@ -129,8 +129,8 @@ export const ManualModal: React.FC<ManualModalProps> = ({
           </div>
           <div className="flex items-center gap-2">
             <a
-              href="/Savage_Gods_Manual_Oficial.pdf"
-              download="Savage_Gods_Manual_Oficial.pdf"
+              href="/Savage_Gods_Manual_Comic_AMA.pdf"
+              download="Savage_Gods_Manual_Oficial_AMA.pdf"
               target="_blank"
               rel="noopener noreferrer"
               className="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 hover:text-amber-200 text-xs font-bold flex items-center gap-1.5 transition-all shadow-md"
