@@ -10,6 +10,7 @@ export interface PrimordialFlameGuideProps {
   isBotTurn: boolean;
   isExpanded: boolean;
   onToggleExpand: () => void;
+  onDisableGuide: () => void;
   onOpenManual: () => void;
 }
 
@@ -279,6 +280,7 @@ export const PrimordialFlameGuide: React.FC<PrimordialFlameGuideProps> = ({
   isBotTurn,
   isExpanded,
   onToggleExpand,
+  onDisableGuide,
   onOpenManual,
 }) => {
   const msg = useMemo(
@@ -383,34 +385,43 @@ export const PrimordialFlameGuide: React.FC<PrimordialFlameGuideProps> = ({
       {/* Ethereal Dark-Gold Contextual Whisper Bubble */}
       {isExpanded && (
         <div
-          className={`pointer-events-auto relative rounded-2xl rounded-tl-sm bg-slate-950/90 backdrop-blur-md border ${pal.border} px-3 py-2 shadow-[0_8px_28px_rgba(0,0,0,0.72)] animate-fade-in`}
+          className={`pointer-events-auto relative rounded-2xl rounded-tl-sm bg-slate-950/92 backdrop-blur-md border ${pal.border} px-3 py-2 shadow-[0_8px_28px_rgba(0,0,0,0.72)] animate-fade-in`}
         >
           <div className="flex items-center justify-between gap-2 mb-0.5">
             <span className={`text-[10px] sm:text-[11px] font-black uppercase tracking-wider ${pal.titleColor}`}>
               {msg.title}
             </span>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={onOpenManual}
-                title="Abrir Manual Oficial"
-                className="text-[10px] font-bold text-amber-300/90 hover:text-amber-200 underline decoration-amber-400/50 cursor-pointer"
-              >
-                Manual
-              </button>
-              <button
-                type="button"
-                onClick={onToggleExpand}
-                title="Minimizar Llama Guía"
-                className="text-[11px] leading-none text-slate-400 hover:text-white px-1 cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={onToggleExpand}
+              title="Minimizar susurro"
+              className="text-[11px] leading-none text-slate-400 hover:text-white px-1 cursor-pointer shrink-0"
+            >
+              —
+            </button>
           </div>
           <p className="text-[11px] sm:text-xs leading-snug text-slate-200 font-medium">
             {msg.body}
           </p>
+          <div className="mt-1.5 pt-1.5 border-t border-white/10 flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={onOpenManual}
+              title="Abrir Manual Oficial"
+              className="text-[10px] font-bold text-amber-300 hover:text-amber-200 flex items-center gap-1 cursor-pointer"
+            >
+              <span>📖</span>
+              <span>Manual</span>
+            </button>
+            <button
+              type="button"
+              onClick={onDisableGuide}
+              title="Desactivar Llama Guía (puedes volver a activarla arriba con 🔥 Guía)"
+              className="text-[10px] font-bold text-slate-300 hover:text-rose-300 bg-slate-900/90 hover:bg-rose-950/60 border border-slate-700/80 hover:border-rose-500/50 px-2 py-0.5 rounded-md transition-colors cursor-pointer"
+            >
+              Desactivar
+            </button>
+          </div>
         </div>
       )}
     </div>

@@ -834,6 +834,30 @@ export const App: React.FC = () => {
               </button>
             )}
 
+            {/* Always-accessible 1-tap Primordial Flame Guide Toggle */}
+            <button
+              onClick={() =>
+                setIsFlameGuideVisible((prev) => {
+                  const next = !prev;
+                  try { localStorage.setItem('sg_flame_guide_visible', String(next)); } catch {}
+                  if (next) {
+                    setIsFlameGuideExpanded(true);
+                    try { localStorage.setItem('sg_flame_guide_expanded', 'true'); } catch {}
+                  }
+                  return next;
+                })
+              }
+              title={isFlameGuideVisible ? 'Desactivar Llama Guía' : 'Activar Llama Guía'}
+              className={`px-2.5 sm:px-3 py-2 rounded-xl border transition-all duration-200 text-xs font-bold flex items-center gap-1.5 shadow-xl cursor-pointer ${
+                isFlameGuideVisible
+                  ? 'bg-amber-950/75 border-amber-500/60 text-amber-200 hover:bg-amber-900/75 shadow-[0_0_14px_rgba(245,158,11,0.3)]'
+                  : 'bg-slate-900/90 border-slate-700 text-slate-400 hover:text-slate-200 hover:border-slate-500'
+              }`}
+            >
+              <span>🔥</span>
+              <span>Guía</span>
+            </button>
+
             <button
               onClick={() => setIsMenuOpen((prev) => !prev)}
               className={`px-3.5 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border transition-all duration-200 text-xs font-bold flex items-center gap-2 shadow-xl ${
@@ -1155,6 +1179,10 @@ export const App: React.FC = () => {
               return next;
             })
           }
+          onDisableGuide={() => {
+            setIsFlameGuideVisible(false);
+            try { localStorage.setItem('sg_flame_guide_visible', 'false'); } catch {}
+          }}
           onOpenManual={() => setIsManualOpen(true)}
         />
       )}
