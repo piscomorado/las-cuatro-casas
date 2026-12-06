@@ -298,7 +298,7 @@ export const PrimordialFlameGuide: React.FC<PrimordialFlameGuideProps> = ({
   const isAlert = msg.mood === 'danger';
 
   return (
-    <div className="pointer-events-none fixed top-[62px] left-3 sm:top-20 sm:left-5 z-20 flex items-start gap-2 max-w-[265px] sm:max-w-[330px]">
+    <div className="pointer-events-none fixed top-[116px] left-3 sm:top-[116px] sm:left-5 z-20 flex items-start gap-2 max-w-[265px] sm:max-w-[330px]">
       {/* Animated Ethereal Primordial Flame Avatar (Tap to collapse/expand) */}
       <button
         type="button"
