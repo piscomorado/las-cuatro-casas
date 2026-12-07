@@ -465,7 +465,7 @@ export const OracleTutorialModal: React.FC<OracleTutorialModalProps> = ({
     const h = maxY - minY;
 
     return (
-      <div className="relative w-full h-full flex flex-col items-center justify-center pt-12 pb-[235px] sm:pb-[265px] px-2 sm:px-6">
+      <div className="relative z-20 w-full h-full flex flex-col items-center justify-center pt-12 pb-[225px] sm:pb-[235px] px-2 sm:px-6 md:pl-[250px] lg:pl-[340px]">
         {/* Clear ✅ SÍ / ❌ NO Rule Strip */}
         <div className="mb-2 flex flex-col items-center gap-1 max-w-xl w-full animate-fade-in">
           <div className="w-full sm:w-auto px-3 py-1 rounded-full bg-emerald-950/85 border border-emerald-400/50 text-emerald-200 text-[10.5px] sm:text-xs font-bold text-center shadow-lg">
@@ -657,7 +657,7 @@ export const OracleTutorialModal: React.FC<OracleTutorialModalProps> = ({
 
   // Final Step (Step 8): Interactive 7-Warrior Movement Reference Table
   const renderWarriorReferenceTable = () => (
-    <div className="relative w-full h-full flex flex-col items-center justify-start px-3 sm:px-6 pt-14 pb-[240px] sm:pb-[265px] overflow-y-auto">
+    <div className="relative z-20 w-full h-full flex flex-col items-center justify-start px-3 sm:px-6 md:pl-[260px] lg:pl-[350px] pt-14 pb-[225px] sm:pb-[235px] overflow-y-auto">
       <div className="w-full max-w-3xl">
         <div className="flex items-center justify-between gap-2 mb-2">
           <div>
@@ -859,61 +859,60 @@ export const OracleTutorialModal: React.FC<OracleTutorialModalProps> = ({
         </div>
       </div>
 
-      {/* FULL-SCREEN LIVE BOARD OR WARRIOR TABLE */}
+      {/* MONUMENTAL BACKGROUND ORACLE CHARACTER (50vh mobile -> 82vh desktop, crisp HD 540x720, zero box) */}
+      <div
+        key={`oracle-bg-${moodStyle.video}`}
+        className="fixed bottom-0 -left-8 sm:-left-4 md:left-0 z-10 h-[50vh] min-h-[340px] max-h-[450px] sm:h-[64vh] md:h-[74vh] lg:h-[82vh] md:max-h-[760px] aspect-[3/4] pointer-events-none flex items-end justify-start"
+      >
+        <video
+          key={moodStyle.video}
+          src={moodStyle.video}
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="auto"
+          aria-label="El Oráculo de las Ruinas"
+          className="w-full h-full object-contain object-bottom"
+          style={{
+            mixBlendMode: 'lighten',
+            WebkitMaskImage:
+              'radial-gradient(ellipse 48% 54% at 50% 48%, black 52%, transparent 96%)',
+            maskImage:
+              'radial-gradient(ellipse 48% 54% at 50% 48%, black 52%, transparent 96%)',
+          }}
+        />
+      </div>
+
+      {/* FULL-SCREEN LIVE BOARD OR WARRIOR TABLE (z-20 above Oracle backdrop) */}
       {isWarriorTableStep ? renderWarriorReferenceTable() : renderLiveFullBoard()}
 
-      {/* PROMINENT ANIMATED ORACLE COMMENTATOR + SPEECH BUBBLE */}
-      <div className="fixed bottom-0 inset-x-0 z-30 pointer-events-none bg-gradient-to-t from-black via-black/90 to-transparent pt-8 pb-3 px-2 sm:px-6">
-        <div className="max-w-4xl mx-auto flex items-end gap-1.5 sm:gap-4">
-          {/* LARGE, PROMINENT, ANIMATED ORACLE VIDEO FACING RIGHT (SEAMLESS DARK BLEND, ZERO BOX) */}
-          <div
-            key={`oracle-mood-${moodStyle.video}`}
-            className="relative shrink-0 w-36 h-48 sm:w-52 sm:h-68 -mb-3 -ml-1 sm:ml-0 pointer-events-none flex items-end justify-center"
-          >
-            {/* Animated Seamless Video Loop — pure black background melts invisibly into the arena */}
-            <video
-              key={moodStyle.video}
-              src={moodStyle.video}
-              autoPlay
-              loop
-              muted
-              playsInline
-              preload="auto"
-              aria-label="El Oráculo de las Ruinas"
-              className="relative z-10 w-full h-full object-contain object-bottom"
-              style={{
-                mixBlendMode: 'lighten',
-                WebkitMaskImage:
-                  'radial-gradient(ellipse 49% 54% at 50% 48%, black 52%, transparent 96%)',
-                maskImage:
-                  'radial-gradient(ellipse 49% 54% at 50% 48%, black 52%, transparent 96%)',
-              }}
-            />
-
-            {/* Action Mood Tag beneath Oracle */}
-            <div className="absolute bottom-1 left-1/2 -translate-x-1/2 z-20 whitespace-nowrap px-2.5 py-0.5 rounded-full bg-slate-950/90 border border-amber-400/60 text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-amber-200 shadow-lg">
-              {moodStyle.badge}
-            </div>
-          </div>
-
+      {/* BOTTOM COMMENTATOR SPEECH BUBBLE + CONTROLS (z-30, framed cleanly beside/below the Oracle) */}
+      <div className="fixed bottom-0 inset-x-0 z-30 pointer-events-none bg-gradient-to-t from-black/95 via-black/65 to-transparent pt-6 pb-3 px-3 sm:pl-[210px] md:pl-[290px] lg:pl-[380px] sm:pr-6">
+        <div className="max-w-3xl mx-auto md:mx-0 flex items-end">
           {/* POINTED COMIC SPEECH BUBBLE + CONTROLS */}
           <div className="pointer-events-auto flex-1 min-w-0 flex flex-col gap-2">
             <div
               key={`bubble-${step}-${selectedWarriorIdx}`}
-              className={`relative rounded-2xl bg-slate-950/94 backdrop-blur-md border-2 ${moodStyle.border} px-3 py-2.5 sm:px-4 sm:py-3 shadow-[0_10px_35px_rgba(0,0,0,0.88)] animate-fade-in`}
+              className={`relative rounded-2xl bg-slate-950/90 backdrop-blur-md border-2 ${moodStyle.border} px-3.5 py-2.5 sm:px-4 sm:py-3 shadow-[0_10px_35px_rgba(0,0,0,0.88)] animate-fade-in`}
             >
-              {/* Speech bubble tail pointing left to the Oracle */}
+              {/* Speech bubble tail pointing left to the Oracle on tablet/desktop */}
               <div
-                className="absolute -left-2.5 bottom-10 w-0 h-0 border-y-[8px] border-y-transparent border-r-[10px] border-r-amber-400/80"
+                className="hidden sm:block absolute -left-2.5 bottom-10 w-0 h-0 border-y-[8px] border-y-transparent border-r-[10px] border-r-amber-400/80"
                 aria-hidden="true"
               />
               <div
-                className="absolute -left-[7px] bottom-10 w-0 h-0 border-y-[6px] border-y-transparent border-r-[8px] border-r-slate-950"
+                className="hidden sm:block absolute -left-[7px] bottom-10 w-0 h-0 border-y-[6px] border-y-transparent border-r-[8px] border-r-slate-950"
                 aria-hidden="true"
               />
 
-              <div className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-amber-300 mb-0.5">
-                {activeHeading}
+              <div className="flex items-center justify-between gap-2 mb-0.5">
+                <div className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-amber-300">
+                  {activeHeading}
+                </div>
+                <span className="shrink-0 px-2 py-0.5 rounded-full bg-slate-900/95 border border-amber-400/50 text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-amber-200">
+                  {moodStyle.badge}
+                </span>
               </div>
               <p className="text-[11.5px] sm:text-[13.5px] leading-snug sm:leading-relaxed text-slate-100 font-medium">
                 {activeSpeech}
