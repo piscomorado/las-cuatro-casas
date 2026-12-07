@@ -526,8 +526,8 @@ export const OracleTutorialModal: React.FC<OracleTutorialModalProps> = ({
                 />
 
                 {t.piece && !hasStack && (
-                  <g transform={`translate(${p.x - 19}, ${p.y - 19})`} opacity={t.team === 'ruin' ? 0.78 : 1}>
-                    <SvgPieceIcon type={t.piece} size={38} white />
+                  <g opacity={t.team === 'ruin' ? 0.78 : 1}>
+                    <SvgPieceIcon type={t.piece} x={p.x - 19} y={p.y - 19} size={38} white />
                   </g>
                 )}
 
@@ -554,9 +554,7 @@ export const OracleTutorialModal: React.FC<OracleTutorialModalProps> = ({
                       stroke="#fbbf24"
                       strokeWidth="3"
                     />
-                    <g transform={`translate(${p.x - 17}, ${p.y - 17})`}>
-                      <SvgPieceIcon type={t.stackTop.piece} size={34} white />
-                    </g>
+                    <SvgPieceIcon type={t.stackTop.piece} x={p.x - 17} y={p.y - 17} size={34} white />
                   </g>
                 )}
 
