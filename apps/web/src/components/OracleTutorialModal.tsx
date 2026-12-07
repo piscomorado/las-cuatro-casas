@@ -145,10 +145,10 @@ const MATCH_STEPS: MatchStep[] = [
   {
     tag: '2 · Regla Sagrada: Un Solo Territorio',
     mood: 'warning',
-    doRule: '✅ SÍ: Mueve fichas del borde (Explorador Azul) sin separar el mapa',
+    doRule: '✅ SÍ: Mueve fichas del borde (como el Explorador) sin separar el mapa',
     dontRule: '❌ NO: Nunca muevas una ficha puente (🔒) que parta el tablero en 2 islas',
     speech:
-      '«¡Cuidado aquí! Todas las fichas deben formar UN SOLO TERRITORIO. ❌ La Bestia Verde del centro (🔒) es un puente: si sale, parte el mapa en dos islas — ¡PROHIBIDO! ✅ En cambio, el Explorador Azul en la punta SÍ puede moverse.»',
+      '«¡Cuidado aquí! Todas las fichas deben formar UN SOLO TERRITORIO. ❌ La Bestia del centro (🔒) es un puente: si sale, parte el mapa en dos islas — ¡PROHIBIDO! ✅ En cambio, el Explorador en la punta SÍ puede deslizarse sin romper nada.»',
     tiles: [
       { q: -2, r: 0, team: 'red', piece: 'SO' },
       { q: -1, r: 0, team: 'red', piece: 'GI' },
@@ -170,7 +170,7 @@ const MATCH_STEPS: MatchStep[] = [
     doRule: '✅ SÍ: Rodea libremente por el borde exterior (Explorador, Soberano)',
     dontRule: '❌ NO: No puedes colarte por un hueco apretado donde la ficha no cabe (✕)',
     speech:
-      '«Primera clase de movimiento: DESLIZAMIENTO. ✅ El Explorador Rojo SÍ puede deslizarse por todo el borde libre hasta el otro extremo (✓). ❌ Pero NO puede meterse en el hueco cerrado (✕): los dos flancos bloquean el paso físico.»',
+      '«Primera clase de movimiento: DESLIZAMIENTO. ✅ El Explorador SÍ puede deslizarse por todo el borde libre hasta el otro extremo (✓). ❌ Pero NO puede meterse en el hueco cerrado (✕): los dos flancos bloquean el paso físico.»',
     tiles: [
       { q: -1, r: -1, team: 'red', piece: 'EX', pulse: true },
       { q: -1, r: 0, team: 'red', piece: 'GI' },
@@ -193,26 +193,31 @@ const MATCH_STEPS: MatchStep[] = [
   {
     tag: '4 · Movimiento 2/3: Salto REAL en Línea Recta',
     mood: 'action',
-    doRule: '✅ SÍ: La Bestia salta por el aire sobre toda la fila continua hasta el 1.er hueco libre',
+    doRule: '✅ SÍ: La Bestia salta en línea recta sobre la fila continua al 1.er hueco vacío',
     dontRule: '❌ NO: La Bestia NO puede caminar 1 paso al vacío sin saltar ninguna ficha (✕)',
     speech:
-      '«Segunda clase: SALTO EN LÍNEA RECTA. ¡Mira ahora a la Bestia Verde! ✅ SÍ salta por encima de las 3 fichas en fila recta y aterriza en el primer hueco libre al otro lado (✓). ❌ NO puede dar un pasito corto al vacío (✕).»',
-    // Real straight-line jump along r=0 from (-1,0) OVER (0,0), (1,0), (2,0) to (3,0)!
+      '«Segunda clase: SALTO EN LÍNEA RECTA. Mira a la Bestia: ✅ SÍ salta por encima de toda la fila continua de 3 fichas hasta caer en el primer hueco vacío (✓). ❌ NO puede caminar 1 paso al espacio vacío vecino (✕): siempre debe saltar fichas.»',
+    // Real straight-line jump along r=0 from (-1,0) OVER (0,0), (1,0), (2,0) into the framed empty gap (3,0), with (4,0) beyond!
     tiles: [
+      { q: -1, r: -1, team: 'red', piece: 'EX' },
+      { q: 0, r: -1, team: 'red', piece: 'SO' },
+      { q: 2, r: -1, team: 'blue', piece: 'SO' },
+      { q: 3, r: -1, team: 'blue', piece: 'CZ' },
+      { q: 4, r: -1, team: 'blue', piece: 'GI' },
       { q: -1, r: 0, team: 'green', piece: 'BS', pulse: true },
       { q: 0, r: 0, team: 'red', piece: 'CZ' },
       { q: 1, r: 0, team: 'blue', piece: 'EX' },
       { q: 2, r: 0, team: 'red', piece: 'GI' },
-      { q: 0, r: -1, team: 'red', piece: 'SO' },
-      { q: 2, r: -1, team: 'blue', piece: 'SO' },
+      { q: 4, r: 0, team: 'red', piece: 'CZ' },
+      { q: -2, r: 1, team: 'green', piece: 'CZ' },
       { q: -1, r: 1, team: 'green', piece: 'SO' },
-      // Valid jump landing across 3 occupied hexes!
-      { q: 3, r: 0, team: 'ok', dashed: true, markerText: '✓', badge: { text: 'SALTO ✓', bg: '#16a34a' } },
-      // Invalid 1-step empty walk
+      // Framed empty gap in the straight line (first free space after 3 occupied hexes!)
+      { q: 3, r: 0, team: 'ok', dashed: true, markerText: '✓', badge: { text: 'VACÍO ✓', bg: '#16a34a' } },
+      // Framed adjacent empty space on the left (illegal 1-step walk without jumping)
       { q: -2, r: 0, team: 'bad', dashed: true, markerText: '✕' },
     ],
     arrows: [
-      { from: [-1, 0], to: [3, 0], color: '#4ade80', curve: -52 },
+      { from: [-1, 0], to: [3, 0], color: '#4ade80', curve: -54 },
       { from: [-1, 0], to: [-2, 0], color: '#f87171', curve: 0 },
     ],
   },
@@ -220,9 +225,9 @@ const MATCH_STEPS: MatchStep[] = [
     tag: '5 · Movimiento 3/3: Escalada por Encima',
     mood: 'power',
     doRule: '✅ SÍ: El Gigante sube 1 paso ENCIMA de otra ficha (altura 2) y la congela',
-    dontRule: '❌ NO: La ficha atrapada debajo (Soberano Azul) NO puede moverse ni escapar',
+    dontRule: '❌ NO: La ficha atrapada debajo (Soberano) NO puede moverse ni escapar',
     speech:
-      '«Tercera clase: ESCALADA. ✅ El Gigante Rojo SÍ puede trepar 1 paso encima del Soberano Azul (altura 2). Mientras esté arriba, la pieza de abajo queda bloqueada: ❌ el Soberano Azul NO puede escapar aunque tenga espacio libre.»',
+      '«Tercera clase: ESCALADA. ✅ El Gigante SÍ puede trepar 1 paso encima de cualquier ficha o pila (altura 2). Mientras esté arriba, la pieza de abajo queda bloqueada: ❌ el Soberano atrapado NO puede escapar aunque tenga espacio libre.»',
     tiles: [
       { q: 0, r: 0, team: 'red', piece: 'SO' },
       { q: 1, r: -1, team: 'red', piece: 'EX' },
@@ -251,7 +256,8 @@ const MATCH_STEPS: MatchStep[] = [
     doRule: '✅ SÍ: Cualquier combinación de enemigos, aliados o ruinas en los 6 lados lo mata',
     dontRule: '☠️ Al llenarse el 6.º lado, el Soberano muere al instante y su Casa cae',
     speech:
-      '«¿Cómo cae una Casa? Cuando los 6 lados de su Soberano quedan ocupados —da igual si son enemigos, aliados o ruinas. Al cerrarse el último hueco (6/6), el Soberano Azul muere al instante y toda su Casa queda eliminada.»',
+      '«¿Cómo cae una Casa? Cuando los 6 lados del Soberano quedan ocupados —da igual si son enemigos, aliados o ruinas. Mira cómo el Cazador ocupa el último hueco libre (6/6): en ese instante el Soberano muere y su Casa queda eliminada.»',
+    // 5 sides around Sovereign (2,0) are occupied + 6th side (1,1) is EMPTY waiting for Cazador (0,2) to close 6/6!
     tiles: [
       { q: 0, r: 0, team: 'red', piece: 'SO' },
       { q: 1, r: 0, team: 'red', piece: 'CZ' },
@@ -260,20 +266,20 @@ const MATCH_STEPS: MatchStep[] = [
       { q: 2, r: -1, team: 'blue', piece: 'EX' },
       { q: 3, r: 0, team: 'blue', piece: 'CZ' },
       { q: 2, r: 1, team: 'green', piece: 'BS' },
-      { q: 1, r: 1, team: 'green', piece: 'CZ', pulse: true },
+      { q: 1, r: 1, team: 'ok', dashed: true, markerText: '6/6' },
       { q: 1, r: 2, team: 'green', piece: 'SO' },
-      { q: 0, r: 2, team: 'green', piece: 'HE' },
+      { q: 0, r: 2, team: 'green', piece: 'CZ', pulse: true },
     ],
-    arrows: [{ from: [0, 2], to: [1, 1], color: '#4ade80', curve: -18 }],
+    arrows: [{ from: [0, 2], to: [1, 1], color: '#4ade80', curve: -14 }],
   },
   {
     tag: '7 · Las Ruinas: Cómo Jugar con Ellas',
     mood: 'mystic',
-    doRule: '✅ SÍ: Tus fichas vivas rodean, abandonan, saltan o escalan sobre las Ruinas',
-    dontRule: '❌ NO: Las Ruinas grises NUNCA se mueven, pero mantienen unido el territorio',
+    doRule: '✅ SÍ: Las fichas vivas rodean, abandonan, saltan o escalan sobre las Ruinas',
+    dontRule: '❌ NO: Las Ruinas quedan inmóviles en el tablero, pero mantienen unido el territorio',
     speech:
-      '«La Casa Azul NO desaparece: todas sus fichas se petrifican en RUINAS grises fijas. ❌ Las Ruinas jamás se mueven. ✅ Pero tus fichas vivas SÍ pueden rodearlas, saltar en línea recta por encima de ellas (✓) o usarlas para encerrar 6/6 al rival que queda.»',
-    // Real straight-line jump of Green BS (2,1) OVER Ruins (2,0) and (2,-1) to (2,-2) + Red EX gliding around Ruins to (3,1)!
+      '«El Soberano ha sido derrotado y ahora quedan sus Ruinas, las cuales quedan inmóviles en el tablero. ❌ Las Ruinas nunca se mueven, pero mantienen unido el territorio. ✅ Las fichas vivas SÍ pueden rodearlas, abandonarlas, saltar por encima de ellas (✓) o usarlas para encerrar 6/6 a otro Soberano.»',
+    // Real straight-line jump of Bestia (2,1) OVER Ruins (2,0) and (2,-1) to (2,-2) + Explorador gliding around Ruins to (3,1)!
     tiles: [
       { q: 0, r: 0, team: 'red', piece: 'SO' },
       { q: 1, r: 0, team: 'red', piece: 'CZ' },
@@ -534,10 +540,10 @@ export const OracleTutorialModal: React.FC<OracleTutorialModalProps> = ({
                 {t.markerText && !t.piece && (
                   <text
                     x={p.x}
-                    y={p.y + 7}
+                    y={p.y + (t.markerText.length > 1 ? 5 : 7)}
                     textAnchor="middle"
                     fill={st.stroke}
-                    fontSize="21"
+                    fontSize={t.markerText.length > 1 ? '14' : '21'}
                     fontWeight="900"
                     fontFamily="system-ui, sans-serif"
                   >
