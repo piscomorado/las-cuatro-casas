@@ -865,25 +865,15 @@ export const OracleTutorialModal: React.FC<OracleTutorialModalProps> = ({
       {/* PROMINENT ANIMATED ORACLE COMMENTATOR + SPEECH BUBBLE */}
       <div className="fixed bottom-0 inset-x-0 z-30 pointer-events-none bg-gradient-to-t from-black via-black/90 to-transparent pt-8 pb-3 px-2 sm:px-6">
         <div className="max-w-4xl mx-auto flex items-end gap-1.5 sm:gap-4">
-          {/* LARGE, PROMINENT, ANIMATED ORACLE VIDEO FACING RIGHT */}
+          {/* LARGE, PROMINENT, ANIMATED ORACLE VIDEO FACING RIGHT (SEAMLESS DARK BLEND, ZERO BOX) */}
           <div
             key={`oracle-mood-${moodStyle.video}`}
             className="relative shrink-0 w-36 h-48 sm:w-52 sm:h-68 -mb-3 -ml-1 sm:ml-0 pointer-events-none flex items-end justify-center"
           >
-            {/* Dynamic magical aura behind Oracle */}
-            <div
-              className="absolute inset-x-2 bottom-4 top-6 rounded-full blur-2xl opacity-75 transition-all duration-500"
-              style={{
-                background: `radial-gradient(circle, ${moodStyle.glow} 0%, transparent 72%)`,
-              }}
-              aria-hidden="true"
-            />
-
-            {/* Animated Seamless Video Loop (already facing RIGHT!) */}
+            {/* Animated Seamless Video Loop — pure black background melts invisibly into the arena */}
             <video
               key={moodStyle.video}
               src={moodStyle.video}
-              poster="/assets/tutorial/oracle_weaver.webp"
               autoPlay
               loop
               muted
@@ -893,11 +883,10 @@ export const OracleTutorialModal: React.FC<OracleTutorialModalProps> = ({
               className="relative z-10 w-full h-full object-contain object-bottom"
               style={{
                 mixBlendMode: 'lighten',
-                filter: `drop-shadow(0 0 18px ${moodStyle.glow})`,
                 WebkitMaskImage:
-                  'radial-gradient(ellipse 80% 88% at 50% 48%, black 60%, transparent 98%)',
+                  'radial-gradient(ellipse 49% 54% at 50% 48%, black 52%, transparent 96%)',
                 maskImage:
-                  'radial-gradient(ellipse 80% 88% at 50% 48%, black 60%, transparent 98%)',
+                  'radial-gradient(ellipse 49% 54% at 50% 48%, black 52%, transparent 96%)',
               }}
             />
 
