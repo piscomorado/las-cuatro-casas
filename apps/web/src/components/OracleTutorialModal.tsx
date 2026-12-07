@@ -302,59 +302,59 @@ const MATCH_STEPS: MatchStep[] = [
 
 const MOOD_META: Record<
   OracleMood,
-  { animClass: string; glow: string; border: string; runes: string[]; badge: string }
+  { video: string; glow: string; border: string; runes: string[]; badge: string }
 > = {
   guide: {
-    animClass: 'oracle-anim-guide',
+    video: '/assets/tutorial/oracle_guide.mp4',
     glow: 'rgba(245, 158, 11, 0.55)',
     border: 'border-amber-400/75',
     runes: ['ᚠ', 'ᚱ', 'ᛟ'],
     badge: 'Tejiendo el Inicio',
   },
   warning: {
-    animClass: 'oracle-anim-warning',
+    video: '/assets/tutorial/oracle_warning.mp4',
     glow: 'rgba(239, 68, 68, 0.65)',
     border: 'border-red-400/80',
     runes: ['✕', 'ᚦ', '✕'],
     badge: '¡Advertencia!',
   },
   cast: {
-    animClass: 'oracle-anim-cast',
+    video: '/assets/tutorial/oracle_move.mp4',
     glow: 'rgba(56, 189, 248, 0.6)',
     border: 'border-sky-400/75',
     runes: ['ᚨ', 'ᚱ', 'ᚲ'],
     badge: 'Flujo del Borde',
   },
   action: {
-    animClass: 'oracle-anim-action',
+    video: '/assets/tutorial/oracle_move.mp4',
     glow: 'rgba(74, 222, 128, 0.6)',
     border: 'border-emerald-400/80',
     runes: ['⚡', 'ᛏ', '⚡'],
     badge: '¡Salto Aéreo!',
   },
   power: {
-    animClass: 'oracle-anim-power',
+    video: '/assets/tutorial/oracle_move.mp4',
     glow: 'rgba(251, 191, 36, 0.65)',
     border: 'border-amber-400/80',
     runes: ['ᛒ', 'ᛏ', 'ᛟ'],
     badge: 'Dominio de Altura',
   },
   dramatic: {
-    animClass: 'oracle-anim-dramatic',
+    video: '/assets/tutorial/oracle_warning.mp4',
     glow: 'rgba(220, 38, 38, 0.72)',
     border: 'border-red-500/85',
     runes: ['☠', 'ᚺ', '☠'],
     badge: 'Caída 6/6',
   },
   mystic: {
-    animClass: 'oracle-anim-mystic',
+    video: '/assets/tutorial/oracle_ruins.mp4',
     glow: 'rgba(168, 85, 247, 0.62)',
     border: 'border-purple-400/80',
     runes: ['ᛇ', 'ᛉ', 'ᛟ'],
     badge: 'Oráculo de Ruinas',
   },
   triumph: {
-    animClass: 'oracle-anim-guide',
+    video: '/assets/tutorial/oracle_guide.mp4',
     glow: 'rgba(251, 191, 36, 0.65)',
     border: 'border-amber-400/80',
     runes: ['⚔', 'ᚠ', 'ᛟ'],
@@ -865,10 +865,10 @@ export const OracleTutorialModal: React.FC<OracleTutorialModalProps> = ({
       {/* PROMINENT ANIMATED ORACLE COMMENTATOR + SPEECH BUBBLE */}
       <div className="fixed bottom-0 inset-x-0 z-30 pointer-events-none bg-gradient-to-t from-black via-black/90 to-transparent pt-8 pb-3 px-2 sm:px-6">
         <div className="max-w-4xl mx-auto flex items-end gap-1.5 sm:gap-4">
-          {/* LARGE, PROMINENT, ANIMATED ORACLE FACING RIGHT */}
+          {/* LARGE, PROMINENT, ANIMATED ORACLE VIDEO FACING RIGHT */}
           <div
-            key={`oracle-mood-${step}`}
-            className="relative shrink-0 w-32 h-44 sm:w-48 sm:h-64 -mb-3 -ml-1 sm:ml-0 pointer-events-none flex items-end justify-center"
+            key={`oracle-mood-${moodStyle.video}`}
+            className="relative shrink-0 w-36 h-48 sm:w-52 sm:h-68 -mb-3 -ml-1 sm:ml-0 pointer-events-none flex items-end justify-center"
           >
             {/* Dynamic magical aura behind Oracle */}
             <div
@@ -879,45 +879,30 @@ export const OracleTutorialModal: React.FC<OracleTutorialModalProps> = ({
               aria-hidden="true"
             />
 
-            {/* Floating contextual runes around her hands */}
-            <span
-              className="oracle-rune-float absolute right-1 top-6 text-amber-300 text-sm sm:text-base font-black drop-shadow-[0_0_8px_rgba(251,191,36,0.9)]"
-              style={{ animationDelay: '0s' }}
-              aria-hidden="true"
-            >
-              {moodStyle.runes[0]}
-            </span>
-            <span
-              className="oracle-rune-float absolute right-5 top-16 text-amber-200 text-xs sm:text-sm font-black drop-shadow-[0_0_8px_rgba(251,191,36,0.9)]"
-              style={{ animationDelay: '0.6s' }}
-              aria-hidden="true"
-            >
-              {moodStyle.runes[1]}
-            </span>
-            <span
-              className="oracle-rune-float absolute left-2 top-10 text-amber-300/90 text-xs sm:text-sm font-black drop-shadow-[0_0_8px_rgba(251,191,36,0.9)]"
-              style={{ animationDelay: '1.2s' }}
-              aria-hidden="true"
-            >
-              {moodStyle.runes[2]}
-            </span>
-
-            {/* Oracle Character Sprite (mirrored via keyframe scaleX(-1) to face RIGHT + contextual motion) */}
-            <img
-              src="/assets/tutorial/oracle_weaver.webp"
-              alt="El Oráculo de las Ruinas"
-              className={`relative z-10 w-full h-full object-contain object-bottom ${moodStyle.animClass}`}
+            {/* Animated Seamless Video Loop (already facing RIGHT!) */}
+            <video
+              key={moodStyle.video}
+              src={moodStyle.video}
+              poster="/assets/tutorial/oracle_weaver.webp"
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="auto"
+              aria-label="El Oráculo de las Ruinas"
+              className="relative z-10 w-full h-full object-contain object-bottom"
               style={{
+                mixBlendMode: 'lighten',
                 filter: `drop-shadow(0 0 18px ${moodStyle.glow})`,
                 WebkitMaskImage:
-                  'radial-gradient(ellipse 76% 84% at 50% 48%, black 56%, transparent 98%)',
+                  'radial-gradient(ellipse 80% 88% at 50% 48%, black 60%, transparent 98%)',
                 maskImage:
-                  'radial-gradient(ellipse 76% 84% at 50% 48%, black 56%, transparent 98%)',
+                  'radial-gradient(ellipse 80% 88% at 50% 48%, black 60%, transparent 98%)',
               }}
             />
 
             {/* Action Mood Tag beneath Oracle */}
-            <div className="absolute bottom-1 left-1/2 -translate-x-1/2 z-20 whitespace-nowrap px-2 py-0.5 rounded-full bg-slate-950/90 border border-amber-400/60 text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-amber-200 shadow-lg">
+            <div className="absolute bottom-1 left-1/2 -translate-x-1/2 z-20 whitespace-nowrap px-2.5 py-0.5 rounded-full bg-slate-950/90 border border-amber-400/60 text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-amber-200 shadow-lg">
               {moodStyle.badge}
             </div>
           </div>
