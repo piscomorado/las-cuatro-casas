@@ -9,6 +9,7 @@ export interface OracleTutorialModalProps {
 }
 
 type TileTeam = 'red' | 'blue' | 'green' | 'amber' | 'ruin' | 'ok' | 'bad' | 'gold';
+type OracleMood = 'guide' | 'warning' | 'cast' | 'action' | 'power' | 'dramatic' | 'mystic' | 'triumph';
 
 interface BoardTile {
   q: number;
@@ -27,14 +28,17 @@ interface BoardArrow {
   to: [number, number];
   color: string;
   curve?: number;
+  label?: string;
 }
 
 interface MatchStep {
   tag: string;
+  mood: OracleMood;
   speech: string;
+  doRule: string;
+  dontRule: string;
   tiles: BoardTile[];
   arrows?: BoardArrow[];
-  highlightText?: string;
 }
 
 interface WarriorRow {
@@ -52,7 +56,8 @@ const WARRIOR_ROWS: WarriorRow[] = [
     name: 'Soberano',
     qty: '×1',
     summary: 'Se desliza 1 paso libre (paso físico). Si lo rodean 6/6, muere.',
-    speech: '«El Soberano avanza 1 paso libre respetando el paso físico. Si sus 6 lados se llenan, muere y tu Casa cae.»',
+    speech:
+      '«El Soberano avanza 1 paso libre respetando el paso físico. Si sus 6 lados se llenan, muere y tu Casa cae.»',
     img: '/assets/tutorial/hero_so.webp',
   },
   {
@@ -60,7 +65,8 @@ const WARRIOR_ROWS: WarriorRow[] = [
     name: 'Explorador',
     qty: '×3',
     summary: 'Se desliza cualquier distancia por el borde libre del territorio.',
-    speech: '«El Explorador recorre cualquier distancia por el borde libre del territorio sin despegarse. No puede trepar.»',
+    speech:
+      '«El Explorador recorre cualquier distancia por el borde libre del territorio sin despegarse. No puede trepar.»',
     img: '/assets/tutorial/hero_ex.webp',
   },
   {
@@ -68,7 +74,8 @@ const WARRIOR_ROWS: WarriorRow[] = [
     name: 'Cazador',
     qty: '×3',
     summary: 'Línea recta hasta 4 pasos; salta 1 ficha de altura 1 (altura 2+ lo frena).',
-    speech: '«El Cazador salta en línea recta hasta 4 pasos sobre fichas de altura 1. Una pila de altura 2 o más lo detiene.»',
+    speech:
+      '«El Cazador salta en línea recta hasta 4 pasos sobre fichas de altura 1. Una pila de altura 2 o más lo detiene.»',
     img: '/assets/tutorial/hero_cz.webp',
   },
   {
@@ -76,7 +83,8 @@ const WARRIOR_ROWS: WarriorRow[] = [
     name: 'Bestia',
     qty: '×2',
     summary: 'Salta en línea recta toda una fila continua al 1.er hueco libre.',
-    speech: '«La Bestia salta sobre cualquier fila continua de fichas y cae en el primer hueco libre al otro lado, ignorando pasos estrechos.»',
+    speech:
+      '«La Bestia salta sobre cualquier fila continua de fichas y cae en el primer hueco libre al otro lado, ignorando pasos estrechos.»',
     img: '/assets/tutorial/hero_bs.webp',
   },
   {
@@ -84,7 +92,8 @@ const WARRIOR_ROWS: WarriorRow[] = [
     name: 'Gigante',
     qty: '×2',
     summary: 'Avanza 1 paso o trepa encima de pilas, inmovilizando la de abajo.',
-    speech: '«El Gigante avanza 1 paso o escala encima de cualquier ficha o pila, inmovilizando a la pieza de abajo mientras esté arriba.»',
+    speech:
+      '«El Gigante avanza 1 paso o escala encima de cualquier ficha o pila, inmovilizando a la pieza de abajo mientras esté arriba.»',
     img: '/assets/tutorial/hero_gi.webp',
   },
   {
@@ -92,7 +101,8 @@ const WARRIOR_ROWS: WarriorRow[] = [
     name: 'Hechicero',
     qty: '×1',
     summary: 'En el suelo copia el movimiento de una ficha adyacente (nunca NI).',
-    speech: '«El Hechicero copia por un turno el poder de cualquier ficha superior que toque (viva o ruina), excepto el Nigromante.»',
+    speech:
+      '«El Hechicero copia por un turno el poder de cualquier ficha superior que toque (viva o ruina), excepto el Nigromante.»',
     img: '/assets/tutorial/hero_he.webp',
   },
   {
@@ -100,132 +110,153 @@ const WARRIOR_ROWS: WarriorRow[] = [
     name: 'Nigromante',
     qty: '×1',
     summary: 'Desliza 1, intercambia con adyacente (paso físico) o destierra enemiga sola.',
-    speech: '«El Nigromante desliza 1 paso, cambia su lugar con una ficha que toque (respetando el paso físico para que ambas quepan) o destierra a reserva una enemiga sola.»',
+    speech:
+      '«El Nigromante desliza 1 paso, cambia su lugar con una ficha que toque (respetando el paso físico para que ambas quepan) o destierra a reserva una enemiga sola.»',
     img: '/assets/tutorial/hero_ni.webp',
   },
 ];
 
-// 9 continuous live-match steps simulating an actual 3-House game unfolding on the full-screen board!
+// 7 crystal-clear SÍ / NO live-board lessons (100% geometrically valid & connected!) + Step 8 Warrior Table
 const MATCH_STEPS: MatchStep[] = [
   {
-    tag: 'Paso 1 · Nace el Territorio',
+    tag: '1 · La Apertura (3 fichas por Casa)',
+    mood: 'guide',
+    doRule: '✅ SÍ: 3 fichas siempre conectadas; tu Soberano separado de otros Soberanos',
+    dontRule: '❌ NO: Nunca pongas un Soberano pegado a otro Soberano (✕)',
     speech:
-      '«¡Bienvenidos a la arena de Savage Gods! Aquí no existe tablero fijo: el mapa nace con la primera ficha. Observa cómo Casa Roja inicia la batalla en el centro.»',
-    highlightText: 'Turno 1 · Casa Roja despliega en el centro',
+      '«En la Apertura, cada Casa coloca 3 fichas SIEMPRE pegadas al territorio. ✅ Tu Soberano puede entrar 1.º, 2.º o 3.º, lejos de otros Soberanos (✓). ❌ NUNCA puedes colocar un Soberano tocando a otro Soberano (✕).»',
+    // 100% connected 3-House opening: Red touches Blue EX (1,0) & Green BS (0,1); all 3 SO are distance >= 2 apart!
     tiles: [
+      { q: -1, r: 0, team: 'red', piece: 'EX' },
       { q: 0, r: 0, team: 'red', piece: 'SO', pulse: true },
-      { q: 1, r: 0, team: 'ok', dashed: true, markerText: '+' },
-      { q: -1, r: 0, team: 'ok', dashed: true, markerText: '+' },
-      { q: 0, r: 1, team: 'ok', dashed: true, markerText: '+' },
-    ],
-  },
-  {
-    tag: 'Paso 2 · Apertura (3 Fichas)',
-    speech:
-      '«Antes de mover, cada Casa coloca 3 fichas de Apertura. Puedes empezar con cualquier pieza, pero tu Soberano (SO) debe entrar dentro de estas 3 —y NUNCA pegado a otro Soberano.»',
-    highlightText: '✕ Casillas bloqueadas para Soberanos rivales · 3 fichas por Casa',
-    tiles: [
-      { q: 0, r: 0, team: 'red', piece: 'SO' },
-      { q: -1, r: 0, team: 'red', piece: 'EX' },
       { q: -1, r: 1, team: 'red', piece: 'GI' },
-      { q: 1, r: 0, team: 'bad', dashed: true, markerText: '✕' },
-      { q: 0, r: 1, team: 'bad', dashed: true, markerText: '✕' },
+      { q: 1, r: 0, team: 'blue', piece: 'EX' },
       { q: 2, r: 0, team: 'blue', piece: 'SO', pulse: true },
-      { q: 2, r: -1, team: 'blue', piece: 'EX' },
-      { q: 3, r: 0, team: 'blue', piece: 'CZ' },
-      { q: 1, r: 1, team: 'green', piece: 'BS' },
-      { q: 1, r: 2, team: 'green', piece: 'SO' },
-      { q: 0, r: 2, team: 'green', piece: 'CZ' },
+      { q: 2, r: -1, team: 'blue', piece: 'CZ' },
+      { q: 0, r: 1, team: 'green', piece: 'BS' },
+      { q: 0, r: 2, team: 'green', piece: 'SO', pulse: true },
+      { q: -1, r: 2, team: 'green', piece: 'CZ' },
+      // Illegal Sovereign spot (adjacent to Red SO at 0,0)
+      { q: 1, r: -1, team: 'bad', dashed: true, markerText: '✕', badge: { text: 'NO SO', bg: '#dc2626' } },
+      // Legal Sovereign spot (touches Blue CZ at 2,-1, distance >= 2 from all Sovereigns)
+      { q: 2, r: -2, team: 'ok', dashed: true, markerText: '✓', badge: { text: 'SÍ SO', bg: '#16a34a' } },
     ],
   },
   {
-    tag: 'Paso 3 · Ley Inmutable: Un Solo Territorio',
+    tag: '2 · Regla Sagrada: Un Solo Territorio',
+    mood: 'warning',
+    doRule: '✅ SÍ: Mueve fichas del borde (Explorador Azul) sin separar el mapa',
+    dontRule: '❌ NO: Nunca muevas una ficha puente (🔒) que parta el tablero en 2 islas',
     speech:
-      '«¡Atención a la regla sagrada! Todas las fichas forman UN SOLO TERRITORIO conectado. Mira la Bestia Verde en el centro: es un puente. Si intenta salir, partiría el mapa en dos islas — ¡prohibido!»',
-    highlightText: '❌ Ningún movimiento puede despegar el territorio en dos grupos',
+      '«¡Cuidado aquí! Todas las fichas deben formar UN SOLO TERRITORIO. ❌ La Bestia Verde del centro (🔒) es un puente: si sale, parte el mapa en dos islas — ¡PROHIBIDO! ✅ En cambio, el Explorador Azul en la punta SÍ puede moverse.»',
     tiles: [
-      { q: 0, r: 0, team: 'red', piece: 'SO' },
-      { q: -1, r: 0, team: 'red', piece: 'EX' },
-      { q: -1, r: 1, team: 'red', piece: 'GI' },
-      { q: 2, r: 0, team: 'blue', piece: 'SO' },
-      { q: 2, r: -1, team: 'blue', piece: 'EX' },
-      { q: 3, r: 0, team: 'blue', piece: 'CZ' },
-      { q: 1, r: 1, team: 'green', piece: 'BS', pulse: true, badge: { text: '🔒', bg: '#dc2626' } },
-      { q: 1, r: 2, team: 'green', piece: 'SO' },
-      { q: 0, r: 2, team: 'green', piece: 'CZ' },
+      { q: -2, r: 0, team: 'red', piece: 'SO' },
+      { q: -1, r: 0, team: 'red', piece: 'GI' },
+      { q: 0, r: 0, team: 'green', piece: 'BS', pulse: true, badge: { text: '🔒 NO', bg: '#dc2626' } },
+      { q: 1, r: 0, team: 'blue', piece: 'SO' },
+      { q: 1, r: -1, team: 'blue', piece: 'CZ' },
+      { q: 2, r: 0, team: 'blue', piece: 'EX', pulse: true },
       { q: 0, r: 1, team: 'bad', dashed: true, markerText: '✕' },
+      { q: 2, r: -1, team: 'ok', dashed: true, markerText: '✓' },
     ],
-    arrows: [{ from: [1, 1], to: [0, 1], color: '#f87171', curve: -14 }],
+    arrows: [
+      { from: [0, 0], to: [0, 1], color: '#f87171', curve: -10 },
+      { from: [2, 0], to: [2, -1], color: '#4ade80', curve: 18 },
+    ],
   },
   {
-    tag: 'Paso 4 · Movimiento por el Borde',
+    tag: '3 · Movimiento 1/3: Deslizamiento por el Borde',
+    mood: 'cast',
+    doRule: '✅ SÍ: Rodea libremente por el borde exterior (Explorador, Soberano)',
+    dontRule: '❌ NO: No puedes colarte por un hueco apretado donde la ficha no cabe (✕)',
     speech:
-      '«Ahora empieza la acción. En tu turno colocas una ficha nueva (tocando solo tu color) o mueves una en tablero. ¡Mira al Explorador Rojo rodear todo el borde libre del territorio hasta acorralar a Casa Azul!»',
-    highlightText: 'Alrededor del borde · Las piezas deslizantes respetan el paso físico',
+      '«Primera clase de movimiento: DESLIZAMIENTO. ✅ El Explorador Rojo SÍ puede deslizarse por todo el borde libre hasta el otro extremo (✓). ❌ Pero NO puede meterse en el hueco cerrado (✕): los dos flancos bloquean el paso físico.»',
     tiles: [
+      { q: -1, r: -1, team: 'red', piece: 'EX', pulse: true },
+      { q: -1, r: 0, team: 'red', piece: 'GI' },
       { q: 0, r: 0, team: 'red', piece: 'SO' },
-      { q: -1, r: 0, team: 'red', piece: 'EX', pulse: true },
-      { q: -1, r: 1, team: 'red', piece: 'GI' },
-      { q: 1, r: 0, team: 'red', piece: 'CZ' },
-      { q: 2, r: 0, team: 'blue', piece: 'SO' },
-      { q: 2, r: -1, team: 'blue', piece: 'EX' },
-      { q: 3, r: 0, team: 'blue', piece: 'CZ' },
+      { q: 1, r: -1, team: 'blue', piece: 'CZ' },
+      { q: 2, r: -1, team: 'blue', piece: 'SO' },
+      { q: 0, r: 1, team: 'green', piece: 'CZ' },
       { q: 1, r: 1, team: 'green', piece: 'BS' },
-      { q: 1, r: 2, team: 'green', piece: 'SO' },
-      { q: 0, r: 2, team: 'green', piece: 'CZ' },
-      { q: 3, r: -1, team: 'ok', dashed: true },
+      { q: 0, r: 2, team: 'green', piece: 'SO' },
+      // Narrow physical gate pocket at (1,0): flanked by (2,-1) and (1,1)!
+      { q: 1, r: 0, team: 'bad', dashed: true, markerText: '✕', badge: { text: 'CERRADO', bg: '#dc2626' } },
+      // Free outer edge destination
+      { q: 3, r: -1, team: 'ok', dashed: true, markerText: '✓' },
     ],
-    arrows: [{ from: [-1, 0], to: [3, -1], color: '#38bdf8', curve: -46 }],
+    arrows: [
+      { from: [-1, -1], to: [3, -1], color: '#38bdf8', curve: -54 },
+      { from: [2, 0], to: [1, 0], color: '#f87171', curve: 0 },
+    ],
   },
   {
-    tag: 'Paso 5 · Salto en Línea Recta',
+    tag: '4 · Movimiento 2/3: Salto REAL en Línea Recta',
+    mood: 'action',
+    doRule: '✅ SÍ: La Bestia salta por el aire sobre toda la fila continua hasta el 1.er hueco libre',
+    dontRule: '❌ NO: La Bestia NO puede caminar 1 paso al vacío sin saltar ninguna ficha (✕)',
     speech:
-      '«El Explorador llegó a su posición. Ahora responde Casa Verde: ¡mira cómo su Bestia carga y salta en línea recta por encima de las fichas hasta caer pegada al Soberano Azul!»',
-    highlightText: 'Salto aéreo · Bestias y Cazadores atraviesan líneas por encima',
+      '«Segunda clase: SALTO EN LÍNEA RECTA. ¡Mira ahora a la Bestia Verde! ✅ SÍ salta por encima de las 3 fichas en fila recta y aterriza en el primer hueco libre al otro lado (✓). ❌ NO puede dar un pasito corto al vacío (✕).»',
+    // Real straight-line jump along r=0 from (-1,0) OVER (0,0), (1,0), (2,0) to (3,0)!
+    tiles: [
+      { q: -1, r: 0, team: 'green', piece: 'BS', pulse: true },
+      { q: 0, r: 0, team: 'red', piece: 'CZ' },
+      { q: 1, r: 0, team: 'blue', piece: 'EX' },
+      { q: 2, r: 0, team: 'red', piece: 'GI' },
+      { q: 0, r: -1, team: 'red', piece: 'SO' },
+      { q: 2, r: -1, team: 'blue', piece: 'SO' },
+      { q: -1, r: 1, team: 'green', piece: 'SO' },
+      // Valid jump landing across 3 occupied hexes!
+      { q: 3, r: 0, team: 'ok', dashed: true, markerText: '✓', badge: { text: 'SALTO ✓', bg: '#16a34a' } },
+      // Invalid 1-step empty walk
+      { q: -2, r: 0, team: 'bad', dashed: true, markerText: '✕' },
+    ],
+    arrows: [
+      { from: [-1, 0], to: [3, 0], color: '#4ade80', curve: -52 },
+      { from: [-1, 0], to: [-2, 0], color: '#f87171', curve: 0 },
+    ],
+  },
+  {
+    tag: '5 · Movimiento 3/3: Escalada por Encima',
+    mood: 'power',
+    doRule: '✅ SÍ: El Gigante sube 1 paso ENCIMA de otra ficha (altura 2) y la congela',
+    dontRule: '❌ NO: La ficha atrapada debajo (Soberano Azul) NO puede moverse ni escapar',
+    speech:
+      '«Tercera clase: ESCALADA. ✅ El Gigante Rojo SÍ puede trepar 1 paso encima del Soberano Azul (altura 2). Mientras esté arriba, la pieza de abajo queda bloqueada: ❌ el Soberano Azul NO puede escapar aunque tenga espacio libre.»',
     tiles: [
       { q: 0, r: 0, team: 'red', piece: 'SO' },
-      { q: -1, r: 1, team: 'red', piece: 'GI' },
-      { q: 1, r: 0, team: 'red', piece: 'CZ' },
-      { q: 3, r: -1, team: 'red', piece: 'EX' },
-      { q: 2, r: 0, team: 'blue', piece: 'SO' },
+      { q: 1, r: -1, team: 'red', piece: 'EX' },
+      { q: 1, r: 0, team: 'red', piece: 'GI', pulse: true },
       { q: 2, r: -1, team: 'blue', piece: 'EX' },
-      { q: 3, r: 0, team: 'blue', piece: 'CZ' },
-      { q: 1, r: 1, team: 'green', piece: 'BS', pulse: true },
+      {
+        q: 2,
+        r: 0,
+        team: 'blue',
+        piece: 'SO',
+        stackTop: { team: 'red', piece: 'GI' },
+        badge: { text: '🔒 2', bg: '#d97706' },
+      },
+      { q: 1, r: 1, team: 'green', piece: 'CZ' },
       { q: 1, r: 2, team: 'green', piece: 'SO' },
-      { q: 0, r: 2, team: 'green', piece: 'CZ' },
-      { q: 2, r: 1, team: 'ok', dashed: true },
+      { q: 3, r: 0, team: 'bad', dashed: true, markerText: '✕' },
     ],
-    arrows: [{ from: [1, 1], to: [2, 1], color: '#f87171', curve: 22 }],
+    arrows: [
+      { from: [1, 0], to: [2, 0], color: '#fbbf24', curve: -22 },
+      { from: [2, 0], to: [3, 0], color: '#f87171', curve: 14 },
+    ],
   },
   {
-    tag: 'Paso 6 · Escalada por Encima',
+    tag: '6 · La Casa Caída: Muerte del Soberano (6/6)',
+    mood: 'dramatic',
+    doRule: '✅ SÍ: Cualquier combinación de enemigos, aliados o ruinas en los 6 lados lo mata',
+    dontRule: '☠️ Al llenarse el 6.º lado, el Soberano muere al instante y su Casa cae',
     speech:
-      '«¡Jugada clave de Casa Roja! Su Gigante trepa directamente ENCIMA del Soberano Azul. Cuando un Gigante está arriba, la ficha inferior queda inmovilizada: el Soberano Azul ya no puede escapar.»',
-    highlightText: 'Escalada · Altura 2 inmoviliza por completo a la pieza de abajo',
-    tiles: [
-      { q: 0, r: 0, team: 'red', piece: 'SO' },
-      { q: 1, r: 0, team: 'red', piece: 'CZ' },
-      { q: 1, r: -1, team: 'red', piece: 'GI', pulse: true },
-      { q: 3, r: -1, team: 'red', piece: 'EX' },
-      { q: 2, r: 0, team: 'blue', piece: 'SO', stackTop: { team: 'red', piece: 'GI' }, badge: { text: '2', bg: '#d97706' } },
-      { q: 2, r: -1, team: 'blue', piece: 'EX' },
-      { q: 3, r: 0, team: 'blue', piece: 'CZ' },
-      { q: 2, r: 1, team: 'green', piece: 'BS' },
-      { q: 1, r: 2, team: 'green', piece: 'SO' },
-      { q: 0, r: 2, team: 'green', piece: 'CZ' },
-    ],
-    arrows: [{ from: [1, -1], to: [2, 0], color: '#fbbf24', curve: -18 }],
-  },
-  {
-    tag: 'Paso 7 · ¡Muere el Soberano (6/6)!',
-    speech:
-      '«¡Atención! Solo quedaba 1 casilla libre alrededor del Soberano Azul. El Cazador Verde salta para cerrarla y ocupa los 6 lados: cuando un Soberano queda rodeado 6/6 —por enemigos, aliados o ruinas—, muere y su Casa cae.»',
-    highlightText: '☠️ 6 de 6 lados ocupados = El Soberano muere y su Casa es eliminada',
+      '«¿Cómo cae una Casa? Cuando los 6 lados de su Soberano quedan ocupados —da igual si son enemigos, aliados o ruinas. Al cerrarse el último hueco (6/6), el Soberano Azul muere al instante y toda su Casa queda eliminada.»',
     tiles: [
       { q: 0, r: 0, team: 'red', piece: 'SO' },
       { q: 1, r: 0, team: 'red', piece: 'CZ' },
       { q: 3, r: -1, team: 'red', piece: 'EX' },
-      { q: 2, r: 0, team: 'blue', piece: 'SO', stackTop: { team: 'red', piece: 'GI' }, pulse: true, badge: { text: '☠️', bg: '#dc2626' } },
+      { q: 2, r: 0, team: 'blue', piece: 'SO', pulse: true, badge: { text: '☠️ 6/6', bg: '#dc2626' } },
       { q: 2, r: -1, team: 'blue', piece: 'EX' },
       { q: 3, r: 0, team: 'blue', piece: 'CZ' },
       { q: 2, r: 1, team: 'green', piece: 'BS' },
@@ -236,48 +267,94 @@ const MATCH_STEPS: MatchStep[] = [
     arrows: [{ from: [0, 2], to: [1, 1], color: '#4ade80', curve: -18 }],
   },
   {
-    tag: 'Paso 8 · La Casa Caída se vuelve RUINAS',
+    tag: '7 · Las Ruinas: Cómo Jugar con Ellas',
+    mood: 'mystic',
+    doRule: '✅ SÍ: Tus fichas vivas rodean, abandonan, saltan o escalan sobre las Ruinas',
+    dontRule: '❌ NO: Las Ruinas grises NUNCA se mueven, pero mantienen unido el territorio',
     speech:
-      '«Mira lo que pasa ahora con Casa Azul: sus fichas NO desaparecen del tablero. Todas las fichas de una Casa eliminada se petrifican al instante en RUINAS grises fijas, mientras Casa Roja y Casa Verde siguen peleando por la corona.»',
-    highlightText: 'Todas las fichas de la Casa eliminada se petrifican en Ruinas grises',
+      '«La Casa Azul NO desaparece: todas sus fichas se petrifican en RUINAS grises fijas. ❌ Las Ruinas jamás se mueven. ✅ Pero tus fichas vivas SÍ pueden rodearlas, saltar en línea recta por encima de ellas (✓) o usarlas para encerrar 6/6 al rival que queda.»',
+    // Real straight-line jump of Green BS (2,1) OVER Ruins (2,0) and (2,-1) to (2,-2) + Red EX gliding around Ruins to (3,1)!
     tiles: [
       { q: 0, r: 0, team: 'red', piece: 'SO' },
       { q: 1, r: 0, team: 'red', piece: 'CZ' },
-      { q: 3, r: -1, team: 'red', piece: 'EX' },
-      { q: 2, r: 0, team: 'ruin', piece: 'SO', stackTop: { team: 'red', piece: 'GI' }, pulse: true },
-      { q: 2, r: -1, team: 'ruin', piece: 'EX', pulse: true },
-      { q: 3, r: 0, team: 'ruin', piece: 'CZ', pulse: true },
-      { q: 2, r: 1, team: 'green', piece: 'BS' },
-      { q: 1, r: 1, team: 'green', piece: 'CZ' },
-      { q: 1, r: 2, team: 'green', piece: 'SO' },
-      { q: 0, r: 2, team: 'green', piece: 'HE' },
-    ],
-  },
-  {
-    tag: 'Paso 9 · Cómo Jugar con las Ruinas',
-    speech:
-      '«Las Ruinas mantienen unido el territorio, pero las fichas vivas NO quedan atrapadas ahí: puedes moverte alrededor, abandonar las Ruinas para ir a atacar al otro Soberano, saltar sobre ellas, escalarlas o usarlas para encerrar 6/6 a tu último rival.»',
-    highlightText: 'Tus fichas vivas abandonan, bordean, saltan o escalan sobre las Ruinas',
-    tiles: [
-      { q: 0, r: 0, team: 'red', piece: 'SO' },
-      { q: 1, r: 0, team: 'red', piece: 'CZ' },
-      { q: 3, r: -1, team: 'red', piece: 'EX' },
-      { q: 2, r: 0, team: 'ruin', piece: 'SO', stackTop: { team: 'red', piece: 'GI' } },
+      { q: 3, r: -1, team: 'red', piece: 'EX', pulse: true },
+      { q: 2, r: 0, team: 'ruin', piece: 'SO', badge: { text: '🔒', bg: '#52525b' } },
       { q: 2, r: -1, team: 'ruin', piece: 'EX' },
       { q: 3, r: 0, team: 'ruin', piece: 'CZ' },
-      { q: 2, r: 1, team: 'green', piece: 'BS' },
+      { q: 2, r: 1, team: 'green', piece: 'BS', pulse: true },
       { q: 1, r: 1, team: 'green', piece: 'CZ' },
       { q: 1, r: 2, team: 'green', piece: 'SO' },
-      { q: 0, r: 2, team: 'green', piece: 'HE' },
-      { q: 2, r: 2, team: 'ok', dashed: true },
-      { q: -1, r: 0, team: 'ok', dashed: true },
+      { q: 2, r: -2, team: 'ok', dashed: true, markerText: '✓' },
+      { q: 3, r: 1, team: 'ok', dashed: true, markerText: '✓' },
     ],
     arrows: [
-      { from: [3, -1], to: [2, 2], color: '#38bdf8', curve: 34 },
-      { from: [2, 1], to: [-1, 0], color: '#f87171', curve: -26 },
+      { from: [2, 1], to: [2, -2], color: '#4ade80', curve: -36 },
+      { from: [3, -1], to: [3, 1], color: '#38bdf8', curve: 32 },
     ],
   },
 ];
+
+const MOOD_META: Record<
+  OracleMood,
+  { animClass: string; glow: string; border: string; runes: string[]; badge: string }
+> = {
+  guide: {
+    animClass: 'oracle-anim-guide',
+    glow: 'rgba(245, 158, 11, 0.55)',
+    border: 'border-amber-400/75',
+    runes: ['ᚠ', 'ᚱ', 'ᛟ'],
+    badge: 'Tejiendo el Inicio',
+  },
+  warning: {
+    animClass: 'oracle-anim-warning',
+    glow: 'rgba(239, 68, 68, 0.65)',
+    border: 'border-red-400/80',
+    runes: ['✕', 'ᚦ', '✕'],
+    badge: '¡Advertencia!',
+  },
+  cast: {
+    animClass: 'oracle-anim-cast',
+    glow: 'rgba(56, 189, 248, 0.6)',
+    border: 'border-sky-400/75',
+    runes: ['ᚨ', 'ᚱ', 'ᚲ'],
+    badge: 'Flujo del Borde',
+  },
+  action: {
+    animClass: 'oracle-anim-action',
+    glow: 'rgba(74, 222, 128, 0.6)',
+    border: 'border-emerald-400/80',
+    runes: ['⚡', 'ᛏ', '⚡'],
+    badge: '¡Salto Aéreo!',
+  },
+  power: {
+    animClass: 'oracle-anim-power',
+    glow: 'rgba(251, 191, 36, 0.65)',
+    border: 'border-amber-400/80',
+    runes: ['ᛒ', 'ᛏ', 'ᛟ'],
+    badge: 'Dominio de Altura',
+  },
+  dramatic: {
+    animClass: 'oracle-anim-dramatic',
+    glow: 'rgba(220, 38, 38, 0.72)',
+    border: 'border-red-500/85',
+    runes: ['☠', 'ᚺ', '☠'],
+    badge: 'Caída 6/6',
+  },
+  mystic: {
+    animClass: 'oracle-anim-mystic',
+    glow: 'rgba(168, 85, 247, 0.62)',
+    border: 'border-purple-400/80',
+    runes: ['ᛇ', 'ᛉ', 'ᛟ'],
+    badge: 'Oráculo de Ruinas',
+  },
+  triumph: {
+    animClass: 'oracle-anim-guide',
+    glow: 'rgba(251, 191, 36, 0.65)',
+    border: 'border-amber-400/80',
+    runes: ['⚔', 'ᚠ', 'ᛟ'],
+    badge: 'Los 7 Guerreros',
+  },
+};
 
 const TEAM_STYLES: Record<TileTeam, { fill: string; stroke: string }> = {
   red: { fill: '#b91c1c', stroke: '#f87171' },
@@ -286,7 +363,7 @@ const TEAM_STYLES: Record<TileTeam, { fill: string; stroke: string }> = {
   amber: { fill: '#b45309', stroke: '#fbbf24' },
   ruin: { fill: '#3f3f46', stroke: '#94a3b8' },
   ok: { fill: 'rgba(34, 197, 94, 0.24)', stroke: '#22c55e' },
-  bad: { fill: 'rgba(239, 68, 68, 0.22)', stroke: '#ef4444' },
+  bad: { fill: 'rgba(239, 68, 68, 0.24)', stroke: '#ef4444' },
   gold: { fill: 'rgba(251, 191, 36, 0.25)', stroke: '#fbbf24' },
 };
 
@@ -300,7 +377,7 @@ function hexToPt(q: number, r: number, size: number) {
 function hexPoly(cx: number, cy: number, size: number) {
   const pts: string[] = [];
   for (let i = 0; i < 6; i++) {
-    const a = ((60 * i - 30) * Math.PI) / 180;
+    const a = (Math.PI / 180) * (60 * i - 30);
     pts.push(`${(cx + size * Math.cos(a)).toFixed(1)},${(cy + size * Math.sin(a)).toFixed(1)}`);
   }
   return pts.join(' ');
@@ -311,143 +388,200 @@ export const OracleTutorialModal: React.FC<OracleTutorialModalProps> = ({
   onClose,
   onOpenPdfManual,
 }) => {
-  // Steps 0..8 = Live Match Emulation; Step 9 = Final 7-Warrior Movement Table
-  const TOTAL_STEPS = MATCH_STEPS.length + 1;
+  const TOTAL_STEPS = MATCH_STEPS.length + 1; // 7 live SÍ/NO steps + Step 8 Warrior Table
   const [step, setStep] = useState(0);
   const [selectedWarriorIdx, setSelectedWarriorIdx] = useState(0);
   const [dontShowAgain, setDontShowAgain] = useState(true);
   const [autoPlay, setAutoPlay] = useState(false);
 
-  // Optional auto-broadcast playback
+  useEffect(() => {
+    if (!isOpen) return;
+    setStep(0);
+    setAutoPlay(false);
+  }, [isOpen]);
+
   useEffect(() => {
     if (!isOpen || !autoPlay) return;
     if (step >= TOTAL_STEPS - 1) {
       setAutoPlay(false);
       return;
     }
-    const timer = setTimeout(() => {
+    const timer = window.setTimeout(() => {
       setStep((s) => Math.min(TOTAL_STEPS - 1, s + 1));
-    }, 5200);
-    return () => clearTimeout(timer);
+    }, 6000);
+    return () => window.clearTimeout(timer);
   }, [isOpen, autoPlay, step, TOTAL_STEPS]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose(dontShowAgain);
+      if (e.key === 'ArrowRight') {
+        setAutoPlay(false);
+        setStep((s) => Math.min(TOTAL_STEPS - 1, s + 1));
+      }
+      if (e.key === 'ArrowLeft') {
+        setAutoPlay(false);
+        setStep((s) => Math.max(0, s - 1));
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, dontShowAgain, onClose, TOTAL_STEPS]);
 
   if (!isOpen) return null;
 
-  const isWarriorTableStep = step === MATCH_STEPS.length;
+  const isWarriorTableStep = step === TOTAL_STEPS - 1;
   const currentMatch = !isWarriorTableStep ? MATCH_STEPS[step] : null;
-  const currentWarrior = WARRIOR_ROWS[selectedWarriorIdx] ?? WARRIOR_ROWS[0];
+  const currentWarrior = WARRIOR_ROWS[selectedWarriorIdx];
+  const currentMood: OracleMood = currentMatch ? currentMatch.mood : 'triumph';
+  const moodStyle = MOOD_META[currentMood];
 
-  const activeSpeech = isWarriorTableStep
-    ? currentWarrior.speech
-    : currentMatch?.speech ?? '';
+  const activeSpeech = currentMatch ? currentMatch.speech : currentWarrior.speech;
+  const activeHeading = currentMatch
+    ? currentMatch.tag
+    : `Tabla de Movimientos · ${currentWarrior.name} (${currentWarrior.type})`;
 
-  const activeHeading = isWarriorTableStep
-    ? `Tabla de Movimientos · ${currentWarrior.name} (${currentWarrior.type})`
-    : currentMatch?.tag ?? '';
-
-  // Compute live full-screen SVG board viewport for the active match step
-  const HEX_R = 30;
+  // Full-screen SVG live board emulation
   const renderLiveFullBoard = () => {
     if (!currentMatch) return null;
-    const pts = currentMatch.tiles.map((t) => hexToPt(t.q, t.r, HEX_R));
-    const minX = Math.min(...pts.map((p) => p.x)) - 56;
-    const maxX = Math.max(...pts.map((p) => p.x)) + 56;
-    const minY = Math.min(...pts.map((p) => p.y)) - 56;
-    const maxY = Math.max(...pts.map((p) => p.y)) + 56;
-    const vbW = Math.max(260, maxX - minX);
-    const vbH = Math.max(210, maxY - minY);
-    const cxView = (minX + maxX) / 2;
-    const cyView = (minY + maxY) / 2;
+    const size = 40;
+    const pts = currentMatch.tiles.map((t) => hexToPt(t.q, t.r, size));
+    const xs = pts.map((p) => p.x);
+    const ys = pts.map((p) => p.y);
+    const padX = size * 1.45;
+    const padY = size * 1.45;
+    const minX = Math.min(...xs) - padX;
+    const maxX = Math.max(...xs) + padX;
+    const minY = Math.min(...ys) - padY;
+    const maxY = Math.max(...ys) + padY;
+    const w = maxX - minX;
+    const h = maxY - minY;
 
     return (
-      <div className="relative w-full h-full flex flex-col items-center justify-center px-3 pt-14 pb-[215px] sm:pb-[230px]">
-        {/* Live Match Broadcast Pill */}
-        {currentMatch.highlightText && (
-          <div className="mb-2 px-3.5 py-1 rounded-full bg-slate-950/80 border border-amber-500/40 text-[11px] sm:text-xs font-bold text-amber-200 tracking-wide shadow-lg text-center max-w-[92vw]">
-            {currentMatch.highlightText}
+      <div className="relative w-full h-full flex flex-col items-center justify-center pt-12 pb-[235px] sm:pb-[265px] px-2 sm:px-6">
+        {/* Clear ✅ SÍ / ❌ NO Rule Strip */}
+        <div className="mb-2 flex flex-col items-center gap-1 max-w-xl w-full animate-fade-in">
+          <div className="w-full sm:w-auto px-3 py-1 rounded-full bg-emerald-950/85 border border-emerald-400/50 text-emerald-200 text-[10.5px] sm:text-xs font-bold text-center shadow-lg">
+            {currentMatch.doRule}
           </div>
-        )}
+          <div className="w-full sm:w-auto px-3 py-1 rounded-full bg-red-950/85 border border-red-400/50 text-red-200 text-[10.5px] sm:text-xs font-bold text-center shadow-lg">
+            {currentMatch.dontRule}
+          </div>
+        </div>
 
+        {/* Full-bleed live hexagonal board */}
         <svg
-          viewBox={`${cxView - vbW / 2} ${cyView - vbH / 2} ${vbW} ${vbH}`}
-          className="w-full max-w-[680px] max-h-[54vh] overflow-visible drop-shadow-[0_12px_32px_rgba(0,0,0,0.85)]"
+          key={`board-step-${step}`}
+          viewBox={`${minX.toFixed(1)} ${minY.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`}
+          className="w-full max-w-2xl h-full max-h-[48vh] sm:max-h-[54vh] drop-shadow-[0_14px_34px_rgba(0,0,0,0.88)]"
+          role="img"
+          aria-label={currentMatch.tag}
         >
-          {/* Subtle ambient hex grid backdrop */}
-          {currentMatch.tiles.map((tile, i) => {
-            const { x, y } = hexToPt(tile.q, tile.r, HEX_R);
-            const st = TEAM_STYLES[tile.team];
-            const hasStack = Boolean(tile.stackTop);
-            const topStyle = tile.stackTop ? TEAM_STYLES[tile.stackTop.team] : st;
+          <defs>
+            <style>{`
+              @keyframes sgDashFlow {
+                from { stroke-dashoffset: 24; }
+                to { stroke-dashoffset: 0; }
+              }
+              .sg-live-arrow {
+                animation: sgDashFlow 0.85s linear infinite;
+              }
+              @keyframes sgHexPop {
+                0% { opacity: 0.35; transform: scale(0.95); }
+                100% { opacity: 1; transform: scale(1); }
+              }
+              .sg-hex-enter {
+                transform-box: fill-box;
+                transform-origin: center;
+                animation: sgHexPop 0.35s ease-out both;
+              }
+            `}</style>
+          </defs>
 
+          {/* 1. Hex tiles */}
+          {currentMatch.tiles.map((t, idx) => {
+            const p = pts[idx];
+            const st = TEAM_STYLES[t.team];
+            const hasStack = Boolean(t.stackTop);
+            const topSt = t.stackTop ? TEAM_STYLES[t.stackTop.team] : null;
             return (
-              <g key={`${step}-${tile.q},${tile.r}-${i}`} className="animate-fade-in">
-                {/* Base drop shadow */}
+              <g key={`${t.q},${t.r},${idx}`} className="sg-hex-enter">
+                {t.pulse && (
+                  <polygon
+                    points={hexPoly(p.x, p.y, size * 1.07)}
+                    fill="none"
+                    stroke={t.team === 'bad' ? '#ef4444' : '#fbbf24'}
+                    strokeWidth="2.8"
+                    strokeDasharray="6 4"
+                    opacity="0.92"
+                  />
+                )}
                 <polygon
-                  points={hexPoly(x, y + 4, HEX_R - 1.5)}
-                  fill="#020617"
-                  opacity="0.7"
-                />
-
-                {/* Base Hex */}
-                <polygon
-                  points={hexPoly(x, y, HEX_R - 1.5)}
+                  points={hexPoly(p.x, p.y, size * 0.94)}
                   fill={st.fill}
                   stroke={st.stroke}
-                  strokeWidth={tile.pulse ? '2.8' : '2'}
-                  strokeDasharray={tile.dashed ? '5 3' : undefined}
-                  className={tile.pulse ? 'animate-pulse' : undefined}
+                  strokeWidth={t.dashed ? '2.6' : '2.4'}
+                  strokeDasharray={t.dashed ? '6 4' : undefined}
                 />
 
-                {/* Base Official Piece Icon (if not covered by stack) */}
-                {tile.piece && !hasStack && (
-                  <SvgPieceIcon type={tile.piece} x={x - 16} y={y - 16} size={32} white />
-                )}
-
-                {/* Marker text (+ or ✕) on empty candidate hexes */}
-                {tile.markerText && (
-                  <text
-                    x={x}
-                    y={y + 6}
-                    textAnchor="middle"
-                    fill={tile.team === 'bad' ? '#f87171' : '#4ade80'}
-                    fontSize="16"
-                    fontWeight="900"
-                  >
-                    {tile.markerText}
-                  </text>
-                )}
-
-                {/* Elevated Stacked Piece (e.g. Gigante climbing on top!) */}
-                {tile.stackTop && (
-                  <g transform="translate(0, -7)">
-                    <polygon
-                      points={hexPoly(x, y + 4, HEX_R - 2)}
-                      fill="#020617"
-                      opacity="0.75"
-                    />
-                    <polygon
-                      points={hexPoly(x, y, HEX_R - 2)}
-                      fill={topStyle.fill}
-                      stroke="#fbbf24"
-                      strokeWidth="2.4"
-                    />
-                    <SvgPieceIcon type={tile.stackTop.piece} x={x - 16} y={y - 16} size={32} white />
+                {t.piece && !hasStack && (
+                  <g transform={`translate(${p.x - 19}, ${p.y - 19})`} opacity={t.team === 'ruin' ? 0.78 : 1}>
+                    <SvgPieceIcon type={t.piece} size={38} white />
                   </g>
                 )}
 
-                {/* Corner Badge (e.g. 2, 🔒, ☠️) */}
-                {tile.badge && (
-                  <g transform={`translate(${x + 16}, ${y - 16})`}>
-                    <circle r="10" fill={tile.badge.bg} stroke="#050811" strokeWidth="1.8" />
+                {t.markerText && !t.piece && (
+                  <text
+                    x={p.x}
+                    y={p.y + 7}
+                    textAnchor="middle"
+                    fill={st.stroke}
+                    fontSize="21"
+                    fontWeight="900"
+                    fontFamily="system-ui, sans-serif"
+                  >
+                    {t.markerText}
+                  </text>
+                )}
+
+                {/* Elevated stacked piece (Gigante climbing on top) */}
+                {t.stackTop && topSt && (
+                  <g transform="translate(0, -10)">
+                    <polygon
+                      points={hexPoly(p.x, p.y, size * 0.85)}
+                      fill={topSt.fill}
+                      stroke="#fbbf24"
+                      strokeWidth="3"
+                    />
+                    <g transform={`translate(${p.x - 17}, ${p.y - 17})`}>
+                      <SvgPieceIcon type={t.stackTop.piece} size={34} white />
+                    </g>
+                  </g>
+                )}
+
+                {t.badge && (
+                  <g transform={`translate(${p.x}, ${p.y - size * 0.78})`}>
+                    <rect
+                      x={t.badge.text.length > 4 ? -28 : -19}
+                      y="-10"
+                      width={t.badge.text.length > 4 ? 56 : 38}
+                      height="18"
+                      rx="9"
+                      fill={t.badge.bg}
+                      stroke="#0f172a"
+                      strokeWidth="1.6"
+                    />
                     <text
                       x="0"
-                      y="3.5"
+                      y="3"
                       textAnchor="middle"
                       fill="#ffffff"
                       fontSize="9.5"
                       fontWeight="900"
+                      fontFamily="system-ui, sans-serif"
                     >
-                      {tile.badge.text}
+                      {t.badge.text}
                     </text>
                   </g>
                 )}
@@ -455,48 +589,57 @@ export const OracleTutorialModal: React.FC<OracleTutorialModalProps> = ({
             );
           })}
 
-          {/* Animated Dashed Trajectory Arrows */}
-          {currentMatch.arrows?.map((arr, idx) => {
-            const p1 = hexToPt(arr.from[0], arr.from[1], HEX_R);
-            const p2 = hexToPt(arr.to[0], arr.to[1], HEX_R);
-            const mx = (p1.x + p2.x) / 2;
-            const my = (p1.y + p2.y) / 2 + (arr.curve ?? -28);
-            const dx = p2.x - mx;
-            const dy = p2.y - my;
-            const d = Math.hypot(dx, dy) || 1;
-            const tipX = p2.x - (dx / d) * 10;
-            const tipY = p2.y - (dy / d) * 10;
-            const endX = tipX - (dx / d) * 6;
-            const endY = tipY - (dy / d) * 6;
-            const ang = (Math.atan2(dy, dx) * 180) / Math.PI;
-            const pathD = `M ${p1.x} ${p1.y} Q ${mx} ${my} ${endX} ${endY}`;
+          {/* 2. Animated dashed trajectories with crisp rotated arrowheads */}
+          {(currentMatch.arrows ?? []).map((arr, idx) => {
+            const p1 = hexToPt(arr.from[0], arr.from[1], size);
+            const p2 = hexToPt(arr.to[0], arr.to[1], size);
+            const dx = p2.x - p1.x;
+            const dy = p2.y - p1.y;
+            const dist = Math.hypot(dx, dy) || 1;
+            const nx = -dy / dist;
+            const ny = dx / dist;
+            const curve = arr.curve ?? 0;
+            const mx = (p1.x + p2.x) / 2 + nx * curve;
+            const my = (p1.y + p2.y) / 2 + ny * curve;
+
+            const tx = p2.x - mx;
+            const ty = p2.y - my;
+            const tLen = Math.hypot(tx, ty) || 1;
+            const ux = tx / tLen;
+            const uy = ty / tLen;
+            const endX = p2.x - ux * 11;
+            const endY = p2.y - uy * 11;
+            const angleDeg = (Math.atan2(uy, ux) * 180) / Math.PI;
+            const pathD = `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(
+              1,
+            )} ${endX.toFixed(1)} ${endY.toFixed(1)}`;
 
             return (
-              <g key={`arrow-${step}-${idx}`}>
+              <g key={`arr-${idx}`}>
                 <path
                   d={pathD}
                   fill="none"
-                  stroke="#050811"
-                  strokeWidth="6"
+                  stroke="#020617"
+                  strokeWidth="8"
                   strokeLinecap="round"
-                  opacity="0.72"
+                  opacity="0.88"
                 />
                 <path
                   d={pathD}
                   fill="none"
                   stroke={arr.color}
-                  strokeWidth="3.2"
-                  strokeDasharray="7 5"
+                  strokeWidth="4.2"
+                  strokeDasharray="8 6"
                   strokeLinecap="round"
-                  className="trajectory-arc-flow"
+                  className="sg-live-arrow"
                 />
-                <circle cx={p1.x} cy={p1.y} r="3.6" fill={arr.color} stroke="#050811" strokeWidth="1.2" />
-                <g transform={`translate(${tipX},${tipY}) rotate(${ang})`}>
+                <circle cx={p1.x} cy={p1.y} r="5" fill={arr.color} stroke="#020617" strokeWidth="2" />
+                <g transform={`translate(${endX.toFixed(1)}, ${endY.toFixed(1)}) rotate(${angleDeg.toFixed(1)})`}>
                   <polygon
-                    points="5,0 -9,-6.5 -5,0 -9,6.5"
+                    points="11,0 -7,-7 -3.5,0 -7,7"
                     fill={arr.color}
-                    stroke="#050811"
-                    strokeWidth="1.2"
+                    stroke="#020617"
+                    strokeWidth="2"
                     strokeLinejoin="round"
                   />
                 </g>
@@ -508,11 +651,11 @@ export const OracleTutorialModal: React.FC<OracleTutorialModalProps> = ({
     );
   };
 
-  // Final Step (Step 10): Full 7-Warrior Movement Reference Table right over the arena!
+  // Final Step (Step 8): Interactive 7-Warrior Movement Reference Table
   const renderWarriorReferenceTable = () => (
-    <div className="relative w-full h-full flex flex-col items-center justify-start px-3 sm:px-6 pt-14 pb-[215px] sm:pb-[230px] overflow-y-auto">
+    <div className="relative w-full h-full flex flex-col items-center justify-start px-3 sm:px-6 pt-14 pb-[240px] sm:pb-[265px] overflow-y-auto">
       <div className="w-full max-w-3xl">
-        <div className="flex items-center justify-between gap-2 mb-2.5">
+        <div className="flex items-center justify-between gap-2 mb-2">
           <div>
             <h2 className="text-sm sm:text-lg font-black uppercase tracking-wider text-amber-300">
               Tabla de Movimientos · Los 7 Guerreros
@@ -535,8 +678,22 @@ export const OracleTutorialModal: React.FC<OracleTutorialModalProps> = ({
           )}
         </div>
 
+        {/* Mobile compact portrait banner so hero art is visible on 390px too */}
+        <div className="flex md:hidden items-center gap-2.5 mb-2 p-2 rounded-xl bg-slate-950/90 border border-amber-500/45">
+          <img
+            src={currentWarrior.img}
+            alt={currentWarrior.name}
+            className="w-12 h-12 rounded-lg object-cover object-top border border-amber-400/60 shrink-0"
+          />
+          <div className="min-w-0">
+            <div className="text-xs font-black uppercase text-amber-300">
+              {currentWarrior.name} ({currentWarrior.type}) · {currentWarrior.qty}
+            </div>
+            <div className="text-[11px] text-slate-200 leading-snug">{currentWarrior.summary}</div>
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-[1fr_185px] gap-3 items-start">
-          {/* Interactive 7-Row Movement Table */}
           <div className="rounded-2xl bg-slate-950/90 border border-amber-500/40 overflow-hidden shadow-2xl">
             {WARRIOR_ROWS.map((w, idx) => {
               const active = idx === selectedWarriorIdx;
@@ -563,16 +720,13 @@ export const OracleTutorialModal: React.FC<OracleTutorialModalProps> = ({
                       </span>
                       <span className="text-[10px] font-bold text-amber-400">{w.qty}</span>
                     </div>
-                    <p className="text-[10.5px] sm:text-[11px] text-slate-300 leading-snug">
-                      {w.summary}
-                    </p>
+                    <p className="text-[10.5px] sm:text-[11px] text-slate-300 leading-snug">{w.summary}</p>
                   </div>
                 </button>
               );
             })}
           </div>
 
-          {/* Selected Warrior Portrait Preview (visible on desktop, compact row on mobile) */}
           <div className="hidden md:flex flex-col items-center rounded-2xl bg-slate-950/90 border border-amber-500/45 p-2.5 shadow-2xl">
             <div className="w-full h-56 rounded-xl overflow-hidden border border-amber-500/50 bg-black">
               <img
@@ -595,16 +749,66 @@ export const OracleTutorialModal: React.FC<OracleTutorialModalProps> = ({
       className="fixed inset-0 z-[70] overflow-hidden select-none animate-fade-in"
       style={{
         background:
-          'radial-gradient(circle at 50% 35%, rgba(30, 41, 75, 0.55) 0%, rgba(5, 8, 18, 0.96) 62%, #02040a 100%)',
+          'radial-gradient(circle at 50% 34%, rgba(30, 41, 75, 0.52) 0%, rgba(5, 8, 18, 0.96) 62%, #02040a 100%)',
       }}
     >
-      {/* MINIMAL FLOATING TOP BAR (Progress + Auto + Skip — NO modal box!) */}
-      <div className="fixed top-0 inset-x-0 z-30 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 bg-gradient-to-b from-black/80 via-black/45 to-transparent">
+      {/* Contextual Oracle Animations */}
+      <style>{`
+        @keyframes oracleGuideFloat {
+          0%, 100% { transform: scaleX(-1) translateY(0px) rotate(0deg); }
+          50% { transform: scaleX(-1) translateY(-7px) rotate(-1.5deg); }
+        }
+        @keyframes oracleWarningShake {
+          0% { transform: scaleX(-1) translateX(0px) scale(1); }
+          15% { transform: scaleX(-1) translateX(-5px) rotate(-3deg) scale(1.04); }
+          30% { transform: scaleX(-1) translateX(5px) rotate(3deg) scale(1.04); }
+          45% { transform: scaleX(-1) translateX(-3px) rotate(-2deg) scale(1.02); }
+          60%, 100% { transform: scaleX(-1) translateY(-5px) rotate(0deg) scale(1); }
+        }
+        @keyframes oracleCastSweep {
+          0%, 100% { transform: scaleX(-1) translate(0px, 0px) rotate(0deg); }
+          40% { transform: scaleX(-1) translate(-6px, -8px) rotate(-3deg) scale(1.04); }
+          70% { transform: scaleX(-1) translate(-2px, -3px) rotate(-1deg) scale(1.02); }
+        }
+        @keyframes oracleActionLunge {
+          0% { transform: scaleX(-1) translate(0px, 0px) scale(1); }
+          30% { transform: scaleX(-1) translate(-10px, -10px) rotate(-4deg) scale(1.07); }
+          65% { transform: scaleX(-1) translate(-3px, -4px) rotate(-1deg) scale(1.02); }
+          100% { transform: scaleX(-1) translate(0px, 0px) scale(1); }
+        }
+        @keyframes oraclePowerRise {
+          0%, 100% { transform: scaleX(-1) translateY(0px) scale(1); }
+          50% { transform: scaleX(-1) translateY(-11px) scale(1.06); }
+        }
+        @keyframes oracleDramaticPulse {
+          0%, 100% { transform: scaleX(-1) translateY(0px) scale(1.02); }
+          25% { transform: scaleX(-1) translate(-4px, -6px) scale(1.08); }
+          55% { transform: scaleX(-1) translateY(-3px) scale(1.04); }
+        }
+        @keyframes oracleMysticHover {
+          0%, 100% { transform: scaleX(-1) translateY(0px) rotate(1deg); }
+          50% { transform: scaleX(-1) translateY(-10px) rotate(-2deg) scale(1.03); }
+        }
+        @keyframes runeOrbit {
+          0%, 100% { transform: translateY(0px) scale(0.95); opacity: 0.55; }
+          50% { transform: translateY(-12px) scale(1.18); opacity: 1; }
+        }
+        .oracle-anim-guide { animation: oracleGuideFloat 3.4s ease-in-out infinite; }
+        .oracle-anim-warning { animation: oracleWarningShake 2.1s ease-in-out infinite; }
+        .oracle-anim-cast { animation: oracleCastSweep 2.6s ease-in-out infinite; }
+        .oracle-anim-action { animation: oracleActionLunge 2.2s ease-in-out infinite; }
+        .oracle-anim-power { animation: oraclePowerRise 2.8s ease-in-out infinite; }
+        .oracle-anim-dramatic { animation: oracleDramaticPulse 2.0s ease-in-out infinite; }
+        .oracle-anim-mystic { animation: oracleMysticHover 3.8s ease-in-out infinite; }
+        .oracle-rune-float { animation: runeOrbit 2.4s ease-in-out infinite; }
+      `}</style>
+
+      {/* MINIMAL FLOATING TOP BAR */}
+      <div className="fixed top-0 inset-x-0 z-30 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 bg-gradient-to-b from-black/85 via-black/45 to-transparent">
         <div className="flex items-center gap-2">
           <span className="text-[11px] sm:text-xs font-black uppercase tracking-widest text-amber-300">
             ✨ {step + 1} / {TOTAL_STEPS}
           </span>
-          {/* Clickable progress dots */}
           <div className="flex items-center gap-1">
             {Array.from({ length: TOTAL_STEPS }).map((_, idx) => (
               <button
@@ -651,39 +855,82 @@ export const OracleTutorialModal: React.FC<OracleTutorialModalProps> = ({
         </div>
       </div>
 
-      {/* FULL-SCREEN LIVE BOARD EMULATION OR FINAL 7-WARRIOR TABLE */}
+      {/* FULL-SCREEN LIVE BOARD OR WARRIOR TABLE */}
       {isWarriorTableStep ? renderWarriorReferenceTable() : renderLiveFullBoard()}
 
-      {/* BOTTOM COMMENTATOR OVERLAY: ORACLE FACING RIGHT + POINTED SPEECH BUBBLE (NO MODAL BOX!) */}
-      <div className="fixed bottom-0 inset-x-0 z-30 pointer-events-none bg-gradient-to-t from-black via-black/85 to-transparent pt-6 pb-3 px-2.5 sm:px-6">
-        <div className="max-w-4xl mx-auto flex items-end gap-2 sm:gap-4">
+      {/* PROMINENT ANIMATED ORACLE COMMENTATOR + SPEECH BUBBLE */}
+      <div className="fixed bottom-0 inset-x-0 z-30 pointer-events-none bg-gradient-to-t from-black via-black/90 to-transparent pt-8 pb-3 px-2 sm:px-6">
+        <div className="max-w-4xl mx-auto flex items-end gap-1.5 sm:gap-4">
+          {/* LARGE, PROMINENT, ANIMATED ORACLE FACING RIGHT */}
+          <div
+            key={`oracle-mood-${step}`}
+            className="relative shrink-0 w-32 h-44 sm:w-48 sm:h-64 -mb-3 -ml-1 sm:ml-0 pointer-events-none flex items-end justify-center"
+          >
+            {/* Dynamic magical aura behind Oracle */}
+            <div
+              className="absolute inset-x-2 bottom-4 top-6 rounded-full blur-2xl opacity-75 transition-all duration-500"
+              style={{
+                background: `radial-gradient(circle, ${moodStyle.glow} 0%, transparent 72%)`,
+              }}
+              aria-hidden="true"
+            />
 
-          {/* ORACLE CHARACTER ON BOTTOM-LEFT, MIRRORED TO FACE RIGHT TOWARD HER SPEECH BUBBLE & BOARD */}
-          <div className="relative shrink-0 w-24 h-32 sm:w-36 sm:h-48 -mb-2 pointer-events-none">
+            {/* Floating contextual runes around her hands */}
+            <span
+              className="oracle-rune-float absolute right-1 top-6 text-amber-300 text-sm sm:text-base font-black drop-shadow-[0_0_8px_rgba(251,191,36,0.9)]"
+              style={{ animationDelay: '0s' }}
+              aria-hidden="true"
+            >
+              {moodStyle.runes[0]}
+            </span>
+            <span
+              className="oracle-rune-float absolute right-5 top-16 text-amber-200 text-xs sm:text-sm font-black drop-shadow-[0_0_8px_rgba(251,191,36,0.9)]"
+              style={{ animationDelay: '0.6s' }}
+              aria-hidden="true"
+            >
+              {moodStyle.runes[1]}
+            </span>
+            <span
+              className="oracle-rune-float absolute left-2 top-10 text-amber-300/90 text-xs sm:text-sm font-black drop-shadow-[0_0_8px_rgba(251,191,36,0.9)]"
+              style={{ animationDelay: '1.2s' }}
+              aria-hidden="true"
+            >
+              {moodStyle.runes[2]}
+            </span>
+
+            {/* Oracle Character Sprite (mirrored via keyframe scaleX(-1) to face RIGHT + contextual motion) */}
             <img
               src="/assets/tutorial/oracle_weaver.webp"
               alt="El Oráculo de las Ruinas"
-              className="w-full h-full object-contain object-bottom -scale-x-100 drop-shadow-[0_0_24px_rgba(245,158,11,0.45)]"
+              className={`relative z-10 w-full h-full object-contain object-bottom ${moodStyle.animClass}`}
               style={{
+                filter: `drop-shadow(0 0 18px ${moodStyle.glow})`,
                 WebkitMaskImage:
-                  'radial-gradient(ellipse 82% 86% at 50% 48%, black 60%, transparent 100%)',
+                  'radial-gradient(ellipse 76% 84% at 50% 48%, black 56%, transparent 98%)',
                 maskImage:
-                  'radial-gradient(ellipse 82% 86% at 50% 48%, black 60%, transparent 100%)',
+                  'radial-gradient(ellipse 76% 84% at 50% 48%, black 56%, transparent 98%)',
               }}
             />
+
+            {/* Action Mood Tag beneath Oracle */}
+            <div className="absolute bottom-1 left-1/2 -translate-x-1/2 z-20 whitespace-nowrap px-2 py-0.5 rounded-full bg-slate-950/90 border border-amber-400/60 text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-amber-200 shadow-lg">
+              {moodStyle.badge}
+            </div>
           </div>
 
-          {/* COMMENTATOR SPEECH BUBBLE + CONTROLS ON THE RIGHT */}
+          {/* POINTED COMIC SPEECH BUBBLE + CONTROLS */}
           <div className="pointer-events-auto flex-1 min-w-0 flex flex-col gap-2">
-            {/* Pointed Comic Speech Bubble */}
-            <div className="relative rounded-2xl bg-slate-950/92 backdrop-blur-md border-2 border-amber-400/70 px-3.5 py-2.5 sm:px-4 sm:py-3 shadow-[0_10px_35px_rgba(0,0,0,0.85)]">
-              {/* Pointer tail toward the Oracle on the left */}
+            <div
+              key={`bubble-${step}-${selectedWarriorIdx}`}
+              className={`relative rounded-2xl bg-slate-950/94 backdrop-blur-md border-2 ${moodStyle.border} px-3 py-2.5 sm:px-4 sm:py-3 shadow-[0_10px_35px_rgba(0,0,0,0.88)] animate-fade-in`}
+            >
+              {/* Speech bubble tail pointing left to the Oracle */}
               <div
-                className="absolute -left-2.5 bottom-7 w-0 h-0 border-y-[8px] border-y-transparent border-r-[10px] border-r-amber-400/70"
+                className="absolute -left-2.5 bottom-10 w-0 h-0 border-y-[8px] border-y-transparent border-r-[10px] border-r-amber-400/80"
                 aria-hidden="true"
               />
               <div
-                className="absolute -left-[7px] bottom-7 w-0 h-0 border-y-[6px] border-y-transparent border-r-[8px] border-r-slate-950"
+                className="absolute -left-[7px] bottom-10 w-0 h-0 border-y-[6px] border-y-transparent border-r-[8px] border-r-slate-950"
                 aria-hidden="true"
               />
 
@@ -695,7 +942,6 @@ export const OracleTutorialModal: React.FC<OracleTutorialModalProps> = ({
               </p>
             </div>
 
-            {/* Clean Navigation Controls */}
             <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
               <label className="flex items-center gap-1.5 text-[10.5px] sm:text-[11px] text-slate-400 hover:text-slate-200 cursor-pointer select-none">
                 <input
