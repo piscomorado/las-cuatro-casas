@@ -7,6 +7,8 @@ import {
   HOUSE_LABELS,
   PlayerProgress,
   getHouseRank,
+  exportProgressCode,
+  importProgressCode,
 } from '../utils/playerProgress';
 
 export interface GrimoireModalProps {
@@ -14,6 +16,7 @@ export interface GrimoireModalProps {
   onClose: () => void;
   progress: PlayerProgress;
   onOpenDaily?: () => void;
+  onProgressImported?: (next: PlayerProgress) => void;
 }
 
 const HOUSE_COLORS: Record<House, { bar: string; badge: string; border: string; text: string }> = {
@@ -64,11 +67,37 @@ export const GrimoireModal: React.FC<GrimoireModalProps> = ({
   onClose,
   progress,
   onOpenDaily,
+  onProgressImported,
 }) => {
   const [tab, setTab] = useState<'fatalities' | 'mastery'>('fatalities');
   const [previewEntry, setPreviewEntry] = useState<FatalityEntry | null>(null);
+  const [generatedCode, setGeneratedCode] = useState<string | null>(null);
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [importInput, setImportInput] = useState('');
+  const [importFeedback, setImportFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
 
   if (!isOpen) return null;
+
+  const handleGenerateAndCopyCode = () => {
+    const code = exportProgressCode(progress);
+    setGeneratedCode(code);
+    try {
+      navigator.clipboard?.writeText(code);
+    } catch {}
+    setCopiedCode(true);
+    window.setTimeout(() => setCopiedCode(false), 2600);
+  };
+
+  const handleImportCode = () => {
+    const res = importProgressCode(importInput);
+    if (res.ok) {
+      onProgressImported?.(res.progress);
+      setImportInput('');
+      setImportFeedback({ ok: true, msg: '✅ ¡Progreso cargado y fusionado con éxito!' });
+    } else {
+      setImportFeedback({ ok: false, msg: `❌ ${res.error}` });
+    }
+  };
 
   const unlockedSet = new Set(progress.unlockedFatalities);
   const unlockedCount = unlockedSet.size;
@@ -271,6 +300,60 @@ export const GrimoireModal: React.FC<GrimoireModalProps> = ({
                     </div>
                   );
                 })}
+              </div>
+
+              {/* Serverless Backup / Transfer Code Panel */}
+              <div className="rounded-xl bg-slate-900/90 border border-sky-500/40 p-3.5 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-sky-300">
+                      💾 Código de Respaldo (Sin Login)
+                    </h3>
+                    <p className="text-[11px] text-slate-400">
+                      Guarda tu progreso o pásalo de tu celular al computador en 1 clic.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleGenerateAndCopyCode}
+                    className="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-black uppercase tracking-wider shadow-lg cursor-pointer transition-all active:scale-95"
+                  >
+                    {copiedCode ? '✅ ¡Código Copiado!' : '📋 Crear y Copiar Código'}
+                  </button>
+                </div>
+
+                {generatedCode && (
+                  <div className="rounded-lg bg-slate-950 border border-sky-500/40 px-3 py-2 font-mono text-[10.5px] text-sky-200 break-all select-all">
+                    {generatedCode}
+                  </div>
+                )}
+
+                <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                  <input
+                    type="text"
+                    value={importInput}
+                    onChange={(e) => {
+                      setImportInput(e.target.value);
+                      if (importFeedback) setImportFeedback(null);
+                    }}
+                    placeholder="Pega aquí tu código SG1-..."
+                    className="flex-1 rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-400 outline-none px-3 py-2 text-xs text-slate-100 font-mono placeholder:text-slate-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleImportCode}
+                    disabled={!importInput.trim()}
+                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 text-white text-xs font-black uppercase tracking-wider cursor-pointer disabled:cursor-not-allowed transition-colors"
+                  >
+                    📥 Cargar Código
+                  </button>
+                </div>
+
+                {importFeedback && (
+                  <p className={`text-[11px] font-bold ${importFeedback.ok ? 'text-emerald-300' : 'text-red-300'}`}>
+                    {importFeedback.msg}
+                  </p>
+                )}
               </div>
             </div>
           )}

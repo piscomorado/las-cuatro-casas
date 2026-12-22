@@ -1260,6 +1260,7 @@ export const App: React.FC = () => {
         onClose={() => setIsGrimoireOpen(false)}
         progress={playerProgress}
         onOpenDaily={() => setIsDailyOpen(true)}
+        onProgressImported={(next) => setPlayerProgress(next)}
       />
 
       {/* Daily Tactical 6/6 Puzzle */}

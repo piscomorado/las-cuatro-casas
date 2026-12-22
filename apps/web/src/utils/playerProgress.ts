@@ -303,3 +303,103 @@ export function buildWhatsAppShareText(opts: {
   }
   return `🔥 SAVAGE GODS · ¡Qué batalla brutal con ${houseName}! (${opts.turns} jugadas · ${opts.title}).\n¿Te atreves a una revancha? 👉 https://web-rho-khaki-68.vercel.app/`;
 }
+
+// ============================================================================
+// SERVERLESS BACKUP / TRANSFER CODE (SG1-<base64url>-<checksum>)
+// ============================================================================
+function quickChecksum(str: string): string {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return (h % 1679616).toString(36).toUpperCase().padStart(4, '0');
+}
+
+export function exportProgressCode(p: PlayerProgress): string {
+  const compact = {
+    f: p.unlockedFatalities,
+    x: [p.houseXp.red, p.houseXp.blue, p.houseXp.green, p.houseXp.amber],
+    w: [p.houseWins.red, p.houseWins.blue, p.houseWins.green, p.houseWins.amber],
+    m: p.totalMatches,
+    tw: p.totalWins,
+    ws: p.winStreak,
+    bws: p.bestWinStreak,
+    os: p.oracleSeal ? 1 : 0,
+    d: p.dailySolvedDates.slice(-30),
+    ds: p.dailyStreak,
+    dbs: p.dailyBestStreak,
+  };
+  const json = JSON.stringify(compact);
+  const b64 = btoa(unescape(encodeURIComponent(json)))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+  const sig = quickChecksum(b64);
+  return `SG1-${b64}-${sig}`;
+}
+
+export function importProgressCode(
+  rawCode: string
+): { ok: true; progress: PlayerProgress } | { ok: false; error: string } {
+  const trimmed = rawCode.trim();
+  const match = /^SG1-([A-Za-z0-9_-]+)-([A-Z0-9]{4})$/i.exec(trimmed);
+  if (!match) {
+    return { ok: false, error: 'Formato inválido. El código debe empezar por SG1-...' };
+  }
+  const b64 = match[1]!;
+  const sig = match[2]!.toUpperCase();
+  if (quickChecksum(b64) !== sig) {
+    return { ok: false, error: 'El código está incompleto o alterado. Verifícalo e intenta de nuevo.' };
+  }
+
+  try {
+    const padded = b64.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((b64.length + 3) % 4);
+    const json = decodeURIComponent(escape(atob(padded)));
+    const d = JSON.parse(json);
+    const current = loadPlayerProgress();
+
+    const mergedFatalities = Array.from(
+      new Set([...current.unlockedFatalities, ...(Array.isArray(d.f) ? d.f : [])])
+    ).filter((id): id is string => typeof id === 'string');
+
+    const mergedDates = Array.from(
+      new Set([...current.dailySolvedDates, ...(Array.isArray(d.d) ? d.d : [])])
+    )
+      .filter((dt): dt is string => typeof dt === 'string')
+      .sort();
+
+    const xArr = Array.isArray(d.x) ? d.x : [0, 0, 0, 0];
+    const wArr = Array.isArray(d.w) ? d.w : [0, 0, 0, 0];
+
+    const merged: PlayerProgress = {
+      unlockedFatalities: mergedFatalities,
+      houseXp: {
+        red: Math.max(current.houseXp.red, Number(xArr[0]) || 0),
+        blue: Math.max(current.houseXp.blue, Number(xArr[1]) || 0),
+        green: Math.max(current.houseXp.green, Number(xArr[2]) || 0),
+        amber: Math.max(current.houseXp.amber, Number(xArr[3]) || 0),
+      },
+      houseWins: {
+        red: Math.max(current.houseWins.red, Number(wArr[0]) || 0),
+        blue: Math.max(current.houseWins.blue, Number(wArr[1]) || 0),
+        green: Math.max(current.houseWins.green, Number(wArr[2]) || 0),
+        amber: Math.max(current.houseWins.amber, Number(wArr[3]) || 0),
+      },
+      totalMatches: Math.max(current.totalMatches, Number(d.m) || 0),
+      totalWins: Math.max(current.totalWins, Number(d.tw) || 0),
+      winStreak: Math.max(current.winStreak, Number(d.ws) || 0),
+      bestWinStreak: Math.max(current.bestWinStreak, Number(d.bws) || 0),
+      oracleSeal: current.oracleSeal || Boolean(d.os),
+      dailySolvedDates: mergedDates,
+      dailyStreak: Math.max(current.dailyStreak, Number(d.ds) || 0),
+      dailyBestStreak: Math.max(current.dailyBestStreak, Number(d.dbs) || 0),
+      dailyShieldUsedDate: current.dailyShieldUsedDate,
+    };
+
+    savePlayerProgress(merged);
+    return { ok: true, progress: merged };
+  } catch {
+    return { ok: false, error: 'No se pudo leer el código de progreso.' };
+  }
+}
