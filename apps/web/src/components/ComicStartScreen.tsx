@@ -153,7 +153,7 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
 
               {/* Dynamic Vignette / Comic Tint */}
               <div
-                className={`absolute inset-0 bg-gradient-to-t ${house.bgGradient} transition-opacity duration-300 ${
+                className={`absolute inset-0 bg-gradient-to-t ${house.bgGradient} transition-opacity duration-300 pointer-events-none ${
                   active ? 'opacity-75 group-hover:opacity-55' : 'opacity-95'
                 }`}
               />
@@ -292,7 +292,7 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
               <button
                 onClick={handleCopyInvite}
                 title="Invita a tus amigos a jugar Online"
-                className="sm:ml-1 px-2.5 sm:px-3 py-1.5 rounded-lg border border-sky-500/40 bg-sky-950/40 hover:bg-sky-900/60 text-sky-300 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm"
+                className="sm:ml-1 px-3 py-2 min-h-[40px] rounded-lg border border-sky-500/40 bg-sky-950/40 hover:bg-sky-900/60 text-sky-300 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm"
               >
                 <span>📋</span>
                 <span className="whitespace-nowrap">
@@ -305,7 +305,7 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
                 <button
                   onClick={onOpenTutorial}
                   title="Aprende a jugar con El Oráculo de las Ruinas"
-                  className="px-2.5 sm:px-3 py-1.5 rounded-lg border border-purple-400/50 bg-purple-950/50 hover:bg-purple-900/60 text-purple-200 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
+                  className="px-3 py-2 min-h-[40px] rounded-lg border border-purple-400/50 bg-purple-950/50 hover:bg-purple-900/60 text-purple-200 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
                 >
                   <span>✨</span>
                   <span className="whitespace-nowrap">Cómo Jugar</span>
@@ -317,7 +317,7 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
                 <button
                   onClick={onOpenManual}
                   title="Ver y descargar el Manual Oficial Ilustrado"
-                  className="px-2.5 sm:px-3 py-1.5 rounded-lg border border-amber-500/50 bg-amber-950/45 hover:bg-amber-900/60 text-amber-300 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
+                  className="px-3 py-2 min-h-[40px] rounded-lg border border-amber-500/50 bg-amber-950/45 hover:bg-amber-900/60 text-amber-300 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
                 >
                   <span>📖</span>
                   <span className="whitespace-nowrap">Manual</span>

@@ -43,7 +43,7 @@ export const App: React.FC = () => {
   // Game setup configuration
   const [hasStartedGame, setHasStartedGame] = useState(false);
   const [numHouses, setNumHouses] = useState<2 | 3 | 4>(4);
-  const [gameMode, setGameMode] = useState<'pvp' | 'bot'>('pvp');
+  const [gameMode, setGameMode] = useState<'pvp' | 'bot'>('bot');
   const [humanHouse, setHumanHouse] = useState<House>('red');
   const [botDifficulty, setBotDifficulty] = useState<BotDifficulty>('medium');
   const [isManualOpen, setIsManualOpen] = useState(false);

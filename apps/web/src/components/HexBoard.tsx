@@ -630,17 +630,21 @@ export const HexBoard: React.FC<HexBoardProps> = ({
     const boardW = Math.max(HEX_SIZE * 3, maxX - minX + padX * 2);
     const boardH = Math.max(HEX_SIZE * 3, maxY - minY + padY * 2);
 
-    const availW = Math.max(120, rect.width - 24);
-    const availH = Math.max(120, rect.height - 24);
+    // Reserve safe vertical margins for top HUD & bottom HandTray so lowest hexes never tuck behind the tray
+    const topInset = 56;
+    const bottomInset = rect.width < 640 ? 175 : 135;
+    const availW = Math.max(120, rect.width - 28);
+    const availH = Math.max(120, rect.height - topInset - bottomInset);
     const targetZoom = Math.min(Math.max(Math.min(availW / boardW, availH / boardH), MIN_ZOOM), 1.05);
 
     const centerX = (minX + maxX) / 2;
     const centerY = (minY + maxY) / 2;
+    const safeCenterY = topInset + availH / 2;
 
     setZoom(targetZoom);
     setPan({
       x: rect.width / 2 - centerX * targetZoom,
-      y: rect.height / 2 - centerY * targetZoom,
+      y: safeCenterY - centerY * targetZoom,
     });
   };
 

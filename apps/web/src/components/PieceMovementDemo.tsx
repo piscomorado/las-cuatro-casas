@@ -517,8 +517,8 @@ export const PieceMovementDemo: React.FC<PieceMovementDemoProps> = ({
 
   return (
     <div className="flex flex-col gap-4 w-full">
-      {/* Piece Selector Pills */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-thin scrollbar-thumb-slate-700">
+      {/* Piece Selector Pills (wraps cleanly on desktop so all 7 warriors are visible without horizontal clipping) */}
+      <div className="flex items-center gap-1.5 overflow-x-auto sm:overflow-visible sm:flex-wrap sm:justify-center pb-1 scrollbar-thin scrollbar-thumb-slate-700">
         {PIECES_LIST.map((p) => {
           const isSelected = selectedPiece === p.code;
           return (

@@ -31,6 +31,16 @@ const PIECE_NAMES: Record<PieceType, string> = {
   NI: 'Nigromante',
 };
 
+const PIECE_SHORT_LABELS: Record<PieceType, string> = {
+  SO: 'Soberano',
+  EX: 'Explor.',
+  CZ: 'Cazador',
+  BS: 'Bestia',
+  GI: 'Gigante',
+  HE: 'Hechic.',
+  NI: 'Nigrom.',
+};
+
 const CANONICAL_PIECE_ORDER: PieceType[] = ['SO', 'EX', 'CZ', 'BS', 'GI', 'HE', 'NI'];
 
 export const HandTray: React.FC<HandTrayProps> = ({
@@ -132,26 +142,31 @@ export const HandTray: React.FC<HandTrayProps> = ({
               onClick={() => {
                 if (piece) onSelectPiece(piece);
               }}
-              className={`relative flex items-center gap-2 px-3 py-2 rounded-xl border text-left transition-all flex-shrink-0 min-w-[72px] sm:min-w-[80px] ${
+              className={`relative flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border text-left transition-all flex-shrink-0 min-w-[78px] sm:min-w-[92px] ${
                 isSelected
                   ? 'bg-white text-slate-900 border-white font-bold shadow-lg scale-105'
                   : isExhausted
-                  ? 'bg-slate-900/30 border-slate-800/40 text-slate-600 cursor-not-allowed opacity-35'
+                  ? 'bg-slate-900/55 border-slate-700/70 text-slate-400 cursor-not-allowed opacity-65'
                   : isDisabled
-                  ? 'bg-slate-900/60 border-slate-800 text-slate-500 cursor-not-allowed opacity-40'
-                  : 'bg-slate-900/80 border-slate-700 text-slate-200 hover:border-slate-400 hover:bg-slate-800 active:scale-95 cursor-pointer shadow-sm'
+                  ? 'bg-slate-900/65 border-slate-700/80 text-slate-400 cursor-not-allowed opacity-60'
+                  : 'bg-slate-900/85 border-slate-700 text-slate-100 hover:border-slate-400 hover:bg-slate-800 active:scale-95 cursor-pointer shadow-sm'
               }`}
               title={`${PIECE_NAMES[type]} (${count} disponibles)`}
             >
-              <PieceIcon type={type} size={22} white={!isSelected && !isExhausted} />
-              <span className={`text-xs font-semibold ${isExhausted ? 'text-slate-600 line-through' : ''}`}>{type}</span>
+              <PieceIcon type={type} size={22} white={!isSelected} className={isExhausted ? 'opacity-60' : ''} />
+              <div className="flex flex-col leading-none">
+                <span className={`text-xs font-bold ${isExhausted ? 'text-slate-400 line-through' : ''}`}>{type}</span>
+                <span className={`text-[9px] font-medium mt-0.5 ${isSelected ? 'text-slate-600' : 'text-slate-400'}`}>
+                  {PIECE_SHORT_LABELS[type]}
+                </span>
+              </div>
               <span
-                className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ml-auto ${
                   isSelected
                     ? 'bg-slate-900 text-white'
                     : isExhausted
-                    ? 'bg-slate-900/60 text-slate-600'
-                    : 'bg-slate-800 text-slate-300'
+                    ? 'bg-slate-800/90 text-slate-400'
+                    : 'bg-slate-800 text-slate-200'
                 }`}
               >
                 {count}
