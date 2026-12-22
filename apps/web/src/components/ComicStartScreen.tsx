@@ -20,6 +20,10 @@ interface ComicStartScreenProps {
   onOpenOnlineModal?: () => void;
   onOpenManual?: () => void;
   onOpenTutorial?: () => void;
+  onOpenGrimoire?: () => void;
+  onOpenDaily?: () => void;
+  unlockedFatalitiesCount?: number;
+  dailySolvedToday?: boolean;
   isInitialScreen?: boolean;
   onClose?: () => void;
 }
@@ -96,6 +100,10 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
   onOpenOnlineModal,
   onOpenManual,
   onOpenTutorial,
+  onOpenGrimoire,
+  onOpenDaily,
+  unlockedFatalitiesCount = 0,
+  dailySolvedToday = false,
   isInitialScreen = true,
   onClose,
 }) => {
@@ -321,6 +329,36 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
                 >
                   <span>📖</span>
                   <span className="whitespace-nowrap">Manual</span>
+                </button>
+              )}
+
+              {/* Daily Tactical 6/6 Puzzle */}
+              {onOpenDaily && (
+                <button
+                  onClick={onOpenDaily}
+                  title="Resuelve el Reto Diario 6/6 del Oráculo"
+                  className={`px-3 py-2 min-h-[40px] rounded-lg border text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer ${
+                    dailySolvedToday
+                      ? 'border-emerald-500/40 bg-emerald-950/40 text-emerald-300 hover:bg-emerald-900/50'
+                      : 'border-emerald-400/70 bg-emerald-900/55 text-emerald-100 hover:bg-emerald-800/70 animate-pulse'
+                  }`}
+                >
+                  <span>🔥</span>
+                  <span className="whitespace-nowrap">
+                    {dailySolvedToday ? 'Reto Diario ✓' : 'Reto Diario'}
+                  </span>
+                </button>
+              )}
+
+              {/* 24 Fatalities Grimoire & House Mastery */}
+              {onOpenGrimoire && (
+                <button
+                  onClick={onOpenGrimoire}
+                  title="Explora las 24 Fatalities y tu Maestría de Casas"
+                  className="px-3 py-2 min-h-[40px] rounded-lg border border-orange-400/50 bg-orange-950/45 hover:bg-orange-900/60 text-orange-200 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
+                >
+                  <span>🏆</span>
+                  <span className="whitespace-nowrap">Grimorio ({unlockedFatalitiesCount}/24)</span>
                 </button>
               )}
             </div>

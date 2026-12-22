@@ -27,6 +27,19 @@ import { LoadingScreen } from './components/LoadingScreen';
 import { FinalVictoryOverlay } from './components/FinalVictoryOverlay';
 import { DefeatOverlay } from './components/DefeatOverlay';
 import { OracleTutorialModal } from './components/OracleTutorialModal';
+import { GrimoireModal } from './components/GrimoireModal';
+import { DailyChallengeModal } from './components/DailyChallengeModal';
+import {
+  loadPlayerProgress,
+  grantOracleSeal,
+  unlockFatality,
+  recordDailySolved,
+  computeAndRecordMatchOutcome,
+  isTodayDailySolved,
+  PlayerProgress,
+  MatchTacticalSummary,
+  FatalityEntry,
+} from './utils/playerProgress';
 import { hexToPixel, HEX_SIZE } from './utils/hexMath';
 import { sounds } from './utils/soundEffects';
 import { OnlineMultiplayerManager, OnlineRole, PlayerInfo } from './utils/onlineMultiplayer';
@@ -48,6 +61,12 @@ export const App: React.FC = () => {
   const [botDifficulty, setBotDifficulty] = useState<BotDifficulty>('medium');
   const [isManualOpen, setIsManualOpen] = useState(false);
   const [isOracleTutorialOpen, setIsOracleTutorialOpen] = useState(false);
+  const [isGrimoireOpen, setIsGrimoireOpen] = useState(false);
+  const [isDailyOpen, setIsDailyOpen] = useState(false);
+  const [playerProgress, setPlayerProgress] = useState<PlayerProgress>(() => loadPlayerProgress());
+  const [matchSummary, setMatchSummary] = useState<MatchTacticalSummary | null>(null);
+  const lastUnlockedFatalityRef = useRef<FatalityEntry | null>(null);
+  const recordedMatchIdRef = useRef<string | null>(null);
   const [isSetupOpen, setIsSetupOpen] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -590,6 +609,47 @@ export const App: React.FC = () => {
   );
   const gameStateRef = useRef(gameState);
   gameStateRef.current = gameState;
+
+  // Automatically unlock Fatalities in the 24/24 Grimoire whenever a real 6/6 Fatality executes
+  useEffect(() => {
+    if (!clashEvent?.isFatal || !clashEvent.attackerType || !clashEvent.targetHouse) return;
+    const { progress, isNew, entry } = unlockFatality(clashEvent.attackerType, clashEvent.targetHouse);
+    setPlayerProgress(progress);
+    if (isNew && entry) {
+      lastUnlockedFatalityRef.current = entry;
+    }
+  }, [clashEvent?.id]);
+
+  // Record match outcome & Tactical Summary once per match when Victory or Defeat triggers
+  useEffect(() => {
+    const matchKey = `${gameState.id}-${gameState.status}-${defeatedBannerHouse ?? 'none'}`;
+    if (showFinalVictory && gameState.status === 'finished' && gameState.winner) {
+      if (recordedMatchIdRef.current === `${gameState.id}-win`) return;
+      recordedMatchIdRef.current = `${gameState.id}-win`;
+      const focusHouse = gameMode === 'bot' ? humanHouse : gameState.winner;
+      const didWin = gameState.winner === focusHouse;
+      const { progress, summary } = computeAndRecordMatchOutcome(
+        gameState,
+        focusHouse,
+        didWin,
+        lastUnlockedFatalityRef.current
+      );
+      setPlayerProgress(progress);
+      setMatchSummary(summary);
+      lastUnlockedFatalityRef.current = null;
+    } else if (defeatedBannerHouse && !showFinalVictory) {
+      if (recordedMatchIdRef.current === matchKey) return;
+      recordedMatchIdRef.current = matchKey;
+      const { progress, summary } = computeAndRecordMatchOutcome(
+        gameState,
+        defeatedBannerHouse,
+        false,
+        lastUnlockedFatalityRef.current
+      );
+      setPlayerProgress(progress);
+      setMatchSummary(summary);
+    }
+  }, [showFinalVictory, defeatedBannerHouse, gameState.status, gameState.winner, gameState.id]);
   const [selectedPiece, setSelectedPiece] = useState<Piece | null>(null);
   const isBotThinking = useRef(false);
 
@@ -860,6 +920,45 @@ export const App: React.FC = () => {
 
                 <button
                   onClick={() => {
+                    setIsDailyOpen(true);
+                    setIsMenuOpen(false);
+                  }}
+                  className="w-full px-3 py-2.5 rounded-xl hover:bg-emerald-950/50 text-left text-xs font-bold text-emerald-300 flex items-center justify-between transition-colors"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-base">🔥</span>
+                    <div className="flex flex-col">
+                      <span>Reto Diario 6/6</span>
+                      <span className="text-[10px] text-slate-400 font-normal">
+                        Racha: {playerProgress.dailyStreak} días
+                      </span>
+                    </div>
+                  </div>
+                  {!isTodayDailySolved(playerProgress) && (
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                  )}
+                </button>
+
+                <button
+                  onClick={() => {
+                    setIsGrimoireOpen(true);
+                    setIsMenuOpen(false);
+                  }}
+                  className="w-full px-3 py-2.5 rounded-xl hover:bg-orange-950/50 text-left text-xs font-bold text-orange-200 flex items-center justify-between transition-colors"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-base">🏆</span>
+                    <div className="flex flex-col">
+                      <span>Grimorio & Maestría</span>
+                      <span className="text-[10px] text-slate-400 font-normal">
+                        {playerProgress.unlockedFatalities.length}/24 Fatalities reveladas
+                      </span>
+                    </div>
+                  </div>
+                </button>
+
+                <button
+                  onClick={() => {
                     setIsOracleTutorialOpen(true);
                     setIsMenuOpen(false);
                   }}
@@ -1048,11 +1147,13 @@ export const App: React.FC = () => {
           <DefeatOverlay
             defeatedHouse={defeatedBannerHouse}
             isMatchFinished={gameState.status === 'finished'}
+            summary={matchSummary}
             onContinueWatching={() => {
               setDefeatedBannerHouse(null);
               setIsSpectatingAfterDefeat(true);
             }}
             onStartNewGame={() => {
+              setMatchSummary(null);
               if (isOnlineSession && onlineRole === 'guest') {
                 clearFinalVictoryState();
                 setIsSetupOpen(true);
@@ -1067,8 +1168,15 @@ export const App: React.FC = () => {
         {showFinalVictory && gameState.status === 'finished' && gameState.winner && (
           <FinalVictoryOverlay
             winner={gameState.winner}
-            onPlayAgain={() => handleRestart()}
+            summary={matchSummary}
+            unlockedFatalitiesCount={playerProgress.unlockedFatalities.length}
+            onOpenGrimoire={() => setIsGrimoireOpen(true)}
+            onPlayAgain={() => {
+              setMatchSummary(null);
+              handleRestart();
+            }}
             onBackToMenu={() => {
+              setMatchSummary(null);
               clearFinalVictoryState();
               setIsSetupOpen(true);
             }}
@@ -1126,6 +1234,10 @@ export const App: React.FC = () => {
           onOpenOnlineModal={() => setIsOnlineModalOpen(true)}
           onOpenManual={() => setIsManualOpen(true)}
           onOpenTutorial={() => setIsOracleTutorialOpen(true)}
+          onOpenGrimoire={() => setIsGrimoireOpen(true)}
+          onOpenDaily={() => setIsDailyOpen(true)}
+          unlockedFatalitiesCount={playerProgress.unlockedFatalities.length}
+          dailySolvedToday={isTodayDailySolved(playerProgress)}
         />
       )}
 
@@ -1134,11 +1246,31 @@ export const App: React.FC = () => {
         isOpen={isOracleTutorialOpen}
         onClose={(dontShowAgain) => {
           setIsOracleTutorialOpen(false);
+          setPlayerProgress(grantOracleSeal());
           if (dontShowAgain) {
             try { localStorage.setItem('sg_oracle_tutorial_seen', 'true'); } catch {}
           }
         }}
         onOpenPdfManual={() => setIsManualOpen(true)}
+      />
+
+      {/* 24 Fatalities Grimoire & House Mastery Profile */}
+      <GrimoireModal
+        isOpen={isGrimoireOpen}
+        onClose={() => setIsGrimoireOpen(false)}
+        progress={playerProgress}
+        onOpenDaily={() => setIsDailyOpen(true)}
+      />
+
+      {/* Daily Tactical 6/6 Puzzle */}
+      <DailyChallengeModal
+        isOpen={isDailyOpen}
+        onClose={() => setIsDailyOpen(false)}
+        progress={playerProgress}
+        onSolveDaily={() => {
+          const { progress } = recordDailySolved(humanHouse);
+          setPlayerProgress(progress);
+        }}
       />
 
       {/* Manual Modal */}

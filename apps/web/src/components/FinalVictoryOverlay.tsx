@@ -1,10 +1,14 @@
 import React, { useState } from 'react';
 import { House } from '@lcch/engine';
+import { MatchTacticalSummary, buildWhatsAppShareText } from '../utils/playerProgress';
 
 export interface FinalVictoryOverlayProps {
   winner: House;
   onPlayAgain: () => void;
   onBackToMenu: () => void;
+  summary?: MatchTacticalSummary | null;
+  unlockedFatalitiesCount?: number;
+  onOpenGrimoire?: () => void;
 }
 
 const VICTORY_ASSETS: Record<
@@ -51,9 +55,28 @@ export const FinalVictoryOverlay: React.FC<FinalVictoryOverlayProps> = ({
   winner,
   onPlayAgain,
   onBackToMenu,
+  summary,
+  unlockedFatalitiesCount = 0,
+  onOpenGrimoire,
 }) => {
   const [inspectingBoard, setInspectingBoard] = useState(false);
+  const [copiedShare, setCopiedShare] = useState(false);
   const cfg = VICTORY_ASSETS[winner];
+
+  const handleShareVictory = () => {
+    const text = buildWhatsAppShareText({
+      didWin: true,
+      house: winner,
+      turns: summary?.turns ?? 20,
+      title: summary?.tacticalTitle.name ?? 'Soberano Invicto',
+      unlockedCount: unlockedFatalitiesCount,
+    });
+    try {
+      navigator.clipboard?.writeText(text);
+    } catch {}
+    setCopiedShare(true);
+    window.setTimeout(() => setCopiedShare(false), 2400);
+  };
 
   if (inspectingBoard) {
     return (
@@ -120,33 +143,72 @@ export const FinalVictoryOverlay: React.FC<FinalVictoryOverlayProps> = ({
           <img
             src={cfg.image}
             alt={`Victoria Aplastante — ${cfg.label}`}
-            className="max-h-[66vh] sm:max-h-[72vh] max-w-[92vw] sm:max-w-[540px] w-auto h-auto object-contain drop-shadow-[0_14px_38px_rgba(0,0,0,0.95)]"
+            className="max-h-[52vh] sm:max-h-[58vh] max-w-[90vw] sm:max-w-[480px] w-auto h-auto object-contain drop-shadow-[0_14px_38px_rgba(0,0,0,0.95)]"
             draggable={false}
           />
         </div>
 
+        {/* Tactical Summary Strip (Peak-End Rule + Mastery XP + Fatality Discovery) */}
+        {summary && (
+          <div className="mt-2.5 max-w-md w-full rounded-2xl bg-slate-950/90 border border-amber-500/45 px-3.5 py-2.5 shadow-2xl text-center space-y-1">
+            <div className="flex items-center justify-center gap-2 flex-wrap">
+              <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[11px] font-black uppercase">
+                {summary.tacticalTitle.icon} {summary.tacticalTitle.name}
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-500/50 text-emerald-300 text-[10px] font-black">
+                +{summary.xpGained} XP Maestría
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-300">
+              {summary.tacticalTitle.reason} · {summary.turns} jugadas · {summary.ruinsCount} Ruinas
+            </p>
+            {summary.newlyUnlockedFatality && (
+              <div className="text-[11px] font-black text-amber-300 animate-pulse">
+                ✨ ¡Nueva Fatality revelada en tu Grimorio: {summary.newlyUnlockedFatality.warriorName} vs{' '}
+                {summary.newlyUnlockedFatality.victimHouseName}!
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Action Buttons Below the Sculpted Banner */}
-        <div className="mt-4 sm:mt-5 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 px-2">
+        <div className="mt-3 sm:mt-4 flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 px-2">
           <button
             onClick={onPlayAgain}
-            className={`px-6 sm:px-7 py-2.5 sm:py-3 rounded-xl bg-gradient-to-r ${cfg.btnGradient} text-white font-black text-xs sm:text-sm uppercase tracking-wider shadow-[0_8px_28px_rgba(0,0,0,0.7)] border border-white/20 transition-all hover:scale-105 active:scale-95`}
+            className={`px-5 sm:px-6 py-2.5 rounded-xl bg-gradient-to-r ${cfg.btnGradient} text-white font-black text-xs sm:text-sm uppercase tracking-wider shadow-[0_8px_28px_rgba(0,0,0,0.7)] border border-white/20 transition-all hover:scale-105 active:scale-95`}
           >
-            ⚔️ Jugar de Nuevo
+            🔥 Revancha en 1 clic
           </button>
 
           <button
-            onClick={onBackToMenu}
-            className="px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-600/80 text-slate-200 hover:text-white font-bold text-xs sm:text-sm uppercase tracking-wider shadow-xl transition-all active:scale-95"
+            onClick={handleShareVictory}
+            className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs uppercase tracking-wider shadow-xl transition-all active:scale-95"
           >
-            🏠 Menú Inicial
+            {copiedShare ? '✅ ¡Copiado!' : '📲 Compartir'}
+          </button>
+
+          {onOpenGrimoire && (
+            <button
+              onClick={onOpenGrimoire}
+              className="px-3.5 py-2.5 rounded-xl bg-amber-950/90 hover:bg-amber-900 border border-amber-400/50 text-amber-200 font-bold text-xs shadow-xl transition-all active:scale-95"
+            >
+              🏆 Grimorio ({unlockedFatalitiesCount}/24)
+            </button>
+          )}
+
+          <button
+            onClick={onBackToMenu}
+            className="px-3.5 py-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-600/80 text-slate-200 hover:text-white font-bold text-xs uppercase tracking-wider shadow-xl transition-all active:scale-95"
+          >
+            🏠 Menú
           </button>
 
           <button
             onClick={() => setInspectingBoard(true)}
-            className="px-3.5 py-2.5 sm:py-3 rounded-xl bg-black/70 hover:bg-slate-900/90 border border-slate-700/80 text-slate-300 hover:text-white font-semibold text-xs shadow-lg transition-all active:scale-95"
+            className="px-3 py-2.5 rounded-xl bg-black/70 hover:bg-slate-900/90 border border-slate-700/80 text-slate-300 hover:text-white font-semibold text-xs shadow-lg transition-all active:scale-95"
             title="Ocultar aviso para revisar el tablero final"
           >
-            👁️ Ver Tablero
+            👁️ Tablero
           </button>
         </div>
       </div>

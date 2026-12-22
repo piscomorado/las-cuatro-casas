@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { House } from '@lcch/engine';
+import { MatchTacticalSummary } from '../utils/playerProgress';
 
 export interface DefeatOverlayProps {
   defeatedHouse: House;
   isMatchFinished: boolean;
   onContinueWatching: () => void;
   onStartNewGame: () => void;
+  summary?: MatchTacticalSummary | null;
 }
 
 const DEFEAT_ASSETS: Record<
@@ -53,6 +55,7 @@ export const DefeatOverlay: React.FC<DefeatOverlayProps> = ({
   isMatchFinished,
   onContinueWatching,
   onStartNewGame,
+  summary,
 }) => {
   const [inspectingFinishedBoard, setInspectingFinishedBoard] = useState(false);
   const cfg = DEFEAT_ASSETS[defeatedHouse];
@@ -130,25 +133,49 @@ export const DefeatOverlay: React.FC<DefeatOverlayProps> = ({
           <img
             src={cfg.image}
             alt={`Derrota Monumental — ${cfg.label}`}
-            className="max-h-[66vh] sm:max-h-[72vh] max-w-[92vw] sm:max-w-[540px] w-auto h-auto object-contain drop-shadow-[0_14px_38px_rgba(0,0,0,0.95)]"
+            className="max-h-[52vh] sm:max-h-[58vh] max-w-[90vw] sm:max-w-[480px] w-auto h-auto object-contain drop-shadow-[0_14px_38px_rgba(0,0,0,0.95)]"
             draggable={false}
           />
         </div>
 
+        {/* Near-Miss & Tactical Summary Strip */}
+        {summary && (
+          <div className="mt-2.5 max-w-md w-full rounded-2xl bg-slate-950/90 border border-red-500/45 px-3.5 py-2.5 shadow-2xl text-center space-y-1">
+            <div className="flex items-center justify-center gap-2 flex-wrap">
+              <span className="px-2.5 py-0.5 rounded-full bg-red-950/90 border border-red-400/50 text-red-200 text-[11px] font-black uppercase">
+                {summary.tacticalTitle.icon} {summary.tacticalTitle.name}
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-slate-900 border border-amber-500/40 text-amber-300 text-[10px] font-black">
+                +{summary.xpGained} XP Maestría
+              </span>
+            </div>
+            {summary.bestEnemySiege >= 4 ? (
+              <p className="text-[11.5px] font-bold text-amber-200">
+                🔥 ¡Estuviste a solo {6 - summary.bestEnemySiege}{' '}
+                {6 - summary.bestEnemySiege === 1 ? 'lado' : 'lados'} ({summary.bestEnemySiege}/6) de derribar a un Soberano rival!
+              </p>
+            ) : (
+              <p className="text-[11px] text-slate-300">
+                {summary.turns} jugadas · Tus piezas ahora permanecen como Ruinas en el Territorio.
+              </p>
+            )}
+          </div>
+        )}
+
         {/* Two Action Buttons Directly Below the Sculpted Banner */}
-        <div className="mt-4 sm:mt-5 flex flex-wrap items-center justify-center gap-3 px-2">
+        <div className="mt-3 sm:mt-4 flex flex-wrap items-center justify-center gap-2.5 px-2">
           <button
             onClick={handleContinueClick}
-            className="px-5 sm:px-6 py-2.5 sm:py-3 rounded-xl bg-slate-900/92 hover:bg-slate-800 border border-slate-500/80 text-slate-100 hover:text-white font-bold text-xs sm:text-sm uppercase tracking-wider shadow-[0_8px_24px_rgba(0,0,0,0.65)] transition-all hover:scale-105 active:scale-95"
+            className="px-5 py-2.5 rounded-xl bg-slate-900/92 hover:bg-slate-800 border border-slate-500/80 text-slate-100 hover:text-white font-bold text-xs sm:text-sm uppercase tracking-wider shadow-[0_8px_24px_rgba(0,0,0,0.65)] transition-all hover:scale-105 active:scale-95"
           >
-            👁️ Seguir mirando partida
+            👁️ Seguir mirando
           </button>
 
           <button
             onClick={onStartNewGame}
-            className={`px-6 sm:px-7 py-2.5 sm:py-3 rounded-xl bg-gradient-to-r ${cfg.btnGradient} text-white font-black text-xs sm:text-sm uppercase tracking-wider shadow-[0_8px_28px_rgba(0,0,0,0.7)] border border-white/20 transition-all hover:scale-105 active:scale-95`}
+            className={`px-6 py-2.5 rounded-xl bg-gradient-to-r ${cfg.btnGradient} text-white font-black text-xs sm:text-sm uppercase tracking-wider shadow-[0_8px_28px_rgba(0,0,0,0.7)] border border-white/20 transition-all hover:scale-105 active:scale-95`}
           >
-            ⚔️ Comenzar nueva partida
+            🔥 Revancha en 1 clic
           </button>
         </div>
       </div>
