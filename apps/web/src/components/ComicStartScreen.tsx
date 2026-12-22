@@ -153,7 +153,7 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
               <img
                 src={house.img}
                 alt={house.name}
-                className={`absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out ${
+                className={`absolute inset-0 w-full h-full object-cover object-center pointer-events-none transition-transform duration-700 ease-out ${
                   active ? 'group-hover:scale-105' : 'scale-100'
                 }`}
                 loading="eager"
@@ -205,17 +205,17 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
         })}
       </div>
 
-      {/* FLOATING COMIC CONTROL CONSOLE (Clean Bottom Dock: No buttons, no seals) */}
-      <div className="relative z-20 w-full bg-slate-950/95 border-t-2 border-slate-800 backdrop-blur-xl px-4 py-3 md:py-3.5 shadow-[0_-10px_40px_rgba(0,0,0,0.8)]">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
+      {/* FLOATING COMIC CONTROL CONSOLE (Clean Bottom Dock: Single-row on desktop 1280px+) */}
+      <div className="relative z-20 w-full bg-slate-950/95 border-t-2 border-slate-800 backdrop-blur-xl px-3 sm:px-4 py-2.5 md:py-3 shadow-[0_-10px_40px_rgba(0,0,0,0.8)]">
+        <div className="max-w-[1400px] mx-auto flex flex-col lg:flex-row items-center justify-between gap-2.5">
           
           {/* Logo Original de Savage Gods */}
-          <div className="flex items-center gap-3 w-full md:w-auto justify-between md:justify-start">
+          <div className="flex items-center gap-3 w-full lg:w-auto justify-between lg:justify-start shrink-0">
             <div className="flex items-center">
               <img
                 src={savageGodsLogo}
                 alt="Savage Gods"
-                className="h-10 sm:h-12 md:h-14 w-auto object-contain filter drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] drop-shadow-[0_2px_14px_rgba(245,158,11,0.35)]"
+                className="h-9 sm:h-11 lg:h-12 w-auto object-contain filter drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] drop-shadow-[0_2px_14px_rgba(245,158,11,0.35)]"
               />
             </div>
 
@@ -229,18 +229,18 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
             )}
           </div>
 
-          {/* Options Container: Casas -> Modo & Invitar */}
-          <div className="flex flex-wrap items-center justify-center gap-2.5 w-full md:w-auto">
+          {/* Options Container: Casas -> Modo & Acciones (single row on lg/xl desktop) */}
+          <div className="flex flex-wrap lg:flex-nowrap items-center justify-center gap-2 w-full lg:w-auto">
             {/* Number of Houses */}
-            <div className="flex items-center bg-slate-900 border border-slate-700/80 rounded-xl p-1 shadow-inner">
-              <span className="text-[10px] font-bold text-slate-400 uppercase px-2 hidden sm:inline">
+            <div className="flex items-center bg-slate-900 border border-slate-700/80 rounded-xl p-1 shadow-inner shrink-0">
+              <span className="text-[10px] font-bold text-slate-400 uppercase px-1.5 hidden xl:inline">
                 Casas:
               </span>
               {([2, 3, 4] as const).map((count) => (
                 <button
                   key={count}
                   onClick={() => setNumHouses(count)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
                     numHouses === count
                       ? 'bg-amber-500 text-slate-950 font-black shadow-lg scale-105'
                       : 'text-slate-400 hover:text-white'
@@ -251,23 +251,23 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
               ))}
             </div>
 
-            {/* Game Mode & Invitar a tus amigos box */}
-            <div className="flex flex-wrap items-center justify-center gap-1 max-w-full bg-slate-900 border border-slate-700/80 rounded-xl p-1 shadow-inner">
+            {/* Game Mode & Quick Action Buttons */}
+            <div className="flex flex-wrap lg:flex-nowrap items-center justify-center gap-1 max-w-full bg-slate-900 border border-slate-700/80 rounded-xl p-1 shadow-inner">
               <button
                 onClick={() => setGameMode('pvp')}
-                className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1 ${
                   gameMode === 'pvp'
                     ? 'bg-indigo-600 text-white font-black shadow-lg'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
                 <span>👥</span>
-                <span>PVP Local</span>
+                <span>PVP</span>
               </button>
 
               <button
                 onClick={() => setGameMode('bot')}
-                className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1 ${
                   gameMode === 'bot'
                     ? 'bg-indigo-600 text-white font-black shadow-lg'
                     : 'text-slate-400 hover:text-white'
@@ -279,12 +279,12 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
 
               {/* Bot Difficulty Selector (Wraps cleanly on narrow mobile viewports) */}
               {gameMode === 'bot' && (
-                <div className="flex items-center sm:ml-1 sm:pl-1 sm:border-l border-slate-800 animate-fade-in">
+                <div className="flex items-center sm:ml-0.5 sm:pl-1 sm:border-l border-slate-800 animate-fade-in">
                   {(['easy', 'medium', 'hard'] as const).map((diff) => (
                     <button
                       key={diff}
                       onClick={() => setBotDifficulty(diff)}
-                      className={`px-2 py-1 rounded-md text-[11px] font-bold capitalize transition-all ${
+                      className={`px-2 py-1 rounded-md text-[11px] font-bold capitalize whitespace-nowrap transition-all ${
                         botDifficulty === diff
                           ? 'bg-emerald-600 text-white font-black shadow-md'
                           : 'text-slate-400 hover:text-white'
@@ -296,15 +296,15 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
                 </div>
               )}
 
-              {/* Integrated "Invita a tus amigos" with copy/online icon */}
+              {/* Integrated "Invitar" with copy/online icon */}
               <button
                 onClick={handleCopyInvite}
                 title="Invita a tus amigos a jugar Online"
-                className="sm:ml-1 px-3 py-2 min-h-[40px] rounded-lg border border-sky-500/40 bg-sky-950/40 hover:bg-sky-900/60 text-sky-300 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm"
+                className="sm:ml-0.5 px-2.5 py-2 min-h-[40px] rounded-lg border border-sky-500/40 bg-sky-950/40 hover:bg-sky-900/60 text-sky-300 text-xs font-bold flex items-center gap-1 transition-all shadow-sm"
               >
                 <span>📋</span>
                 <span className="whitespace-nowrap">
-                  {copiedLink ? '¡Enlace copiado!' : 'Invita a tus amigos'}
+                  {copiedLink ? '¡Copiado!' : 'Invitar'}
                 </span>
               </button>
 
@@ -313,7 +313,7 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
                 <button
                   onClick={onOpenTutorial}
                   title="Aprende a jugar con El Oráculo de las Ruinas"
-                  className="px-3 py-2 min-h-[40px] rounded-lg border border-purple-400/50 bg-purple-950/50 hover:bg-purple-900/60 text-purple-200 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
+                  className="px-2.5 py-2 min-h-[40px] rounded-lg border border-purple-400/50 bg-purple-950/50 hover:bg-purple-900/60 text-purple-200 text-xs font-bold flex items-center gap-1 transition-all shadow-sm cursor-pointer"
                 >
                   <span>✨</span>
                   <span className="whitespace-nowrap">Cómo Jugar</span>
@@ -325,7 +325,7 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
                 <button
                   onClick={onOpenManual}
                   title="Ver y descargar el Manual Oficial Ilustrado"
-                  className="px-3 py-2 min-h-[40px] rounded-lg border border-amber-500/50 bg-amber-950/45 hover:bg-amber-900/60 text-amber-300 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
+                  className="px-2.5 py-2 min-h-[40px] rounded-lg border border-amber-500/50 bg-amber-950/45 hover:bg-amber-900/60 text-amber-300 text-xs font-bold flex items-center gap-1 transition-all shadow-sm cursor-pointer"
                 >
                   <span>📖</span>
                   <span className="whitespace-nowrap">Manual</span>
@@ -337,7 +337,7 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
                 <button
                   onClick={onOpenDaily}
                   title="Resuelve el Reto Diario 6/6 del Oráculo"
-                  className={`px-3 py-2 min-h-[40px] rounded-lg border text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer ${
+                  className={`px-2.5 py-2 min-h-[40px] rounded-lg border text-xs font-bold flex items-center gap-1 transition-all shadow-sm cursor-pointer ${
                     dailySolvedToday
                       ? 'border-emerald-500/40 bg-emerald-950/40 text-emerald-300 hover:bg-emerald-900/50'
                       : 'border-emerald-400/70 bg-emerald-900/55 text-emerald-100 hover:bg-emerald-800/70 animate-pulse'
@@ -345,7 +345,7 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
                 >
                   <span>🔥</span>
                   <span className="whitespace-nowrap">
-                    {dailySolvedToday ? 'Reto Diario ✓' : 'Reto Diario'}
+                    {dailySolvedToday ? 'Reto ✓' : 'Reto Diario'}
                   </span>
                 </button>
               )}
@@ -355,7 +355,7 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
                 <button
                   onClick={onOpenGrimoire}
                   title="Explora las 24 Fatalities y tu Maestría de Casas"
-                  className="px-3 py-2 min-h-[40px] rounded-lg border border-orange-400/50 bg-orange-950/45 hover:bg-orange-900/60 text-orange-200 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
+                  className="px-2.5 py-2 min-h-[40px] rounded-lg border border-orange-400/50 bg-orange-950/45 hover:bg-orange-900/60 text-orange-200 text-xs font-bold flex items-center gap-1 transition-all shadow-sm cursor-pointer"
                 >
                   <span>🏆</span>
                   <span className="whitespace-nowrap">Grimorio ({unlockedFatalitiesCount}/24)</span>
@@ -364,10 +364,10 @@ export const ComicStartScreen: React.FC<ComicStartScreenProps> = ({
             </div>
           </div>
 
-          {/* Right helper instruction (Clean, no buttons) */}
-          <div className="hidden md:flex items-center text-xs text-slate-400 font-medium">
+          {/* Right helper instruction (visible only on very wide screens so 1280px stays clean 1-row) */}
+          <div className="hidden 2xl:flex items-center text-xs text-slate-400 font-medium shrink-0">
             <span className="text-amber-400 font-bold mr-1.5">⚡</span>
-            <span>Toca a tu Soberano para entrar a la batalla</span>
+            <span>Toca a tu Soberano</span>
           </div>
 
         </div>
